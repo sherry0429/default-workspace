@@ -24,7 +24,7 @@ const MAX_BUFFER = 16 * 1024 * 1024
 
 /** Plugin configuration shown in Plugin Manager. */
 export const Config = z.object({
-  /** Base directory for cloned repositories and branch worktrees. Empty uses `$DSH_HOME/workspace-calendar`. */
+  /** Base directory for branch worktrees. Cloned repositories are placed in the workspace's registered directory. Empty uses `$DSH_HOME/workspace-calendar`. */
   workRoot: z.string().default(''),
   /** GitHub token used to create repositories and push. Empty falls back to GITHUB_TOKEN or GH_TOKEN. */
   githubToken: z.string().default(''),
@@ -162,6 +162,7 @@ function createRuntime(ctx, config) {
   let saveChain = Promise.resolve()
   let tickRunning = false
   let stopped = false
+  let clientError = null
   const ensureInFlight = new Set()
   const ensureAttempts = new Map()
   const vscodeCache = { at: 0, value: false }
@@ -471,14 +472,22 @@ function createRuntime(ctx, config) {
       const user = await githubRequest('/user')
       if (!user.ok || typeof user.body?.login !== 'string') return false
       const owner = user.body.login
-      const name = slugify(record.repoName || record.title)
-      const repo = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`)
-      if (!repo.ok || repo.body === undefined) return false
-      const clone = await git(directory, ['clone', '--origin', 'origin', String(repo.body.clone_url), '.'])
-      if (!clone.ok) return false
-      record.remoteUrl = String(repo.body.clone_url)
-      record.repoName = name
-      return true
+      const baseName = slugify(record.repoName || record.title)
+      const candidates = [baseName, `${baseName}-${String(record.workspaceId).slice(0, 8)}`]
+      for (const name of candidates) {
+        const repo = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`)
+        if (!repo.ok || repo.body === undefined) continue
+        const cloneUrl = String(repo.body.clone_url)
+        const clone = await git(directory, [
+          '-c', `http.extraheader=Authorization: Bearer ${githubToken}`,
+          'clone', '--origin', 'origin', cloneUrl, '.',
+        ])
+        if (!clone.ok) continue
+        record.remoteUrl = cloneUrl
+        record.repoName = name
+        return true
+      }
+      return false
     } catch (error) {
       ctx.logger.warn(`workspace-calendar: clone lookup failed: ${String(error)}`)
       return false
@@ -641,6 +650,13 @@ function createRuntime(ctx, config) {
   async function ensureWorktree(workspace, record, task) {
     const directory = workspace.path
     const branch = task.branch
+    const head = await git(directory, ['rev-parse', '--verify', 'HEAD'])
+    if (!head.ok) {
+      await ensureIdentity(directory)
+      await git(directory, ['add', '-A'])
+      const commit = await git(directory, ['commit', '--allow-empty', '-m', 'Initial commit'])
+      if (!commit.ok) throw new Error(`git commit failed: ${commit.err}`)
+    }
     const worktrees = await git(directory, ['worktree', 'list', '--porcelain'])
     if (worktrees.ok) {
       const entries = parseWorktrees(worktrees.out)
@@ -935,7 +951,12 @@ function createRuntime(ctx, config) {
       const query = url.searchParams
       switch (action) {
         case 'health':
-          return json({ ok: true, now: new Date().toISOString() })
+          return json({ ok: true, now: new Date().toISOString(), clientError })
+        case 'client-error': {
+          const message = (await request.text()).slice(0, 8000) || 'unknown client error'
+          clientError = { message, at: new Date().toISOString() }
+          return json({ ok: true, clientError })
+        }
         case 'state':
           return json(await statePayload())
         case 'ensure': {
@@ -1035,7 +1056,7 @@ function createRuntime(ctx, config) {
         }
       })
     }), 'workspace-calendar: unarchive observer')
-    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'sync']) {
+    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'sync', 'client-error']) {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: `${ROUTE_PREFIX}/${action}`,

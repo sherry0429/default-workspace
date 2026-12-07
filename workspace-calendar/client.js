@@ -30,7 +30,10 @@ window.__ModuleLoader__.load({
       'browser.rail.expand': '展开侧栏',
       'browser.rail.add': '添加工作区',
       'browser.rail.calendar': '打开日历',
+      'browser.noPicker': '目录选择器不可用',
       'workspace.created': '创建于 {time}',
+      'workspace.collapse': '收起',
+      'workspace.expand': '展开',
       'workspace.tasks': '{n} 个任务',
       'workspace.archived': '已归档',
       'workspace.menu': '工作区操作',
@@ -89,6 +92,8 @@ window.__ModuleLoader__.load({
       'calendar.legend.created': '创建',
       'calendar.legend.archived': '归档',
       'calendar.legend.default': '未归档按默认时长显示',
+      'calendar.githubConfigured': 'GitHub：已配置',
+      'calendar.githubTokenMissing': 'GitHub：缺少令牌',
       'calendar.loading': '正在加载日历…',
       'calendar.error': '日历加载失败：{message}',
       'calendar.retry': '重试',
@@ -151,7 +156,10 @@ window.__ModuleLoader__.load({
       'browser.rail.expand': 'Expand sidebar',
       'browser.rail.add': 'Add workspace',
       'browser.rail.calendar': 'Open calendar',
+      'browser.noPicker': 'Directory picker unavailable',
       'workspace.created': 'Created {time}',
+      'workspace.collapse': 'Collapse',
+      'workspace.expand': 'Expand',
       'workspace.tasks': '{n} tasks',
       'workspace.archived': 'Archived',
       'workspace.menu': 'Workspace actions',
@@ -210,6 +218,8 @@ window.__ModuleLoader__.load({
       'calendar.legend.created': 'Created',
       'calendar.legend.archived': 'Archived',
       'calendar.legend.default': 'Unarchived bars use the default lifetime',
+      'calendar.githubConfigured': 'GitHub: configured',
+      'calendar.githubTokenMissing': 'GitHub: token missing',
       'calendar.loading': 'Loading calendar…',
       'calendar.error': 'Calendar failed to load: {message}',
       'calendar.retry': 'Retry',
@@ -314,6 +324,12 @@ window.__ModuleLoader__.load({
       return body
     }
 
+    function reportClientDiagnostic(message) {
+      try {
+        void fetch(`${API}/client-error`, { method: 'POST', body: String(message ?? '').slice(0, 8000), cache: 'no-store' })
+      } catch (_ignored) { /* diagnostics only */ }
+    }
+
     async function refreshState() {
       if (poll.inFlight) return
       poll.inFlight = true
@@ -409,7 +425,12 @@ window.__ModuleLoader__.load({
     }
 
     function ChevronIcon(props) {
-      return iconBase([h('path', { key: 'a', d: props.open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6' })], props)
+      const direction = props.direction ?? (props.open ? 'down' : 'right')
+      const path = direction === 'left' ? 'M15 6l-6 6 6 6'
+        : direction === 'up' ? 'M6 15l6-6 6 6'
+          : direction === 'down' ? 'M6 9l6 6 6-6'
+            : 'M9 6l6 6-6 6'
+      return iconBase([h('path', { key: 'a', d: path })], props)
     }
 
     function VscodeIcon(props) {
@@ -752,7 +773,7 @@ window.__ModuleLoader__.load({
             onClick: () => setExpanded(current => ({ ...current, [workspace.workspaceId]: !expandedHere })),
           },
             h(IconButton, {
-              label: expandedHere ? 'Collapse' : 'Expand',
+              label: expandedHere ? t('workspace.collapse') : t('workspace.expand'),
               onClick: () => setExpanded(current => ({ ...current, [workspace.workspaceId]: !expandedHere })),
             }, h(ChevronIcon, { size: 14, open: expandedHere })),
             h('span', { className: 'wc-folder' }, h(FolderIcon, { size: 15 })),
@@ -841,7 +862,7 @@ window.__ModuleLoader__.load({
             onChange: event => setQuery(event.target.value),
           }),
           calendar.error ? h('div', { className: 'wc-banner wc-banner-error' }, `${t('common.error')}: ${calendar.error}`) : null,
-          !flowAvailable ? h('div', { className: 'wc-banner' }, 'Directory picker unavailable') : null,
+          !flowAvailable ? h('div', { className: 'wc-banner' }, t('browser.noPicker')) : null,
         ),
         h('div', { className: 'wc-browser-scroll', ref: sectionScroller?.bindScrollerRef },
           filtered.length === 0
@@ -1162,9 +1183,9 @@ window.__ModuleLoader__.load({
             h('div', { className: 'wc-calendar-sub' }, t('calendar.subtitle')),
           ),
           h('div', { className: 'wc-calendar-controls' },
-            h(IconButton, { label: t('calendar.prev'), onClick: () => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1)) }, h(ChevronIcon, { size: 16, open: false })),
+            h(IconButton, { label: t('calendar.prev'), onClick: () => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1)) }, h(ChevronIcon, { size: 16, direction: 'left' })),
             h('div', { className: 'wc-calendar-month' }, monthLabel),
-            h(IconButton, { label: t('calendar.next'), onClick: () => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1)) }, h(ChevronIcon, { size: 16, open: true })),
+            h(IconButton, { label: t('calendar.next'), onClick: () => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1)) }, h(ChevronIcon, { size: 16, direction: 'right' })),
             h(TextButton, { tone: 'default', onClick: () => setMonth(new Date(now.getFullYear(), now.getMonth(), 1)) }, t('calendar.today')),
             h(TextButton, { tone: 'default', onClick: () => { void refresh(); notify(t('toast.refreshed')) } }, h(RefreshIcon, { size: 14 }), t('calendar.refresh')),
           ),
@@ -1174,7 +1195,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'wc-legend wc-legend-archived' }, t('calendar.legend.archived')),
           h('span', { className: 'wc-legend-note' }, t('calendar.legend.default')),
           calendar.data?.config?.workRoot ? h('span', { className: 'wc-legend-note' }, `workRoot: ${calendar.data.config.workRoot}`) : null,
-          calendar.data?.config?.githubConfigured ? h('span', { className: 'wc-legend-note' }, 'GitHub: configured') : h('span', { className: 'wc-legend-note' }, 'GitHub: token missing'),
+          calendar.data?.config?.githubConfigured ? h('span', { className: 'wc-legend-note' }, t('calendar.githubConfigured')) : h('span', { className: 'wc-legend-note' }, t('calendar.githubTokenMissing')),
         ),
         calendar.status === 'loading' ? h('div', { className: 'wc-banner' }, t('calendar.loading')) : null,
         calendar.error ? h('div', { className: 'wc-banner wc-banner-error' },
@@ -1186,7 +1207,11 @@ window.__ModuleLoader__.load({
             h('div', { className: 'wc-timeline-header' },
               h('div', { className: 'wc-timeline-header-label' }, t('browser.title')),
               h('div', { className: 'wc-timeline-days' },
-                dayNames.map((name, index) => h('div', { key: index, className: 'wc-day-head' }, name)),
+                Array.from({ length: days }, (_, index) => {
+                  const date = new Date(month.getFullYear(), month.getMonth(), index + 1)
+                  const weekend = date.getDay() === 0 || date.getDay() === 6
+                  return h('div', { key: index, className: `wc-day-head ${weekend ? 'wc-day-head-weekend' : ''}` }, dayNames[date.getDay()])
+                }),
               ),
             ),
             rows.length === 0
@@ -1323,6 +1348,7 @@ window.__ModuleLoader__.load({
       .wc-timeline-header-label { width: 220px; flex: 0 0 220px; padding: 8px 10px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); position: sticky; left: 0; background: var(--dsw-alias-bg-layer-2); z-index: 2; }
       .wc-timeline-days { flex: 1; display: flex; min-width: 0; }
       .wc-day-head { flex: 1 1 0; min-width: 0; padding: 8px 0; text-align: center; font-size: 10px; color: var(--dsw-alias-label-secondary); border-left: 1px solid var(--dsw-alias-border-l1); }
+      .wc-day-head-weekend { background: color-mix(in srgb, var(--dsw-alias-label-secondary) 5%, transparent); }
       .wc-timeline-row { display: flex; align-items: stretch; min-height: 46px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
       .wc-timeline-row:last-child { border-bottom: 0; }
       .wc-timeline-label { width: 220px; flex: 0 0 220px; padding: 6px 10px; border: 0; background: var(--dsw-alias-bg-layer-1); color: inherit; text-align: left; cursor: pointer; position: sticky; left: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
@@ -1383,6 +1409,8 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'layout'],
       apply(ctx) {
+        try {
+        reportClientDiagnostic('apply-start')
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'workspace-calendar: dictionaries')
         const t = ctx.locale.bind(NS)
 
@@ -1483,6 +1511,11 @@ window.__ModuleLoader__.load({
 
         startPolling()
         ctx.effect(() => () => { stopPolling() }, 'workspace-calendar: polling')
+        reportClientDiagnostic('apply-ok')
+        } catch (error) {
+          reportClientDiagnostic(`apply-error: ${String(error?.stack ?? error)}`)
+          throw error
+        }
       },
     }
   },

@@ -15,7 +15,7 @@ The bundle's Config fields are editable in **Plugins → Git workspace calendar*
 
 | Field | Meaning |
 | --- | --- |
-| `workRoot` | Base directory for cloned repositories and branch worktrees. Empty uses `$DSH_HOME/workspace-calendar`. |
+| `workRoot` | Base directory for branch worktrees. Cloned repositories are placed in the workspace's registered directory. Empty uses `$DSH_HOME/workspace-calendar`. |
 | `githubToken` | GitHub token used to create repositories and push. Empty falls back to `GITHUB_TOKEN` or `GH_TOKEN`. |
 | `githubPrivate` | Whether newly created GitHub repositories are private. Defaults to `true`; existing Git remotes are never changed. |
 | `defaultArchiveDays` | Default workspace lifetime used by the calendar when no archive time exists. Defaults to `90`. |
@@ -26,5 +26,5 @@ The bundle's Config fields are editable in **Plugins → Git workspace calendar*
 
 - Existing Git repositories with a remote are never re-created or re-pointed; only a repository without any remote receives a GitHub remote.
 - GitHub repository creation requires a token with repository-create permission. Without a token the local repository is still initialized, and the remote can be created later.
-- A new computer should register an empty directory for the workspace; the plugin then clones the matching GitHub repository into it when the repository exists. Missing original paths are reported rather than silently rewritten.
-- Branch worktrees are created lazily when a task is opened or its VS Code button is used. Archived tasks keep their branch metadata.
+- A new computer should register an empty directory for the workspace; the plugin then clones the matching GitHub repository into it when the repository exists. Private repositories are cloned with the configured token. Missing original paths are reported rather than silently rewritten.
+- Branch worktrees are created when a task's agent starts, when its VS Code button is used, or when it is explicitly opened. Archived tasks keep their branch metadata.
