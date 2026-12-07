@@ -1,0 +1,1754 @@
+[
+  {
+    "pkg": "dsh-client-ui-agent-preset",
+    "file": "README.zh.md",
+    "line": 32,
+    "text": "关闭代码工作工具时，沿用现有 Developer tools 订阅清空所有尚未应用的选择。关闭状态被接受后，每个已认证浏览器都会将已保存的内置 PTC 或极简默认值回退为标准模式。已保存的标准、创造和自定义默认值（包括有名称的 PTC 或极简覆盖项）保持不变。关闭后用户仍可重新选择可用预设。已有会话保留所选模式；新会话"
+  },
+  {
+    "pkg": "dsh-client-ui-agent-preset",
+    "file": "README.zh.md",
+    "line": 38,
+    "text": "进入创造模式会为接收该选择的空白 Session 选择 `cordis`，不改变新任务默认值或代码工作工具设置。尚未绑定工作区或空白 Session 时，选择等待绑定完成后应用。应用后，创造 Session 保留该预设；之后真正创建的新 Session 使用配置的默认值，例如标准模式。"
+  },
+  {
+    "pkg": "dsh-client-ui-agent-preset",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "在桌面端，模式选择器中的直接选择切换到另一个内置 preset 时，可选的[产品埋点](../product-analytics/README.zh.md)服务会收到 `agent_preset_switch`：未绑定 Session 的选择在暂存给下一个 Session 时计入，已绑定空白 Session 的选择在 "
+  },
+  {
+    "pkg": "dsh-client-ui-agent-preset",
+    "file": "README.zh.md",
+    "line": 50,
+    "text": "`CreatePluginMenuItem` 使用共享的预设列表 store，向 `plugins.add.actions` 贡献菜单项。选择时先调用页面传入的 `onDismiss()`，再调用与设置页 `creatorDraft` 相同的 `startCreatorDraft` 回调。该回调通过 `AgentPre"
+  },
+  {
+    "pkg": "dsh-client-ui-agent-preset",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "设置页显示内置与自定义卡片分组、默认项高亮和点击卡片选择；没有 preset 的分组不显示，但自定义分组会保留其创造入口。粗指针设备完整显示卡片描述；其他设备最多显示四行描述，悬停可查看全文。每张卡片都提供「查看配置」，以只读 YAML 打开该 preset 声明的插件列表，使用 Loader 自己的方言（含 `!!j"
+  },
+  {
+    "pkg": "dsh-client-ui-agent-preset",
+    "file": "README.zh.md",
+    "line": 76,
+    "text": "- Web 不创建也不编辑 preset：配置查看器是只读的；通过创造模式安装的 bundle 声明新 preset，或按行 id 覆盖内置 preset，覆盖会替换整个子插件列表。"
+  },
+  {
+    "pkg": "dsh-client-ui-agent-preset",
+    "file": "locale\\zh.json",
+    "line": 4,
+    "text": "\"description\": \"选择当前及新会话的 Agent 预设，并编辑预设使用的插件。\""
+  },
+  {
+    "pkg": "dsh-client-ui-agent-preset",
+    "file": "src\\client\\locales.ts",
+    "line": 96,
+    "text": "presetStandardDescription: '处理代码、文件和资料，适合大多数任务。Agent 会按需使用检索、编辑和终端等工具。',"
+  },
+  {
+    "pkg": "dsh-client-ui-approval",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "- 共用的 `conversation.approval.card` Factory 展示拒绝、允许和可选的始终允许操作，授权范围、对象信息和回答回调由调用方提供。工具审批保留原来的两种选择。应用授权可以复用卡片，同时保留独立的授权规则。传入对象信息时，内容左对齐，按钮允许换行；未传入时沿用继承的对齐方式和单排按钮。图"
+  },
+  {
+    "pkg": "dsh-client-ui-approval",
+    "file": "README.zh.md",
+    "line": 21,
+    "text": "聚焦审批详情区域后，Enter 批准，Esc 拒绝。插件挂载期间，这两个按键不能分配给可编辑快捷键。聚焦“拒绝”按钮后，Enter 保留按钮原生拒绝操作。输入控件与输入法候选保留各自的按键。键盘和指针操作共用同一待处理请求锁；已撤销或替换的请求不能再次作答，较早请求的失败也不会解锁替代请求。"
+  },
+  {
+    "pkg": "dsh-client-ui-attachment",
+    "file": "README.zh.md",
+    "line": 42,
+    "text": "已加载的会话图片可拖入输入框作为图片附件，也可将原文件拖到其他应用。拖动不会打开灯箱。共享图片传递组件将 Web 拖动的原图字节保留到手势结束；Desktop 使用系统文件拖放。准备或拖放失败时保留图片，并显示本地化的重试提示。"
+  },
+  {
+    "pkg": "dsh-client-ui-attachment",
+    "file": "README.zh.md",
+    "line": 44,
+    "text": "应用内 Web 图片拖放不显示全屏遮罩。没有实际文件的外来或过期图片令牌会被忽略。浏览器传递限制见 [ui-primitives](../ui-primitives/README.zh.md#known-limitations-and-deferred-work)。"
+  },
+  {
+    "pkg": "dsh-client-ui-brand-official",
+    "file": "locale\\zh.json",
+    "line": 4,
+    "text": "\"description\": \"在应用侧栏等位置展示官方品牌元素。\""
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "README.zh.md",
+    "line": 56,
+    "text": "设置 → 通用设置 → 网页链接默认打开方式控制普通点击 Chat HTTP(S) 链接时的目标：「应用内侧边栏」（默认）打开新的右侧 Sidebar Browser tab，「默认浏览器」打开外部标签页。该设置项位于快捷键之后，仅在 Sidebar Browser 可用时显示。若 Sidebar Browser 未注"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "README.zh.md",
+    "line": 189,
+    "text": "历史预取复用已有 500ms 阅读采样及内容／尺寸通知，在请求前确认距顶部两屏以内，最多一页等待消费。触摸和实际内层滚动优先于动画阻塞判断保留自动意图，释放后重查；其余动画、指针按住或无法取得锚点使自动加载退回按钮，不自动重试缓存页。加载和处理状态的按钮仍可点击，加入当前请求而不重复请求。明确点击保留意图，直到消费、到"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "src\\client\\conversation-nodes\\README.zh.md",
+    "line": 253,
+    "text": "| 父子调用的 `callId` 不同 | 父子分别按各自类别计数；父调用先于子调用，同级按记录顺序处理。 |"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "src\\client\\conversation-nodes\\README.zh.md",
+    "line": 313,
+    "text": "| 运行中的父子调用开始时间相同 | 子调用因后遍历而胜出；同级同时间则后遍历者胜出。 |"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "src\\client\\conversation-nodes\\README.zh.md",
+    "line": 94,
+    "text": "| 已加载结束记录，但缺少起点 | 对已加载内容应用上述已结束轮次规则；不显示耗时，不用最早加载的工具或消息时间冒充起点。 |"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "src\\client\\conversation-nodes\\README.zh.md",
+    "line": 140,
+    "text": "设置 → 通用设置 → 过程收起时机位于工作步骤展示正下方，与展示模式独立。「完成时收起」是默认值，保留立即折叠和即时跟尾定位；「下次发送时收起」启用延后折叠及其协调过渡。选择以 `ui-chat.collapseTiming` 保存到与工作步骤展示相同的 Host profile 设置，刷新或重新打开应用后会恢复。未"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "src\\client\\conversation-nodes\\README.zh.md",
+    "line": 157,
+    "text": "三个阶段共用下方工具名分类。准备中的 Tool 节点使用对应类别的准备文案；`read` 为「准备读取文件」，`read_image` 为「准备读取图片」，`write` 为「准备写入文件」，`edit` 和 `apply_patch` 为「准备编辑文件」，`todo_write` 及目标工具为「准备更新计划」。标准模"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "src\\client\\conversation-nodes\\README.zh.md",
+    "line": 168,
+    "text": "| `edit` | 正在编辑文件 | 修改了文件 |"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "src\\client\\locale.ts",
+    "line": 112,
+    "text": "'settings.links.sidebar': '应用内侧边栏',"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "src\\client\\locale.ts",
+    "line": 13,
+    "text": "'message.stepProcess.edit': '正在编辑文件',"
+  },
+  {
+    "pkg": "dsh-client-ui-chat",
+    "file": "src\\client\\locale.ts",
+    "line": 26,
+    "text": "'message.stepProcess.prepare.edit': '准备编辑文件',"
+  },
+  {
+    "pkg": "dsh-client-ui-commands",
+    "file": "src\\client\\locales.ts",
+    "line": 35,
+    "text": "'status.applying': '正在应用…',"
+  },
+  {
+    "pkg": "dsh-client-ui-context-menu",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "Web 应用 bundle 挂载此客户端插件。外部客户端插件在 `dsh.client.inject` 声明本包，导入 `/client` 类型，并注入 `contextMenus` 服务。`resolutionTimeoutMs` 限制每个提供方的准备时长（默认 1000ms）；超时后取消并忽略该提供方，显示失败提示"
+  },
+  {
+    "pkg": "dsh-client-ui-context-menu",
+    "file": "README.zh.md",
+    "line": 30,
+    "text": "插件通过 `ctx.slots.provideRoot` 向每个 Slot 作用域注入 `useContextMenu`。组件调用一次 `const { getTriggerProps } = useContextMenu()`，再将 `getTriggerProps(target, handlers?)` 展开到各个"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 35,
+    "text": "适配器把每个 `SessionEventLikeEntry` 直接交给 assembler。外层 `type` 区分持久事件与 Client-only transient event，内部 `event` 则统一公开 `type`、`seq`、`time` 与 `data`；Definition 接收这个内部 `Ses"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 127,
+    "text": "普通 Enter 使用已配置的投递模式，严格的 Ctrl+Enter 或 Cmd+Enter 使用互补模式，Shift+Enter 插入换行。带 Alt、AltGraph、同时带 Ctrl 与 Cmd，或 Shift 与 Ctrl/Cmd 的 Enter 保持草稿和指令菜单不变，并将 DOM 事件留给应用快捷键。Con"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 133,
+    "text": "默认发送等待 Host 接收：Enter 把草稿文字、引用胶囊和附件一起记入本次 attempt，composer 进入 `sending`，编辑器和附件栏只读，Send 显示发送中，直到 Host 接收该提示词（以回执或带有该请求 id 的 Inbox 行为准，先到者生效）。之后才在回显渲染之前、在同一事务里清空草稿"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 60,
+    "text": "Queue 预览启用空白折叠和文档边缘 trim，保留 emoji，并使用 CSS 省略而不截断输入。编辑和复制保留原文；原生附件使用独立的展示路径。"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 62,
+    "text": "[Message quotes](../../session/message-quotes/README.zh.md) 通过相同的 UserText 扩展点注册引用匹配与渲染。 每个用户文本容器和草稿编辑器各自拥有独立的悬停卡片分组，其中的 quote 原文弹层会立即互相替换。"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 64,
+    "text": "现有语义 `DraftSnapshot` 在 references 旁保留 quote 文本及 clipboard 坐标范围。存储接受较早的字符串和仅含 reference 的草稿；Session 切换和 Workspace 转移通过现有编辑器 runtime 保留原子 quote，发送失败时它们留在编辑器中。`inp"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 101,
+    "text": "`SessionInputShell` 通过私有 [DraftEditorRuntime](src/client/input/editor/runtime.ts) 为每个 Session 持有一个 Lexical editor，同时保留提交、附件选择和恢复决策。[DraftEditor](src/client/inpu"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 103,
+    "text": "草稿中的普通文字及文件、目录、Session 引用胶囊在切换 Session 和刷新后保留。公开输入方法接受文本；内部恢复和工作区携带保留结构化引用。输入模型在首次对外读取前导入保存内容；React 只挂载同一编辑器并绑定现有 Conversation store 写入回调。原存储 key 兼容旧字符串，新写入保存不含"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 105,
+    "text": "已认领的命令是草稿开头的一个原子 chip，认领与该 chip 同生共灭。删除参数和分隔空格不影响认领。光标到达 chip 边缘时，第一次 Backspace 或 Delete 选中整个 chip，再按一次才删除它并释放认领，参数保留为普通文字；按其他键、点击或移动光标会取消选中。在 chip 前插入文字或换行会把它还"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 123,
+    "text": "常驻 composer 在无 Session 与有 Session 之间保持挂载。输入空白字符会隐藏占位提示；没有附件的纯空白草稿无法发送。无 Session 时，同一个编辑器表面保持 inert，Workspace picker 连接 blank Session。该表面是 shell 所有的 Lexical 编辑器："
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 129,
+    "text": "点击可编辑输入框内的留白时，已聚焦的输入框保留当前光标或选区，未聚焦的输入框恢复上次的光标或选区。文本选择、滚动条、控件和内嵌浮层保持各自的指针交互行为。"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 133,
+    "text": "默认发送等待 Host 接收：Enter 把草稿文字、引用胶囊和附件一起记入本次 attempt，composer 进入 `sending`，编辑器和附件栏只读，Send 显示发送中，直到 Host 接收该提示词（以回执或带有该请求 id 的 Inbox 行为准，先到者生效）。之后才在回显渲染之前、在同一事务里清空草稿"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 135,
+    "text": "每个已挂载的 composer（包括在右侧栏打开的子代理对话）都加入同一条文档级粘贴路由。焦点不在任何输入框、文本区域或可编辑元素内时，剪贴板带有文件的粘贴会进入最近一次获得焦点的 composer；在其他 composer 获得焦点之前，或最近聚焦的 composer 当前无法接收文件时，则进入主 Conversat"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 137,
+    "text": "排队提交的本地回显在禁用的编辑、删除、插话按钮旁显示“发送中…”；折叠后的队列在标题栏保留发送状态。匹配的 Host 队列行替换回显后，各操作按原有的纯文本内容和运行状态要求启用。仅收到提示词确认不会启用队列操作。被拒绝或失败的提交不会公开回显，草稿留在 composer 中并显示错误提示。Agent 接纳阶段的拒绝（"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 141,
+    "text": "文件标签和可编辑的 skill 引用共用覆盖整个引用的悬停背景，并跟随输入框的行高与文字基线。首次点击立即由已注册的引用来源负责打开预览，包括双击序列的第一次点击。后续点击保留原生文本选择行为；已有非折叠选区时，指针点击不打开预览。预览不改变草稿、剪贴板文本或提交内容。"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 145,
+    "text": "在获得焦点的 Chat 或 Composer 中连续独立按下两次 Esc，可停止当前运行轮次并保留排队消息。间隔由 shortcuts 插件的 `stopSequenceMs` 配置决定，默认 500 ms。菜单、审批、模态层、终端、内嵌网页、输入法、重复按键，以及输入区域、Session 或轮次变化会清空序列。快捷键"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 195,
+    "text": "`InputActions.captureInsertion()` 捕获草稿选区与版本；`insertText(text, span)` 仅在版本未变且编辑器允许编辑时，插入一次可撤销的纯文本编辑。异步消费者在插入被拒绝后负责保留结果，等待用户操作。"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "README.zh.md",
+    "line": 197,
+    "text": "`conversation.input.activity` 在模型选择器与发送按钮之间承载一个控件。其 `onActiveChange` 回调将控件展开至整条工具栏并隐藏普通辅助控件和上下文用量按钮，同时保留编辑器与提交按钮。关闭活动后恢复这些控件，上下文详情保持关闭。首页输入框下方没有内容时，该区域保持收起。占用者在"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "src\\client\\locales.ts",
+    "line": 100,
+    "text": "'tool.title.editSchedule': '编辑自动化任务',"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "src\\client\\locales.ts",
+    "line": 336,
+    "text": "'tool.title.edit': '编辑',"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "src\\client\\locales.ts",
+    "line": 337,
+    "text": "'tool.title.applyPatch': '编辑',"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "src\\client\\locales.ts",
+    "line": 380,
+    "text": "'queue.edit': '编辑排队消息',"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "src\\client\\locales.ts",
+    "line": 381,
+    "text": "'queue.edit.unsupported': '包含非文本内容，暂不支持编辑',"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "src\\client\\locales.ts",
+    "line": 383,
+    "text": "'queue.cancelEdit': '取消编辑',"
+  },
+  {
+    "pkg": "dsh-client-ui-conversation",
+    "file": "src\\client\\locales.ts",
+    "line": 388,
+    "text": "'queue.editFailed': '编辑失败：这条消息可能已经开始发送。',"
+  },
+  {
+    "pkg": "dsh-client-ui-creation-recommendations",
+    "file": "README.zh.md",
+    "line": 36,
+    "text": "自行撰写会显示位置输入框，最多 1,000 字，空白内容不能启动创建；改选预设位置后不提交自定义文字。已接受的请求将文字存入操作记录，供重连和重试恢复，并连同完整方案交给 Creator。编辑草稿、打开菜单或查看消耗说明都不会调用模型。收起提示或点击创建、暂不需要后，浏览器本地存储记住已读；更换浏览器、清除或无法使用存"
+  },
+  {
+    "pkg": "dsh-client-ui-deliverables",
+    "file": "README.zh.md",
+    "line": 37,
+    "text": "Web 的 `standard`、`ptc` 与 `cordis` preset 提供 `present`，用于声明会话文件系统可访问的最终文件，包括通过 Bash 创建的文件。创建后以 `files: [{ path, description? }]` 调用。[present 工具](../../deliverabl"
+  },
+  {
+    "pkg": "dsh-client-ui-deliverables",
+    "file": "README.zh.md",
+    "line": 39,
+    "text": "`present` 工具行在执行、成功、失败和中断状态下保留文档图标及记录的结果。原生操作共享等待状态，并在卡片显示进度或可重试错误。打开或定位获得确认后立即恢复文件说明；失败信息保留到下次尝试。每次操作会得出一个带判别标签的结果——已确认的打开、已确认的定位、具名失败，或因同一文件正在打开或插件已释放而丢弃的请求——"
+  },
+  {
+    "pkg": "dsh-client-ui-deliverables",
+    "file": "README.zh.md",
+    "line": 49,
+    "text": "行在该行的文件上打开本轮的 `changes-review` tab，其地址由当前查看的 Session 和宣告事件的序号组成，以轮号作标题；同一张卡片的另一行会在其文件上显示同一个 tab。头部的文件选择器列出所有记录的文件及其行数，用于切换对比。新 tab 默认选择不换行的左右对比。只有新增或只有删除的对比（包括周"
+  },
+  {
+    "pkg": "dsh-client-ui-deliverables",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "与 `ui-conversation` 和 Host 侧的 [workspace-changes](../../deliverables/workspace-changes/README.zh.md) 插件一起挂载本插件；已完成轮次随即以改动文件卡片收尾，位于收尾消息正文与其动作页脚之间。没有可提供的摘要时——本轮没有"
+  },
+  {
+    "pkg": "dsh-client-ui-deliverables",
+    "file": "README.zh.md",
+    "line": 45,
+    "text": "卡片渲染 Host 为本轮最新一条 `workspace/changes` 宣告提供的摘要，每条宣告通过经过认证的摘要路由读取一次；读取尚未完成、Host 答复摘要已不存在，或摘要没有列出任何文件时，没有卡片。仅改动一个文件时，标题显示“已编辑”和文件名，配合对应的文件类型图标，不展示文件列表；标题保留增删行数或二进制"
+  },
+  {
+    "pkg": "dsh-client-ui-deliverables",
+    "file": "README.zh.md",
+    "line": 69,
+    "text": "原生打开使用经过认证的 POST，通过当前查看的会话、事件序号和原始文件索引定位声明；review tab 对改动文件的原生打开使用同一组坐标。对声明，Host 读取事件及当前查看的会话 header，将其中的 cwd 传给 `workspaceFiles.stat`，未记录 cwd 时使用部署的工作目录；对改动文件，"
+  },
+  {
+    "pkg": "dsh-client-ui-deliverables",
+    "file": "src\\client\\locales.ts",
+    "line": 33,
+    "text": "'changes.title': '已编辑 {count} 个文件',"
+  },
+  {
+    "pkg": "dsh-client-ui-deliverables",
+    "file": "src\\client\\locales.ts",
+    "line": 34,
+    "text": "'changes.singleTitle': '已编辑 {name}',"
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-browse",
+    "file": "README.zh.md",
+    "line": 2,
+    "text": "description: \"应用内目录浏览表面：填充工作区目录流程的 Miller 分栏「选择工作区目录」对话框；供 Web 拾取体验的用户与维护者阅读。\""
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-browse",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "本包提供 Web GUI 的应用内目录浏览表面：一个「选择工作区目录」对话框，通过本地宿主列出、导航并创建文件夹，不涉及任何操作系统选择框。它填充 `ui-workspace` 声明的三个目录流程槽位，用一行 cordis.yml 组合出浏览拾取交互的客户端一侧。当浏览器为远程或进程内、没有本地操作系统选择器时选择它；"
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-browse",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "与 `ui-workspace` 及宿主后端 [`dsh-host-directory-picker-browse`](../../host/directory-picker-browse/README.zh.md) 一起挂载本插件；一行 cordis.yml 随即组合出完整的浏览拾取交互。当工作区流程发起目录请求时，"
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-browse",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "与 `ui-workspace` 及宿主后端 [`dsh-host-directory-picker-browse`](../../host/directory-picker-browse/README.zh.md) 一起挂载本插件；一行 cordis.yml 随即组合出完整的浏览拾取交互。当工作区流程发起目录请求时，"
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-browse",
+    "file": "README.zh.md",
+    "line": 32,
+    "text": "逐级进入文件夹、直接编辑路径，或用前缀过滤最后一栏；宿主标记的隐藏条目默认不显示，直到页脚开关揭开。**新建文件夹**打开一个嵌套创建对话框，目标为选中的文件夹，并选中它创建出来的那个；**打开**采纳选中的文件夹，没有选中时回落到当前层级。确认一个目录即为选中的路径；关闭对话框即为取消。"
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-browse",
+    "file": "README.zh.md",
+    "line": 78,
+    "text": "- **无搜索、无多选、无重命名或删除**——对话框只负责列出与创建目录；到达目标靠导航、编辑路径，或用前缀过滤最后一栏。"
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-browse",
+    "file": "locale\\zh.json",
+    "line": 3,
+    "text": "\"title\": \"应用内目录选择界面\","
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-browse",
+    "file": "locale\\zh.json",
+    "line": 4,
+    "text": "\"description\": \"在应用中浏览、创建并选择工作区目录。\""
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-browse",
+    "file": "src\\client\\index.ts",
+    "line": 48,
+    "text": "'browser.editPath': '编辑路径',"
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-native",
+    "file": "README.zh.md",
+    "line": 30,
+    "text": "在本地 Electron 应用中，此流程使用 preload 提供的窄目录选择接口。取消和失败都不会改用 Host 选择器重试。普通 Web 使用 Host 调用；独立的浏览组合始终列出 Host 目录。"
+  },
+  {
+    "pkg": "dsh-client-ui-directory-picker-native",
+    "file": "README.zh.md",
+    "line": 59,
+    "text": "- [ui-directory-picker-browse](../ui-directory-picker-browse/README.zh.md)——面向远程与进程内部署的应用内浏览替代方案。"
+  },
+  {
+    "pkg": "dsh-client-ui-entry-customization",
+    "file": "README.zh.md",
+    "line": 14,
+    "text": "为左侧栏、会话 View 标签和右侧栏起始页的“更多”菜单提供插件浏览与可审阅的创造模式草稿。Web 应用默认加载本包。各区域自己画“更多”按钮；本包不保存状态。"
+  },
+  {
+    "pkg": "dsh-client-ui-file-actions",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "Web 应用 bundle 无配置字段地挂载此客户端插件。使用方导入 `/client` 类型并注入 `fileActions`。Desktop 为 Chromium 下载和跨域剪贴板读取提供可选的可信页面适配器。Desktop 与 Web 均通过浏览器 Clipboard API 写入 PNG 图片。"
+  },
+  {
+    "pkg": "dsh-client-ui-file-actions",
+    "file": "README.zh.md",
+    "line": 42,
+    "text": "Desktop 下载遵循 Chromium 会话及网络策略。只有剪贴板回退读取使用有界、无凭据的 HTTP(S) 读取器，每次重定向均禁止访问应用 Host。其他目标遵循本机网络策略。普通 Web 读取要求远端服务允许浏览器 CORS；响应被拒绝时显示失败提示，不开始保存。"
+  },
+  {
+    "pkg": "dsh-client-ui-file-drag",
+    "file": "README.zh.md",
+    "line": 2,
+    "text": "description: \"应用作用域内的文件传递与本地化拖放失败反馈。\""
+  },
+  {
+    "pkg": "dsh-client-ui-file-drag",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "用户可以把会话或侧栏中的原图拖回输入框，也可以通过桌面端拖到其他应用。图片或面板关闭后，拖放失败提示仍然可见。浏览器跨窗口传递受浏览器能力限制。"
+  },
+  {
+    "pkg": "dsh-client-ui-file-drag",
+    "file": "README.zh.md",
+    "line": 27,
+    "text": "服务为一次浏览器拖放保留一个原始 `File`。随机的 `application/x-dsh-file` 令牌只能在所属应用实例解析。原生监听器在 React 卸载后仍绑定源节点，拖放结束、投放完成或插件卸载会清除传递。内部令牌仅在输入框范围接受；外部文件保留已有的全页投放遮罩。Desktop 原生拖放返回时属于普通文"
+  },
+  {
+    "pkg": "dsh-client-ui-file-drag",
+    "file": "README.zh.md",
+    "line": 31,
+    "text": "托管浏览器传输携带应用内令牌，以及指向插件持有、包含准备字节的 Blob URL 的 `DownloadURL`，不会通过 `text/plain` 暴露源工作区 URL、文件名或替代文本。准备完成前起拖会静默取消；已确定的失败在下一次尝试时显示本地化重试提示。带资源引用的图片仅在主指针按下时准备，其他来源可在悬停时准"
+  },
+  {
+    "pkg": "dsh-client-ui-file-drag",
+    "file": "README.zh.md",
+    "line": 56,
+    "text": "- 浏览器令牌不能跨应用、窗口或标签页传递。浏览器向外部交付文件依赖 Chromium 的 `DownloadURL` 和接收应用；Desktop 提供原生文件交付。不可读取的跨域图片保留浏览器原生拖动。"
+  },
+  {
+    "pkg": "dsh-client-ui-file-drag",
+    "file": "README.zh.md",
+    "line": 57,
+    "text": "- Blob `DownloadURL` 路径尚无经过验证的外部应用交付结果。传递结束后才读取的接收方可能遇到 URL 已撤销；需要原始文件交付时使用 Desktop 原生拖放。"
+  },
+  {
+    "pkg": "dsh-client-ui-file-drag",
+    "file": "locale\\zh.json",
+    "line": 4,
+    "text": "\"description\": \"将原始文件拖入输入框或其他应用，并提供本地化失败提示。\""
+  },
+  {
+    "pkg": "dsh-client-ui-goal",
+    "file": "README.zh.md",
+    "line": 2,
+    "text": "description: \"Web GUI 的 goal 界面：显示当前目标并支持编辑、暂停、恢复或清除的 composer 上下文条带；供 goal 体验的用户与维护者阅读。\""
+  },
+  {
+    "pkg": "dsh-client-ui-goal",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "Web GUI 的 goal 界面同时显示持久 goal 状态及当前的进程本地激活状态，供用户编辑、暂停、恢复或清除 goal；被拒绝的变更所产生的错误会内联显示。它把持久的 `/goal` 运行显示为 `Command input` 气泡，让用户或模型发出的命令在重新加载后仍然可见。goal 创建仍不归本包。除 `m"
+  },
+  {
+    "pkg": "dsh-client-ui-goal",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "与 `ui-conversation` 及 goal 领域包一起挂载本插件；只要会话存在目标，条带就会作为 composer 上下文堆栈的第二张卡片出现（位于 Todo 之后、Queue 之前）。Todo 与 Goal 使用相同的面板 elevation，使其位于 composer 层级之上。条带的动作按编辑、清除、暂"
+  },
+  {
+    "pkg": "dsh-client-ui-goal",
+    "file": "README.zh.md",
+    "line": 81,
+    "text": "- **Host 状态与 preset 无关**——把活跃会话切换到 `minimal` 后，Host 拥有的 goal 仍会保留。`/goal` 与 goal 工具会消失，但该条带仍可编辑、暂停、恢复或清除 goal。"
+  },
+  {
+    "pkg": "dsh-client-ui-goal",
+    "file": "src\\client\\locales.ts",
+    "line": 12,
+    "text": "'action.cancel': '取消编辑',"
+  },
+  {
+    "pkg": "dsh-client-ui-goal",
+    "file": "src\\client\\locales.ts",
+    "line": 15,
+    "text": "'action.edit': '编辑目标',"
+  },
+  {
+    "pkg": "dsh-client-ui-input-trigger",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "与 `ui-conversation` 一起挂载本插件；用户在光标处键入触发器时，菜单随即出现在输入浮层中。分组候选项渲染在标题行之下，或渲染在 source 附加在自己各行上的小节标题之下；pick 路由到 source，消费方表面应用其结果——斜杠命令打开其弹窗或执行，引用插入其行内 token。菜单图标和导航箭头"
+  },
+  {
+    "pkg": "dsh-client-ui-input-trigger",
+    "file": "README.zh.md",
+    "line": 32,
+    "text": "菜单打开期间 composer 表面保持焦点：行在 mousedown 时完成 pick，高亮由 `aria-activedescendant` 承载，指针落在菜单与所在 composer 卡片之外即关闭菜单。从 launcher 按钮打开菜单时会先把键盘还给编辑器再开菜单，因此方向键在那里同样可用。空格与回车裁决按注"
+  },
+  {
+    "pkg": "dsh-client-ui-input-trigger",
+    "file": "README.zh.md",
+    "line": 34,
+    "text": "来源可以实现 `openReference(session, reference)`，打开草稿引用而不提交。来源可以先接受预览请求，再异步加载目录。标签按来源名称路由；可编辑文本按来源当前的词表路由。返回 `false`、来源缺失或控制器已释放时，保留编辑器原有的手势处理。"
+  },
+  {
+    "pkg": "dsh-client-ui-layout",
+    "file": "README.zh.md",
+    "line": 65,
+    "text": "一次注册声明框架的子 slot，并绑定 `ctx.layout` 的 `selectPanel`、`toggleSidebar`、`openRightbar(track, fullscreen)` 与 `closeRightbar`。同一个 root 存储把 `panelInfo` 选中态与 `layoutInfo` "
+  },
+  {
+    "pkg": "dsh-client-ui-layout",
+    "file": "locale\\zh.json",
+    "line": 3,
+    "text": "\"title\": \"应用布局\","
+  },
+  {
+    "pkg": "dsh-client-ui-model-selection",
+    "file": "README.zh.md",
+    "line": 44,
+    "text": "两个入口均按提供方分组，DeepSeek 账号排第一，DeepSeek 排第二，第三方提供方保持目录原有顺序。两者采用 [ui-primitives](../ui-primitives/README.zh.md#understand-the-implementation) 异步观察的共享吸顶标题：原位透明，仅吸顶时使用"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 2,
+    "text": "description: \"通过应用子菜单打开会话目录，并通过原生应用打开预览文件。\""
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "通过会话头部更多菜单或会话行、标题右键菜单中的**在应用中打开**打开会话目录。子菜单按 Host 顺序列出已安装且已本地化的应用，仅显示图标和名称，不标注默认应用。文件树、文档预览和交付控件也可通过原生应用打开文件或目录。可用性、图标和启动由 [`dsh-host-open-in-app`](../../host/o"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "把本插件与 [`dsh-host-open-in-app`](../../host/open-in-app/README.zh.md) 并排挂载到 Web 组合；本行不接受配置。会话目录已知且至少有一个已安装、已本地化的目录应用时，显示在应用中打开子菜单。Host 通过 `session.canOpenWorkspac"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 30,
+    "text": "头部入口使用 [`ui-conversation`](../ui-conversation/README.zh.md) 持有的更多按钮，由 [`ui-context-menu`](../ui-context-menu/README.zh.md) 提供共享按钮行为。未挂载导出插件时，在应用中打开仍可通过该入口使用；本包提"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 34,
+    "text": "会话头部把**在应用中打开**放在下载之后、反馈之前的独立分隔组。会话行更多、行右键及标题右键菜单把它放在复制 Session ID 之后、归档之前。只有一个应用时仍保留子菜单。文件树与文档标题栏保留高 24px、圆角 9px 的纯图标分体按钮。这些按钮的悬停提示显示默认应用或定位动作，其菜单保留默认标记。所有应用图标"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 36,
+    "text": "在 iOS、Android 手机和平板上（包括已安装的 PWA），原生打开获得确认后显示「已在其它设备打开」，文件定位则显示「已在其它设备显示文件位置」。电脑端成功时不提示，包括窄窗口浏览器与已安装的桌面 PWA。Host 拒绝请求或无法连通时，所有客户端都会收到失败 toast。成功表示 Host 已接受原生操作，不"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 38,
+    "text": "**在本地打开**快捷键捕获主会话目录及已记住的应用。有效绑定继续显示在文件树打开按钮的 tooltip 和 `aria-keyshortcuts` 中；Web 遵循[快捷键服务的平台默认值](../shortcuts/README.zh.md)。只有选中会话界面且该会话具有可打开目录与已安装应用时才执行命令。启动进行"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "文件菜单列出已发现的关联应用，不单列“用默认应用打开”。“显示文件位置”固定在菜单底部，通过分隔线与滚动的应用列表分开。查询成功且只有一个可用操作时显示单按钮，不再显示下拉箭头。文件关联首次加载时使用灰色骨架图标。Host 识别出默认应用时，菜单将该项标注为“（默认）”，主按钮打开该应用；否则第一个关联应用占据该位置，"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 42,
+    "text": "使用同一查询函数和文件的已挂载控件共用查询与结果，打开任一菜单会刷新所有相关控件。最后一个控件释放后取消查询并清除状态。已取消的查询不会覆盖其他文件的结果。查询成功后，结果还会替换本页面中该文件关联类别的记录，除非更晚发起的查询已经给出回答；类别按文件名的最后一个扩展名划分（区分大小写），没有扩展名的文件按完整路径划分"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 44,
+    "text": "工作区右键菜单通过共享的目录应用列表定位被点击的文件夹。文件树目录提供原生定位与复制文件夹路径，不提供文件预览或保存。"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 46,
+    "text": "右键菜单通过 [ui-context-menu](../ui-context-menu/README.zh.md) 贡献文件预览、原生应用打开、原文件定位以及链接导航与复制。会话子菜单解析被捕获会话 ID 的目录，不使用主视图，并观察应用、操作、会话列表及语言变化。原生操作在菜单关闭或目标切换后仍通过本功能的全局 to"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 62,
+    "text": "目录和文件适配器把应用信息与操作交给 [`OpenTargetButton`](src/client/OpenTargetButton.tsx)，由它统一管理菜单顺序、默认标记、图标和尺寸。注入的回调将结果交给本功能在 `shell.overlay` 中持有的唯一 toast，因此切换会话或关闭发起操作的预览不会丢失结"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 90,
+    "text": "Host 在打开或定位前通过当前文件系统验证路径。没有对应 Host 映射的路径会失败，不会启动原生应用。默认打开遵循文件类型关联，包括 HTML 和 SVG。"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 95,
+    "text": "- **可用性每页只读一次。** 页面打开期间安装的应用要重新加载页面后才出现（主机侧还需主机重启）；文件控件背后的桌面回答同样每页只读一次。"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 96,
+    "text": "- **文件关联按类型在页面内缓存。** 最后一个扩展名相同的文件共用一个回答；只有大小写不同的扩展名（如 `.PNG` 和 `.png`）算作不同类型。因此单个文件的单独设置（例如 macOS 中只针对某个文件的“打开方式”）可能先显示该类型之前的回答，再由后台查询更正已打开的菜单。Linux 的内容嗅探和 `.ta"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "README.zh.md",
+    "line": 108,
+    "text": "功能层面的各项决定，包括拆分为主机包与本表面包，记录在[历史转正 Agent Note](../../../.agents/notes/archived/feature/2026-08-25-promote-open-anywhere-plugin.md)；文档预览的文件控件记录在[历史默认应用 Agent Note]"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "locale\\zh.json",
+    "line": 3,
+    "text": "\"title\": \"外部应用打开界面\","
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "locale\\zh.json",
+    "line": 4,
+    "text": "\"description\": \"在应用中打开会话目录或预览文件。\""
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "src\\client\\locales.ts",
+    "line": 42,
+    "text": "'menu.openIn': '在应用中打开',"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "src\\client\\locales.ts",
+    "line": 47,
+    "text": "'menu.defaultApp': '使用默认应用打开',"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "src\\client\\locales.ts",
+    "line": 57,
+    "text": "'path.appsError': '无法获取应用列表',"
+  },
+  {
+    "pkg": "dsh-client-ui-open-in-app",
+    "file": "src\\client\\locales.ts",
+    "line": 59,
+    "text": "'shortcut.unavailable': '当前工作区或本地应用不可用',"
+  },
+  {
+    "pkg": "dsh-client-ui-plan",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "计划模式让你在实施前审阅计划。通过 `/plan` 进入，通过编辑器中的状态按钮退出。提交的计划自动在右侧边栏打开供审阅；批准、拒绝或关闭审批后，仍可通过已完成回合末尾的产物卡片查看。重新打开同一计划会聚焦已有标签页，刷新浏览器后会从会话历史恢复正文。"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "README.zh.md",
+    "line": 81,
+    "text": "组合包页面在标题下方显示完整包名。组件列表之后的「来源信息」给出在别处安装它所需的 spec（`pnpm add` 接受的形式），安装随附的官方组合包显示「内置」，随后是当前版本。组合包开关改变其层选择。profile 变更触发重新读取时，已显示的详情文档保持可见，直到新结果返回。Host 应用更改期间，开关保持禁用，"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "README.zh.md",
+    "line": 145,
+    "text": "`PluginManagerController` 拥有组合包视图、忙碌键、提示、安装进度和卸载确认。每次读取先问清单 Host 是否管理着 profile，再把 `listBundles` 与 `listPlugins` 合成每个组合包一份视图，其行携带存活条目的启停状态与 fiber 阶段。它合并重叠读取，在操作后"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "README.zh.md",
+    "line": 14,
+    "text": "使用 Web 侧栏的**插件**入口管理 profile 已安装的组合包，以及安装随附、默认关闭的官方组合包。可以启停组合包及其行、在 Host 读出 spec 指向什么之后安装组合包、查看 pnpm 输出、停止一次运行，并启用它新增的包。卸载会要求确认。注册了配置页的插件在这里、在它自己的页面上编辑；设置里只保留只读"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "README.zh.md",
+    "line": 34,
+    "text": "在侧栏选择**插件**。信息按钮使用 11px 的 caption 色图标和 20px 方形悬停区域，与副标题间隔 4px。它说明当前页用于配置官方插件、安装和管理其他插件，**设置 → 内置插件**则展示内置插件列表及运行状态。悬停或聚焦显示共享 tooltip；点击后保持展开，直至再次点击、Escape、Tab 或"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "README.zh.md",
+    "line": 65,
+    "text": "**添加插件**接受包名（可带版本）、Git 地址、压缩包或本地绝对路径；对话框说明包名就是 README 里 `dsh plugin add` 后面的那一段。在包名或自定义安装源输入框中按 Enter 会提交安装请求，但用于确认输入法候选词的 Enter 不会触发安装。输入框下方的**插件安装引导和示例**展开一段引"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "README.zh.md",
+    "line": 67,
+    "text": "准备和下载期间，**取消安装**会请求 Host 停止运行并等待确认。加载组合包的阶段不可取消。点击 ×、按 Escape 或点击遮罩会立即隐藏对话框，并在可以取消时请求取消。**查看安装任务**会重新打开同一任务并保留输出；结果待定或尚未确认时不能发起另一项安装。确认取消后回到 spec 输入界面并显示 toast；"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "README.zh.md",
+    "line": 145,
+    "text": "`PluginManagerController` 拥有组合包视图、忙碌键、提示、安装进度和卸载确认。每次读取先问清单 Host 是否管理着 profile，再把 `listBundles` 与 `listPlugins` 合成每个组合包一份视图，其行携带存活条目的启停状态与 fiber 阶段。它合并重叠读取，在操作后"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "README.zh.md",
+    "line": 149,
+    "text": "自定义条目页以 Host 条目 id 作为注册 id；行页面使用 bundle 包名和行 id。当条目提供可编辑 Config 字段时，页面宿主传入 `form.state` 和 `form.mutate(operations, expectedRevision)`。自定义页面负责草稿和校验提示，并可复用 ui-pri"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "src\\client\\locales.ts",
+    "line": 27,
+    "text": "restartReasonNoHmr: '这个 profile 只在启动时应用更改。',"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "src\\client\\locales.ts",
+    "line": 66,
+    "text": "applyingChange: '正在应用 {name} 的更改',"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "src\\client\\locales.ts",
+    "line": 212,
+    "text": "installApplying: '正在应用配置，请稍候…',"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "src\\client\\locales.ts",
+    "line": 192,
+    "text": "installEdit: '编辑',"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "src\\client\\locales.ts",
+    "line": 193,
+    "text": "installEditAria: '返回编辑',"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-manager",
+    "file": "src\\client\\locales.ts",
+    "line": 194,
+    "text": "installCancelAndEdit: '取消安装并返回编辑',"
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-market",
+    "file": "README.zh.md",
+    "line": 48,
+    "text": "本插件把标签为**发现**的 `discover` 条目注册到 `plugins.tab`，即 [`ui-plugin-manager`](../ui-plugin-manager/README.zh.md) 声明的标签页 slot；owner props 提供 `install({ spec, registry?, "
+  },
+  {
+    "pkg": "dsh-client-ui-plugin-recommendations",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "卡片沿用应用字体，通过标题、正文和独立操作区区分信息层级。构建入口将生成的 Remote 描述传给可直接从源码测试的挂载流程。"
+  },
+  {
+    "pkg": "dsh-client-ui-reference",
+    "file": "README.zh.md",
+    "line": 32,
+    "text": "选择文件会关闭补全，并显示为带文件图标与业务色文件名的原子行内引用。目录行携带两个动词：选定 pick（点击行主体或 Enter）把文件夹本身解析为同类原子引用——文件夹图标、带尾斜杠的标签、以规范 `@dir/` mention 为序列化形式；钻取动作（Tab 或行尾 chevron）则保持带文件夹图标的可编辑路径纯"
+  },
+  {
+    "pkg": "dsh-client-ui-reference",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "点击输入框中的文件引用，可在右侧栏预览文件当前的内容。带引号路径中的空格会保留，路径按输入框所属 Session 解析。文件夹和 Session 引用保留原有的编辑行为。"
+  },
+  {
+    "pkg": "dsh-client-ui-renderer",
+    "file": "README.zh.md",
+    "line": 2,
+    "text": "description: \"浏览器 UI 渲染器：普通 Slot 与可复用 Component Factory 的 React 绑定、ctx.uiRenderer 与组装后的 dsh Web 应用根。\""
+  },
+  {
+    "pkg": "dsh-client-ui-renderer",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "`dsh-client-ui-renderer` 挂载组装完成的 dsh Web 客户端 GUI：完整客户端插件名册稳定后，启动内核调用 `ctx.uiRenderer.mount(container)`，它会 hydrate 不依赖框架的启动页，并在下一次绘制前切换到完整的 React 应用。业务插件仍是接收类型化 "
+  },
+  {
+    "pkg": "dsh-client-ui-renderer",
+    "file": "README.zh.md",
+    "line": 32,
+    "text": "`mount(container)` 会安装 slot 渲染器、在存在时 hydrate 现有启动 DOM、在下一次绘制前把组装后的应用渲染进容器，并返回一个卸载 React 根的 disposer。渲染器执行全程序唯一一次上下文级 `renderSlot('root')` 调用；注册的根占用方拥有产品布局与文档元数据"
+  },
+  {
+    "pkg": "dsh-client-ui-renderer",
+    "file": "README.zh.md",
+    "line": 92,
+    "text": "这些限制说明应用首帧何时出现、按区域就绪能走多远；它们是当前包约束。"
+  },
+  {
+    "pkg": "dsh-client-ui-renderer",
+    "file": "README.zh.md",
+    "line": 94,
+    "text": "- **应用首帧会等待整个客户端名册**：启动内核只在 loader 名册稳定且启动审计通过后交出挂载点；按区域就绪仍属暂缓事项。"
+  },
+  {
+    "pkg": "dsh-client-ui-renderer",
+    "file": "locale\\zh.json",
+    "line": 4,
+    "text": "\"description\": \"将各插件提供的界面组件组装到应用中。\""
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 32,
+    "text": "“已开启”“已暂停”“已结束”“全部”筛选结合标题、指令和关联会话 id 搜索，默认显示已开启任务。搜索行菜单在确认后清除全部已结束任务，保留已开启和已暂停任务。选择任务直接打开可编辑的“规则 / 任务运行记录”页面。只有字段有效且有实际修改时才能保存；保存只发送变更字段及 `expectedUpdatedAt`，存储"
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 38,
+    "text": "暂停和恢复修改生命周期状态。暂停或恢复请求、目录重读或删除进行期间，切换按钮保持原有外观和焦点，并忽略点击。暂停、恢复或立即执行请求期间，规则字段拒绝输入但不变灰，关闭和“放弃”保持原有外观并忽略点击。有未保存修改时，先保存或放弃更改，才能暂停、恢复、立即执行或删除。详情菜单提供立即执行和删除，不提供取消排队消息：同一"
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 58,
+    "text": "Peer 可读取 `schedule/catalog` 时，插件注册现有 `schedules` 主面板、会话页头功能位、轮次尾部卡片、会话行标记与悬浮内容，以及 `scheduleTask` 右侧栏页签。槽位注入提供框架读取器与操作回调；组件拥有选择、搜索和分页状态。入口声明的存储在根或会话作用域中按任务保留草稿和 "
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "自动化任务页和右侧栏任务页签使用同一编辑器处理任务规则、已保存的投递记录、删除及会话导航。手动创建和执行目标选择使用宿主的 Schedule 服务；会话卡片、页头时钟和会话行标记保留现有位置。"
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 30,
+    "text": "发布的 Web 组合将 `ui-schedule` 与宿主 Schedule 一起挂载。自动化任务侧栏入口打开任务列表，不选择或激活会话。“新建”和相邻菜单的“在会话中创建”都会进入新会话，按当前界面语言预填简短的任务创建提示，供用户补充并发送。若复用空白会话，提示会另起一行追加，保留原有文本、行内引用和附件。该菜单还"
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 32,
+    "text": "“已开启”“已暂停”“已结束”“全部”筛选结合标题、指令和关联会话 id 搜索，默认显示已开启任务。搜索行菜单在确认后清除全部已结束任务，保留已开启和已暂停任务。选择任务直接打开可编辑的“规则 / 任务运行记录”页面。只有字段有效且有实际修改时才能保存；保存只发送变更字段及 `expectedUpdatedAt`，存储"
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 34,
+    "text": "执行位置下拉提供“新建对话并复用”和“每次新建对话”，手动创建默认前者。已经关联会话的任务，执行位置显示“当前关联对话”；编辑时保留原目标，只有用户主动选择新方式才会切换。“关联工作区”选择器列出框架工作区目录，在每个工作区名称下显示其路径，并以本地化默认名称标注首次使用时创建的工作区。新的执行位置默认使用该工作区；没"
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 36,
+    "text": "重复编辑提供仅一次、每分钟、每小时、每天、每周、每月和自定义规则。日期和时间控件复用已有选择器。引导选项生成 RRULE；分钟和小时间隔从所选时区的当前分钟开始。自定义选项和自定义输入框不提示任何语法名称；输入框接受两行 RRULE 或带显式时区的五字段 Cron。RRULE 在 `DTSTART` 中保留时区；Cro"
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "列表、详情、页头和会话悬浮内容的下次运行时间，取计划发生时间和宿主最早允许投递时间中较晚的一项。创建和编辑“每次新建对话”时，通过 `schedule.deliveryLimits` 读取宿主配置，以一句短提示显示最小间隔；读取失败可重试。定时与立即执行共用此限制。"
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 58,
+    "text": "Peer 可读取 `schedule/catalog` 时，插件注册现有 `schedules` 主面板、会话页头功能位、轮次尾部卡片、会话行标记与悬浮内容，以及 `scheduleTask` 右侧栏页签。槽位注入提供框架读取器与操作回调；组件拥有选择、搜索和分页状态。入口声明的存储在根或会话作用域中按任务保留草稿和 "
+  },
+  {
+    "pkg": "dsh-client-ui-schedule",
+    "file": "README.zh.md",
+    "line": 60,
+    "text": "修改类型化日历时间时，通过共享重复规则求值器查找首个有效未来发生时点，并保留跨夏令时缺口的间隔对齐。成功编辑沿用 Schedule 的[当前格式写入路径](../../schedule/schedule/README.zh.md)；仅修改内容时保留时间类型、精度、表达式及已提交发生时点。"
+  },
+  {
+    "pkg": "dsh-client-ui-secret-mask",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "把本包与 `dsh-client-ui-conversation` 一起挂载。Web 应用 bundle 默认挂载本包；移除该行后凭据按原样显示。[UserText Factory](../ui-conversation/README.zh.md#sent-user-text) 的每个调用方都会遮挡：消息气泡、插话消息"
+  },
+  {
+    "pkg": "dsh-client-ui-settings",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "本包使 Web 客户端功能能够公开由宿主设置文档支持的可编辑偏好设置，而无需自行实现传输或 schema 处理。每项功能都可按命名空间读写、原子更新多个字段、校验 schema，并避免静默覆盖并发更改。它还为设置界面框架、页面、标题栏操作、插件标签页和引导流程提供标准扩展点，但自身不渲染任何界面。任何持有偏好设置的功能"
+  },
+  {
+    "pkg": "dsh-client-ui-settings",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "功能插件用本包存储与编辑自己的偏好设置，而无需重新实现传输层或 schema 处理。每个组合挂载一次即可；它注入 `remote` 服务及其 `settings` 命名空间，并持有浏览器中唯一的 `settings.describe` 读取方。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings",
+    "file": "README.zh.md",
+    "line": 34,
+    "text": "功能适配器使用 `ctx.configForms.get(entryId)` 获取该 Host 条目所有编辑器共享的已接受值和写入队列。快照包含解析后的 `value`、继承 `base`、原始 `user`、修订号和可写性。`set` 与 `unset` 提交单个操作，`mutate` 提交一个原子操作列表。暂存编辑"
+  },
+  {
+    "pkg": "dsh-client-ui-settings",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "编辑另一个插件所拥有命名空间的页面通过 `ctx.configForms.whileServed(namespaces, register)` 注册：只要所列命名空间中的任一个进入共享镜像，`register` 就运行一次，收到 Host 当前服务的命名空间集合，并返回该注册的 disposer；当它们全都不再被服务，"
+  },
+  {
+    "pkg": "dsh-client-ui-settings",
+    "file": "README.zh.md",
+    "line": 75,
+    "text": "`ctx.settingsSchema` 重建 schema、校验草稿并编辑嵌套值。无效的线路值不会替换已接受值。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-account",
+    "file": "README.zh.md",
+    "line": 60,
+    "text": "Desktop preload 标记在账号凭证已存储后启用引导。进度属于本地 Host 设置文档，不属于 Platform 账号：重启后恢复未完成的步骤，完成或跳过后不再于当前安装中重复运行。浏览器客户端不挂载此流程。API Key 是否存在由原生欢迎后端通过仅返回布尔值的 Desktop preload 桥接提供，与"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-account",
+    "file": "README.zh.md",
+    "line": 71,
+    "text": "桌面控制器通过 Host 设置将进度写入 `ui-settings-account`。完成时先一并应用 `ui-chat.transcriptView` 与 `ui-chat.performanceUsage`，再通过共享代码工作工具偏好保存 `ui-settings.enabled`，最后保存完成标记；写入被拒绝时保"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-account",
+    "file": "README.zh.md",
+    "line": 76,
+    "text": "[凭证子系统](../../../docs/subsystems/credentials.zh.md)定义存储接口；[架构](../../../docs/architecture.zh.md)说明应用组合。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-account",
+    "file": "README.zh.md",
+    "line": 78,
+    "text": "账号登录在模型引导的凭证编辑器之前显示可关闭的弹窗。弹窗底部采用紧凑的右对齐横排操作，主操作位于末尾。侧边栏优先显示昵称，缺少昵称时显示服务端返回的脱敏手机号或邮箱；资料加载期间保持留空。 弹窗文字和侧边栏账号状态文字不可选中，复制登录链接按钮始终可用，并在每次复制成功两秒后恢复原文案。剪贴板失败时，链接原位显示“复制"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-account",
+    "file": "README.zh.md",
+    "line": 100,
+    "text": "- 已完成引导的安装不会重新应用默认值或覆盖用户后续调整的偏好。完成状态不跨设备同步，也不创建逐账号历史。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-account",
+    "file": "README.zh.md",
+    "line": 78,
+    "text": "账号登录在模型引导的凭证编辑器之前显示可关闭的弹窗。弹窗底部采用紧凑的右对齐横排操作，主操作位于末尾。侧边栏优先显示昵称，缺少昵称时显示服务端返回的脱敏手机号或邮箱；资料加载期间保持留空。 弹窗文字和侧边栏账号状态文字不可选中，复制登录链接按钮始终可用，并在每次复制成功两秒后恢复原文案。剪贴板失败时，链接原位显示“复制"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-account",
+    "file": "src\\client\\locales\\onboarding.ts",
+    "line": 29,
+    "text": "onboardingEnter: '进入应用',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-account",
+    "file": "src\\client\\locales\\onboarding.ts",
+    "line": 17,
+    "text": "onboardingOfficeDescription: '编辑文档、整理数据和制作演示文稿等',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-agent-loop",
+    "file": "README.zh.md",
+    "line": 67,
+    "text": "- **只编辑命名空间的一个字段**——Host 的这一节只承载并行上限；组合进来的 `agents` 数组属于启动组合而非用户设置，这里没有对应字段。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-general",
+    "file": "README.zh.md",
+    "line": 38,
+    "text": "页面重连到运行另一个 release 的 Host 时，会弹出**服务版本变化**对话框，画出两条线：**服务**从 Host 之前的 release（灰色）指向它当前的 release，用细的绿色实线箭头连接，表示 Host 已经切换；**页面**从页面启动时的 release 指向 Host 的 release（灰"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-general",
+    "file": "README.zh.md",
+    "line": 42,
+    "text": "在 Desktop 中，账户行更新控件显示可用版本、进度、验证、就绪和持久重试反馈。它与连接指示器共用 28px 高度、8px 圆角、14px 图标占位、4px 图文间距，以及 12px 中等字重文字和 18px 行高；更新状态的边框、填充和文字颜色独立定义。重试文字及其圆点与其他更新文案使用相同的品牌蓝色；数字下载进"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-general",
+    "file": "README.zh.md",
+    "line": 60,
+    "text": "引导账本按升序投影，每次只挂载一个步骤。注册方持有持久化完成状态、能力就绪状态、文案、变更操作与可见包装，因此独立注册的流程无法堆叠，外壳也不会成为第二个配置事实来源。可见步骤自行持有弹窗框架与应用根节点 `inert` 生命周期。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-general",
+    "file": "README.zh.md",
+    "line": 56,
+    "text": "在回环浏览器上，只有当宿主确认可准备好一份由提供方持有的本地文档时，外壳才渲染**打开配置文件**。该操作会在原生文本编辑器中打开该文档（macOS 上绕过浏览器文件关联）。远程浏览器从不注册这项原生打开操作，配置了公共 URL 的部署也不例外；它们的偏好通过 Host settings 服务持久化。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-general",
+    "file": "README.zh.md",
+    "line": 92,
+    "text": "在 loopback 页面上，Client 通过 `settings/describe` 加载提供方的 `hasDocument` 能力，且只有在 Host 确认可准备好一份由提供方持有的本地文档时才渲染**打开配置文件**操作。该操作调用无路径参数且经浏览器认证的 `settings/openSettingsDocu"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-general",
+    "file": "src\\client\\locales.ts",
+    "line": 10,
+    "text": "'desktop.channel.error': '未能应用更新配置。请点击桌面更新入口查看原因。',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-general",
+    "file": "src\\client\\locales.ts",
+    "line": 11,
+    "text": "'desktop.channel.readError': '无法读取更新渠道状态，请重启应用。',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-general",
+    "file": "src\\client\\locales.ts",
+    "line": 12,
+    "text": "'desktop.update.configurationFailed': '未能应用更新配置。请点击桌面更新入口查看原因。',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-general",
+    "file": "src\\client\\locales.ts",
+    "line": 24,
+    "text": "'desktop.update.configuration.cleanup': '更新已暂停：无法清理旧更新，请重启应用',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 38,
+    "text": "应用设置并关闭编辑器后，当前提供商、settings 与凭据快照就绪时才显示保存状态。打开任一行的编辑器、添加提供商和打开移除确认都会等待该刷新。新打开的 Models 区域或页面加载失败后的重试会等到 ready 快照后才挂载编辑器。后台刷新期间，只要编辑器仍挂载，已打开的草稿就会保留用户的修改；页面加载失败或提供商"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 46,
+    "text": "编辑卡片上的主字段是单独一个 **API 密钥**输入框——页面从不询问环境变量名。键入的密钥经 `credentials.set` 以**只写**方式存入 profile 的引用之下，profile 没有引用时便派生 `<ROUTE>_API_KEY`，pi-ai profile 会把这次派生记录为 `apiKeyE"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 52,
+    "text": "保持已保存掩码不变时保留现有认证。已保存凭据显示服务端生成的脱敏预览和绿色的使用已保存密钥提示。否则提示使用环境认证。在已保存掩码上按 Backspace 或 Delete，会将删除操作暂存到「保存」时执行；取消会保留密钥。清空替换草稿也会暂存删除已保存密钥。不新增单独的清除按钮。输入新密钥会替换待删除草稿。删除被拒绝"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 58,
+    "text": "同一折叠区还为两个家族编辑提供商的 `retryPolicy`。**重试策略**默认沿用继承的策略并显示其模式；选择**仅临时错误**或**所有错误**会写入用户层策略。临时错误模式编辑最大重试次数和要重试的错误码，错误码从 `retryableCodes` schema 发布的选项中勾选，选项以文字显示（例如 `RA"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 14,
+    "text": "`dsh-client-ui-settings-models` 是 dsh Web 客户端的 Models 设置页面：用户可以配置 API 密钥（以只写方式存入 profile 的凭据引用之下）、编辑每个提供商的模型列表，并手工声明自定义 pi-ai 路由；页面以提供商行展示，一次只展开一张编辑卡片。该页面把提供商目录"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 36,
+    "text": "存在已存储目录错误的提供商仍显示诊断以及编辑、删除入口。添加操作只面向已注册的 settings 命名空间，因此不可用的命名空间不会留下无法打开编辑器的按钮。保存被拒绝时，编辑器保持打开并展示 Host 诊断。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 38,
+    "text": "应用设置并关闭编辑器后，当前提供商、settings 与凭据快照就绪时才显示保存状态。打开任一行的编辑器、添加提供商和打开移除确认都会等待该刷新。新打开的 Models 区域或页面加载失败后的重试会等到 ready 快照后才挂载编辑器。后台刷新期间，只要编辑器仍挂载，已打开的草稿就会保留用户的修改；页面加载失败或提供商"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "Host 配置 `credentialOnboarding` 默认为 `true`。Electron preload 标记会抑制自动凭证引导和 Web 欢迎须知；模型设置页与显式 API Key 编辑仍然可用。[账号插件](../ui-settings-account/README.zh.md#desktop-onbo"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 44,
+    "text": "API 密钥输入框通过 `autocomplete=\"new-password\"` 请求浏览器不要自动填入已保存的登录密码。可编辑的草稿非空时，显示与会话密钥遮罩一致的眼睛按钮：**显示密钥**展示当前输入，**隐藏密钥**重新遮住输入。修改或清空输入后会重新遮住密钥。已保存密钥以 Host 生成的脱敏预览作为占位文字"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 46,
+    "text": "编辑卡片上的主字段是单独一个 **API 密钥**输入框——页面从不询问环境变量名。键入的密钥经 `credentials.set` 以**只写**方式存入 profile 的引用之下，profile 没有引用时便派生 `<ROUTE>_API_KEY`，pi-ai profile 会把这次派生记录为 `apiKeyE"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 48,
+    "text": "编辑器使用脱敏 `CredentialInfo` 选择已保存凭据的占位文字或环境检测，不显示凭据来源标签。快照刷新会更新打开的编辑器，无需单独探测。提示从不接收凭据值，也不改变字段的可写性。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 50,
+    "text": "### 编辑提供商"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 52,
+    "text": "保持已保存掩码不变时保留现有认证。已保存凭据显示服务端生成的脱敏预览和绿色的使用已保存密钥提示。否则提示使用环境认证。在已保存掩码上按 Backspace 或 Delete，会将删除操作暂存到「保存」时执行；取消会保留密钥。清空替换草稿也会暂存删除已保存密钥。不新增单独的清除按钮。输入新密钥会替换待删除草稿。删除被拒绝"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 56,
+    "text": "收起的「自定义设置」折叠区承载精选的额外字段：两个家族都有 `baseURL`（占位符显示 profile 解析出的端点，deepseek 即公共端点；没有时显示可配置提供商目录为 pi-ai 内置路由报告的 `defaultBaseURL`）、各适配器自己的模型目录，以及适配器未提供的 pi-ai 路由的**显示名称"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 58,
+    "text": "同一折叠区还为两个家族编辑提供商的 `retryPolicy`。**重试策略**默认沿用继承的策略并显示其模式；选择**仅临时错误**或**所有错误**会写入用户层策略。临时错误模式编辑最大重试次数和要重试的错误码，错误码从 `retryableCodes` schema 发布的选项中勾选，选项以文字显示（例如 `RA"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 60,
+    "text": "`llm-deepseek` 的 DeepSeek 卡片编辑端点、凭据、重试策略和模型目录。它使用 Messages，默认端点占位符为 `https://api.deepseek.com/anthropic`。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 64,
+    "text": "展开**自定义设置 → 模型选项**编辑模型。模型行较窄时，主行仅显示模型 ID，展开模型行后可查看或编辑显示名称；宽度充足时，两个输入框并排显示。显示名称获得焦点时会展开该行，并保持展开，直到显式收起。所有宽度下，Tab 都先经过模型选项和删除按钮，再到显示名称。两个提供商家族共用相同的模型行布局、标签和图标：上下文"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 66,
+    "text": "手工声明的 pi-ai 路由上，模型行还会编辑**推理等级**，即适配器本来就从 `cordis.patch.yml` 读取的 `reasoningEfforts`；标签旁的 **?** 说明两列的含义。开关关闭时该字段不存在，模型不推理，模型选择器不提供任何档位；已存储的 `false` 在开关被操作前保持不变。打开"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 72,
+    "text": "**添加模型提供商**是新增卡片的唯一入口：只要任一带编辑器的设置 namespace 已挂载就会出现，下述两种方式任一可继续时才可点击。卡片打开后顶部是分段式的方式切换，下方一行小字说明所选方式的用途：**第三方模型提供商**承载休眠目录提供商选择框与提供商编辑器——裸挂载的 `llm-pi-ai` 在任何路由存在之"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 82,
+    "text": "Models 页面包含 **DeepSeek 账号**（`deepseek-account`，英文为 **DeepSeek Account**）。该行显示 **已登录** 状态，不提供编辑器：模型来自账号的模型列表，[模型覆盖](../../llm/llm-deepseek-account/README.zh.md#u"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 92,
+    "text": "页面只持有脱敏后的描述符，从不持有完整设置分区：因此每次编辑都以 `settings.mutate` 路径操作落到已存分区上——每个改动字段一次 set、每个清除字段一次 unset、删除提供商行则一次 unset。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 96,
+    "text": "键入的 API 密钥按其自身字段判定：去除首尾空白后必须非空，且每个字符都必须是可打印 ASCII（`[\\x21-\\x7E]`），这正是 HTTP 头值能够携带的字符集——与 `@deepseek-ai/dsh-llm` 中的 `normalizeApiKey` 互为镜像，此处复刻是因为源平面拆分禁止导入它。与粘贴的 "
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 100,
+    "text": "每次 settings 写入都携带卡片当前的 `revision`，因此来自另一个标签页或外部 `cordis.patch.yml` 编辑的并发写入会以 `settings/conflict` 被拒绝。settings 提交后，卡片会在存储凭据前采纳返回的脱敏用户子树与 revision，因此失败的凭据阶段只重试该阶段"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 121,
+    "text": "- [Web 配置平面](../../../.agents/notes/archived/architecture/2026-07-30-web-config-plane.md)——手写编辑器的设计依据。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 125,
+    "text": "`settings.models.sign-in` 插槽让账号登录在凭证编辑器之前提供选择；没有贡献者时直接显示编辑器。关闭账号选择弹窗会结束整个引导步骤。从账号菜单显式重新打开时，即使已有提供者配置，也会进入同一个编辑器。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 141,
+    "text": "这些限制定义编辑器的字段覆盖范围与本页的触达范围；它们是当前包约束，不是设置路线图。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "README.zh.md",
+    "line": 143,
+    "text": "- **卡片上只有 API 密钥与精选折叠字段可编辑**：手写编辑器以 schema 通用字段覆盖换取了 mockup 布局。超时、DeepSeek 模型说明及其他进阶字段仍留在 `cordis.patch.yml` 中；编辑器未展示的现有模型字段会予以保留。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "src\\client\\locales.ts",
+    "line": 189,
+    "text": "edit: '编辑',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "src\\client\\locales.ts",
+    "line": 190,
+    "text": "editProvider: '编辑 {provider}',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "src\\client\\locales.ts",
+    "line": 217,
+    "text": "conflict: '这张卡片打开期间，这些设置已被其他地方改动。请关闭后重新打开，在当前值上编辑。',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-models",
+    "file": "src\\client\\locales.ts",
+    "line": 312,
+    "text": "advancedHint: '其余字段在 cordis.patch.yml 中，请直接编辑对应段。',"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-plugin-inventory",
+    "file": "README.zh.md",
+    "line": 48,
+    "text": "插件列表还显示当前页面的同步失败。重试会重新应用最新客户端图，不改变 Host 启用状态，也不刷新页面。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-shell",
+    "file": "README.zh.md",
+    "line": 67,
+    "text": "- **页面跟随组合进来的执行器**——POSIX 与 PowerShell 两个执行器家族共用 `shell` 命名空间，因为一台主机只组合其中一个，所以服务出来的 schema 因平台而异（PowerShell 多一个 `pwshPath`），而页面在两个平台上编辑的都是同样两个字段。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-web-search",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "官方分组里的**网页搜索与获取**卡片打开这一页。页面分为**网页搜索提供方**与**网页获取提供方**两节，每节标题下方紧接一个提供方下拉框。下拉框列出 Host 注册的全部提供方，包括插件注册的提供方，因此新安装的提供方无需修改本页；在 profile 中挂载提供方的方法见[添加其他提供方](../../web/w"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-web-search",
+    "file": "README.zh.md",
+    "line": 34,
+    "text": "数值字段显示生效值，一旦被覆盖就带**已覆盖**标签和**恢复默认**，清空后保存等于重置；填写部署默认值则作为覆盖值保存。暂存了无效编辑或保存失败时提供方下拉框不可用，以免切换后隐藏的字段不再可见。"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-web-search",
+    "file": "README.zh.md",
+    "line": 36,
+    "text": "对已隐藏提供方字段的暂存编辑会被保留并保存。一次保存先写入提供方设置再写入选择，因此某一节被拒绝时选择不会保存。点击**保存**之前不会写入任何内容；离开页面即丢弃草稿。API 行为见 [web-deepseek-api](../../web/web-deepseek-api/README.zh.md#use-this"
+  },
+  {
+    "pkg": "dsh-client-ui-settings-web-search",
+    "file": "README.zh.md",
+    "line": 59,
+    "text": "- [web-deepseek-api](../../web/web-deepseek-api/README.zh.md)——本页编辑其结果数与计费方式的 Search 与 Fetch API 提供方。"
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "查看当前窗口可用的命令，按操作名称、英文别名或键位搜索。从通用设置或 Mod+/ 打开速查。录制、清除或恢复应用快捷键；固定输入操作保持只读。"
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "Web 应用 bundle 将此包与 `shortcuts` 一同挂载。速查仅展示已注册命令和现有固定输入操作。桌面端展示设备对应的有效键位；没有 Web 默认键位的命令显示“暂无快捷键”。设置入口与 Mod+/打开同一个单实例弹窗，中文标题为“快捷键”，英文标题为“Keyboard shortcuts”。卡片尺寸为 "
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "README.zh.md",
+    "line": 34,
+    "text": "搜索在单个操作名称、英文别名或按键组合内按字符顺序模糊匹配，忽略大小写。每个命中命令只出现一次。搜索时优先按相关性排序，同分项保留展示顺序。正常显示和录制时，应用操作行和固定操作行均保持 42 CSS 像素高；过长的命令名称会被截断。应用命令行只显示名称和改键控件，不显示可用性副标题或原因悬浮提示，冲突和无效绑定也不例"
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "README.zh.md",
+    "line": 36,
+    "text": "悬停应用操作行时，整行显示圆角高亮并露出编辑图标；键盘聚焦也会显示该图标。点击行内任意位置进入行内录键。未绑定的命令不显示行内“移除”按钮。Windows 和 macOS Desktop 可录制一至两个按住时间重叠的非修饰键，可搭配修饰键；第三个键会使草稿被拒绝。释放第一个键即保存当前组合，因此先后按 A、B 只录入 "
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "Web 应用 bundle 将此包与 `shortcuts` 一同挂载。速查仅展示已注册命令和现有固定输入操作。桌面端展示设备对应的有效键位；没有 Web 默认键位的命令显示“暂无快捷键”。设置入口与 Mod+/打开同一个单实例弹窗，中文标题为“快捷键”，英文标题为“Keyboard shortcuts”。卡片尺寸为 "
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "README.zh.md",
+    "line": 34,
+    "text": "搜索在单个操作名称、英文别名或按键组合内按字符顺序模糊匹配，忽略大小写。每个命中命令只出现一次。搜索时优先按相关性排序，同分项保留展示顺序。正常显示和录制时，应用操作行和固定操作行均保持 42 CSS 像素高；过长的命令名称会被截断。应用命令行只显示名称和改键控件，不显示可用性副标题或原因悬浮提示，冲突和无效绑定也不例"
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "README.zh.md",
+    "line": 36,
+    "text": "悬停应用操作行时，整行显示圆角高亮并露出编辑图标；键盘聚焦也会显示该图标。点击行内任意位置进入行内录键。未绑定的命令不显示行内“移除”按钮。Windows 和 macOS Desktop 可录制一至两个按住时间重叠的非修饰键，可搭配修饰键；第三个键会使草稿被拒绝。释放第一个键即保存当前组合，因此先后按 A、B 只录入 "
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "src\\client\\locales.ts",
+    "line": 32,
+    "text": "application: '应用操作', input: '消息输入', menus: '菜单与弹层', approval: '审批区域', unbound: '暂无快捷键',"
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "src\\client\\locales.ts",
+    "line": 6,
+    "text": "'unsupported-key': '暂不支持这个按键。', reserved: '此组合由系统或文本编辑操作保留。',"
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "src\\client\\locales.ts",
+    "line": 30,
+    "text": "title: '快捷键', open: '快捷键速查', settings: '快捷键', view: '编辑快捷键',"
+  },
+  {
+    "pkg": "dsh-client-ui-shortcuts",
+    "file": "src\\client\\locales.ts",
+    "line": 31,
+    "text": "description: '查看和编辑当前可用的快捷键和输入操作', search: '搜索快捷键', close: '关闭快捷键',"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "在独立的右侧 Sidebar tab 中浏览 HTTP(S) 页面，包括 loopback 服务。Web 使用 iframe 和应用维护的 history；Desktop 使用 Electron `<webview>`、原生导航 history 和保活页面。本包不会向被访问内容注入 Electron 或 Node 能力"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "Browser 在 Web profile 中默认禁用，在 Desktop 中默认启用。Web 用户可通过 profile patch 启用随附条目。可以从右侧 Sidebar guide 打开 **浏览器**并输入 HTTP(S) URL。Chat 的[链接偏好](../ui-chat/README.zh.md)选择"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "README.zh.md",
+    "line": 59,
+    "text": "地址解析器接受 HTTP 与 HTTPS，包括 loopback 目标。`file:` URL、脚本/data/blob 输入、内嵌凭据、DSH 应用自身 origin 和畸形地址会被拒绝。本地文件由 Document Preview 负责渲染。"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "README.zh.md",
+    "line": 63,
+    "text": "Web 默认使用 `sandbox=\"allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox\"`。frame 没有直接的下载或顶层导航 flag。popup 会脱离 sandbox；在 Web 中，逃"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "README.zh.md",
+    "line": 65,
+    "text": "Web 记录 toolbar 提交和 typed tab 打开。导航状态机把每个受控 revision 的第一次 iframe load 视为已知，把后续 load 视为页面已经变化到不可读取 URL 的证据。进入 unknown 状态后，地址会显示标记，后退、前进和外部打开会禁用，刷新则返回最后一个受控 URL。bo"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "README.zh.md",
+    "line": 104,
+    "text": "- 很多站点拒绝 iframe 嵌入，或需要默认 sandbox 不向 frame 授予的下载与顶层导航。HTTPS 应用还可能按 mixed-content 策略阻止公共 HTTP 页面。关闭 sandbox 会用自身限制换取兼容性，但不会绕过 mixed-content 或 private-network 策略。未"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "README.zh.md",
+    "line": 105,
+    "text": "- 在 Web 中，逃逸出 sandbox 的 popup 会保留 opener，并可以通过该链导航顶层应用。Desktop 会单独处理 popup 创建。"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "README.zh.md",
+    "line": 110,
+    "text": "- Desktop 按规范化的工作区 CWD 共享进程内存储分区；没有解析到 Workspace 的 Session 单独隔离。Cookie 与 Web storage 不跨应用重启保留。guest 权限、下载与原生 popup 均被拒绝；通过检查的 HTTP(S) popup 请求会打开 Sidebar tab。Ho"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "src\\client\\locales.ts",
+    "line": 16,
+    "text": "'sandbox.warning': '沙箱限制已关闭；页面可以导航顶层应用，并使用下载、模态对话框与输入锁定。',"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-browser",
+    "file": "src\\client\\locales.ts",
+    "line": 25,
+    "text": "'error.application-origin': '不能在嵌入浏览器中打开 DSH 应用自身。',"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-documentpreview",
+    "file": "README.zh.md",
+    "line": 46,
+    "text": "全部文本分页加载完成后，Markdown 图片通过已鉴权的 `/api/file` 路由读取绝对文件路径，以及相对于源文档所在目录的路径。相对图片等待 Host 返回文档绝对路径。URL 转义只解码一次；查询参数与片段后缀不计入文件名。HTTP(S) 图片保留原始 URL，加载失败的图片显示 alt 文本。本地图片要求"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-documentpreview",
+    "file": "README.zh.md",
+    "line": 62,
+    "text": "开启代码工作工具时，HTML 以贴合正文四边的 Blob iframe 运行，沙箱属性严格为 `sandbox=\"allow-scripts\"`，不含 `allow-same-origin`；脚本无法访问父应用的源或文件读取接口。渲染器通过注入的 Remote 回调，加载直接声明的相对 `.js` 经典脚本和 `.cs"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-documentpreview",
+    "file": "README.zh.md",
+    "line": 64,
+    "text": "PNG、JPEG、GIF、WebP、BMP、ICO 和 SVG 通过 Blob URL 在 `<img>` 静态图片上下文中渲染，带 12px 内边距和圆角。图片默认适应宽度，但不会放大小于面板的内容；100% 使用图片的固有 CSS 像素宽度。图片在任一方向超出视口时，按住鼠标左键拖动可平移，指针显示为抓手或抓取状态"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-documentpreview",
+    "file": "README.zh.md",
+    "line": 75,
+    "text": "直接在浏览器中打开 `.xlsx`、`.xls`、`.csv` 和 `.tsv`，支持工作表标签、单元格选择、复制和只读公式栏。XLSX 保留字体、纯色填充、边框、数字格式、富文本、合并单元格、行列尺寸、隐藏行列及工作表，以及冻结标题。XLS 保留已保存的值、公式、数字格式、合并及可用的行列元数据；不支持字体、边框和冻"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-documentpreview",
+    "file": "README.zh.md",
+    "line": 77,
+    "text": "XLSX 预览在解析前从内存副本中移除 DrawingML 部件，并忽略工作表的绘图引用。原文件和工作表 XML 保持不变。表格上方的提示列出实际检测到但未展示的图表、图片、形状和条件格式，并建议使用系统应用打开工作簿。未检测到这些内容的文件不显示此提示；公式提示保持独立。"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-documentpreview",
+    "file": "README.zh.md",
+    "line": 89,
+    "text": "惰性 Excel chunk 打包 FortuneSheet、用于 XLSX 的 ExcelJS、用于 XLS 的 SheetJS CE，以及用于 CSV/TSV 的 PapaParse。包内独立于 React 的适配层将解析结果直接映射为 FortuneSheet 单元格，并复用单元格格式化和初始选区。第三方许可证文"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-documentpreview",
+    "file": "README.zh.md",
+    "line": 144,
+    "text": "- **预览而非编辑。** 查看器不提供文件编辑或共享搜索接口；目录地址以 `not-regular-file` 失败。未知扩展名使用纯文本读取，仍受其 UTF-8/NUL 检查限制。"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-documentpreview",
+    "file": "README.zh.md",
+    "line": 145,
+    "text": "- **Office 转换限制。** 预览不启动原生 Office 编辑器，也不下载引擎。二进制 `.doc` 和 `.ppt` 文件不返回缺失字体诊断。转换保真度与资源限制由 [LibreOffice 提供方](../../document/office-kit/README.zh.md)负责。"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-documentpreview",
+    "file": "src\\client\\excel\\locales.ts",
+    "line": 8,
+    "text": "unsupportedNotice: '当前预览不支持此工作簿中的{features}。请使用系统应用打开，以获得完整体验。',"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-files",
+    "file": "README.zh.md",
+    "line": 80,
+    "text": "文字除空白外还有内容时，face 立即调用 `SearchWorkspace`，传入 Session、去掉首尾空白的查询、已启用规则的路径、隐藏条目能否匹配，以及是否尊重忽略文件；工作区偏好变化时再次调用。插件装入 `createSearch(ctx.remote)`，它调用 `@deepseek-ai/dsh-api"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-files",
+    "file": "README.zh.md",
+    "line": 84,
+    "text": "设置面板浮在导航栏中搜索栏的下方，列出排除的文件和目录，最新的在最前：每条规则有开关它的复选框、路径和删除按钮。不含 `/` 的规则指任意深度上所有同名的文件或目录，含 `/` 的规则指一个相对于工作区的路径；排除一个目录时其内容也一并排除。添加规则的输入框固定在列表上方，只有列表本身滚动；Enter 把输入的名称或路"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-right",
+    "file": "README.zh.md",
+    "line": 116,
+    "text": "关闭与刷新命令解析聚焦 pane 和 tab occurrence。页面通过 `tab.actions.bindCommands()` 绑定刷新操作，并在卸载时释放；已结束的 occurrence 不能重新获得能力。刷新不会重载应用。通过快捷键打开页面、展开侧栏或执行分栏操作后，焦点在 DOM 提交后移至选中的停靠或浮"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-right",
+    "file": "README.zh.md",
+    "line": 68,
+    "text": "每个会话 id 一个 `SurfaceState`——布局、它记录的序列、以及它已铸造的 id 数——保存在注册时声明的存储里。每个动作都遵循同一形态：铸造意图需要的 id，向套件 planner 询问由哪些操作承载，记录它们，然后把该会话的整个停靠面赋回去。没有任何动作就地编辑布局，这正是让套件的纯函数成为唯一计算布"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-right",
+    "file": "README.zh.md",
+    "line": 88,
+    "text": "由哪个类型打开资源遵循编辑器解析器的惯例：`patterns` 命中的类型先按 `priority` 档排序——`extension`（产品外的类型，最高档，也是未命名时的默认）、`builtin`、`fallback`（任何更具体的类型都应胜过的通用查看器）——再按命中模式的长度，再按注册顺序；`canOpen` 会"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-right",
+    "file": "README.zh.md",
+    "line": 157,
+    "text": "- **没有内容导航栈。** 后退回放的是布局操作；编辑器式的「已访问内容」前进/后退尚未构建。"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-terminal",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "终端背景、默认文字、光标和选区跟随 DSH 主题，包括系统偏好和主题令牌覆盖。切换主题会保留运行中的 shell、输出和应用通过 OSC 设置的颜色。颜色重置命令恢复到当前 DSH 默认值。屏幕使用设置中的终端字号，并把设置中的终端字体排在内置等宽字体栈之前；修改任一项都会保留 shell 与输出，可见且可写的屏幕会按"
+  },
+  {
+    "pkg": "dsh-client-ui-sidebar-terminal",
+    "file": "README.zh.md",
+    "line": 78,
+    "text": "- 应用的 OSC 颜色覆盖由已挂载的渲染器保留；新打开的渲染器无法从 Host 屏幕快照恢复这些颜色。"
+  },
+  {
+    "pkg": "dsh-client-ui-skill",
+    "file": "README.zh.md",
+    "line": 107,
+    "text": "- **没有转发事件的目录变更保留已缓存的目录**：CLI 或手动编辑后由 HMR 应用的重载不发出 `plugin-manager/changed` 事件，在磁盘上增删 `SKILL.md` 也不会转发任何事件，已打开的会话会继续列出之前的 skill，直到切换预设、执行插件管理操作或重置连接。"
+  },
+  {
+    "pkg": "dsh-client-ui-skill",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "`dsh-client-ui-skill` 让用户通过 `/` 建议选择或直接键入 `/name` 来调用 skill（技能）。同一条字面命令可以从 Web 编辑器、TUI 和 ACP（Agent Client Protocol）一致地加载 skill；如果名称与宿主命令相同，它仍会解析为该命令。skill 调用在对话"
+  },
+  {
+    "pkg": "dsh-client-ui-skill",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "在编辑器中输入 `/` 并从建议中选择 skill，或直接键入 `/name`；发出的消息携带字面文本，宿主对菜单 pick 与手动键入的 token 以同样方式加载 skill。与宿主命令同名的名称仍解析为命令——裁决在客户端把该行认领走，它根本不会成为提示词。"
+  },
+  {
+    "pkg": "dsh-client-ui-skill",
+    "file": "README.zh.md",
+    "line": 40,
+    "text": "鼠标移入 `/name` 时，背景覆盖整个引用。点击已知 skill 会在右侧栏打开提供方给出的 `SKILL.md` 路径，同时保留文本的可编辑性。缓存未就绪时，点击复用该 Session 的目录请求，在完成后按点击时的 Session 地址打开预览。切换预设、插件管理操作、重置连接和插件释放会取消待处理的预览；后续"
+  },
+  {
+    "pkg": "dsh-client-ui-skill",
+    "file": "README.zh.md",
+    "line": 107,
+    "text": "- **没有转发事件的目录变更保留已缓存的目录**：CLI 或手动编辑后由 HMR 应用的重载不发出 `plugin-manager/changed` 事件，在磁盘上增删 `SKILL.md` 也不会转发任何事件，已打开的会话会继续列出之前的 skill，直到切换预设、执行插件管理操作或重置连接。"
+  },
+  {
+    "pkg": "dsh-client-ui-subagent",
+    "file": "README.zh.md",
+    "line": 42,
+    "text": "目录行在智能体名称上方显示创建描述，缺少创建描述时使用可用的 Session title；名称在同级子智能体中唯一。没有名称的历史目录项在相同位置显示 Session id。两者均缺少时，该行仅显示名称或 Session id。导航、行身份与 Sidebar 地址始终使用 Session id。本地行使用紧凑的 4px"
+  },
+  {
+    "pkg": "dsh-client-ui-subagent",
+    "file": "README.zh.md",
+    "line": 60,
+    "text": "[子代理运行时](../../subagent/subagent/README.zh.md)负责 continuation 与中断；[对话参考](../ui-conversation/README.zh.md)说明编辑器行为。"
+  },
+  {
+    "pkg": "dsh-client-ui-subagent",
+    "file": "README.zh.md",
+    "line": 76,
+    "text": "### 编辑器选举"
+  },
+  {
+    "pkg": "dsh-client-ui-subagent",
+    "file": "README.zh.md",
+    "line": 78,
+    "text": "one-shot 和模式未知的 child 选用只读编辑器。可继续 child 经由 `subagents/prompt` 路由提示词。本包绝不接收宿主上下文，也不调用面向模型的工具。"
+  },
+  {
+    "pkg": "dsh-client-ui-subagent",
+    "file": "README.zh.md",
+    "line": 93,
+    "text": "- [ui-conversation](../ui-conversation/README.zh.md)——承载页头操作与编辑器链的聊天界面。"
+  },
+  {
+    "pkg": "dsh-client-ui-subagent",
+    "file": "README.zh.md",
+    "line": 96,
+    "text": "- [历史Web subagent 对话](../../../.agents/notes/archived/feature/2026-07-27-web-subagent-conversations.md)——目录与编辑器规范。"
+  },
+  {
+    "pkg": "dsh-client-ui-subagent",
+    "file": "README.zh.md",
+    "line": 125,
+    "text": "- **非完成的 inactive 结果仍合并显示**：目录能区分最近一次正常完成与其他 inactive 状态，但不区分失败、取消、拒绝、token 耗尽或尚无已结束轮次的 child；UI 不公开 Activation 身份，停止能力仅限编辑器上针对运行中可继续 child 的当前轮次 Stop。"
+  },
+  {
+    "pkg": "dsh-client-ui-theme",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "`dsh-client-ui-theme` 让 Web GUI 用户在设置中选择 `light`、`dark` 或 `system`，并分别设置正文、代码与终端的字体和字号。每个已认证浏览器都把这些值存入 `ui-theme` 设置命名空间，本地提供方默认将其持久化到 `$DSH_HOME/cordis.patch.y"
+  },
+  {
+    "pkg": "dsh-client-ui-theme",
+    "file": "README.zh.md",
+    "line": 48,
+    "text": "当主机组合包含 HTTP 服务器时，宿主侧会把已注册的 `ui-theme` 设置或 schema 默认值嵌入每份 index 响应。head CSS 会在任何脚本运行前选择文档画布的配色方案，其中 `system` 偏好使用 `prefers-color-scheme` 查询；随后，body 脚本会在加载页面和应用脚"
+  },
+  {
+    "pkg": "dsh-client-ui-theme",
+    "file": "README.zh.md",
+    "line": 60,
+    "text": "服务拥有主题、字号与字体状态并发布快照。ui-layout 展示转换器应用这些快照，token 样式表则拥有颜色与会话文本尺度。"
+  },
+  {
+    "pkg": "dsh-client-ui-theme",
+    "file": "README.zh.md",
+    "line": 88,
+    "text": "`corner-shape.css` 平滑所有圆角：在 `@supports (corner-shape: superellipse(1.5))` 内定义 `--dsw-corner-shape`，并通过通配选择器应用到所有元素及其 `::before`/`::after`，因此不支持 `corner-shape` 的"
+  },
+  {
+    "pkg": "dsh-client-ui-theme",
+    "file": "README.zh.md",
+    "line": 90,
+    "text": "`gradient-shadow-text.css` 从 `--dsh-content-font-size` 派生 `--dsh-content-font-delta`，并以该增量移动 Markdown 标题与基础文本阶梯。它同时派生低一档变量 `--dsh-content-font-size-secondary`（设"
+  },
+  {
+    "pkg": "dsh-client-ui-theme",
+    "file": "README.zh.md",
+    "line": 92,
+    "text": "`brand-font.css` 引用随包提供的 `montserrat-regular.woff2` / `montserrat-light.woff2` / `montserrat-medium.woff2`，其中包含 Montserrat Regular、Light 和 Medium 字体，SIL Open Fo"
+  },
+  {
+    "pkg": "dsh-client-ui-theme",
+    "file": "README.zh.md",
+    "line": 113,
+    "text": "- [ui-layout](../ui-layout/README.zh.md)——应用解析后主题快照的展示转换器。"
+  },
+  {
+    "pkg": "dsh-client-ui-theme",
+    "file": "README.zh.md",
+    "line": 72,
+    "text": "指针模态下，`html[data-input-modality='pointer'] body :focus-visible:not(:read-write)` 将焦点环颜色设为透明。后代与伪元素继承该值；规则不清除 `box-shadow`，因此 elevation 阴影与选中态边框独立于焦点环可见性。匹配 `:re"
+  },
+  {
+    "pkg": "dsh-client-ui-tool",
+    "file": "README.zh.md",
+    "line": 58,
+    "text": "本包拥有 generic fallback，以及 shell/pwsh、read、read_image、write/edit、`apply_patch`、运行中的 `str_replace_editor` `create`／`str_replace`、grep/glob、web、todo、question、Office"
+  },
+  {
+    "pkg": "dsh-client-ui-tool",
+    "file": "README.zh.md",
+    "line": 58,
+    "text": "本包拥有 generic fallback，以及 shell/pwsh、read、read_image、write/edit、`apply_patch`、运行中的 `str_replace_editor` `create`／`str_replace`、grep/glob、web、todo、question、Office"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 12,
+    "text": "Web 客户端在聊天输入框旁显示 agent（智能体）的提问。用户可以选择选项、输入文本、跳过问题，并提交一批答案。计时卡片会倒计时；聚焦时暂停，编辑或选择「慢慢回答」后保持等待，到期则放行 agent，而问题仍可回答。关闭关联工具调用的卡片只是隐藏面板；工具调用行可以重新打开它，之后也能展示已记录的回答。Host 重"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 28,
+    "text": "当 agent 提问时，附着式卡片会暂时占用编辑器位置：回答每个问题、用翻页器导航，或跳过它。单选题的第一个选项带推荐标记时会预先选中；多选题中所有带推荐标记的选项都会预先选中。这些预选仍只是未提交的草稿，不会暂停计时倒计时。点击单选选项会立即前进。聚焦选项时按 Enter 会尝试提交整组答案，不会选中该选项；若有缺失"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 32,
+    "text": "用户打开或编辑自定义答案时，多选题草稿会保留已选中的标签，因此提交项可以同时携带 `selected` 与 `custom`；单选题的自定义答案仍保持互斥。问题详情复用助手输出的 `MarkdownText` 原语，包括其 GFM 渲染与不受信任内容策略。限高卡片保持导航与提交动作固定，问题正文、超长详情和选项共享内部"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 44,
+    "text": "`plan-review` 意图——由 `dsh-plan-mode` 在 `exit_plan_mode` 审阅上设置——渲染紧凑审批卡片：顶部为带“查看全文”链接的“计划待审”条带，正文显示计划标题和两行纯文本摘要，底部提供“要求修改”和“同意执行”。条带使用共享 warning 状态点，并在任一操作结算期间切换为"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 54,
+    "text": "经挂起请求的提交只算发出，不算确认：另一个浏览器先结算了同一请求时，gateway 会静默丢弃迟到的结果。因此卡片保留草稿直到投影关闭它；若提交在途时该调用变为已继续，控件带提示重新可用，同一份草稿改走 Remote 路径。Remote 接受回答后将回复作为 steer 交给 Agent 的最近一步。steer 在持久"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 74,
+    "text": "本包填充 `userQuestionPanels`——`dsh-client-ui-tool` 为其 `ask_user_question` 行声明的可选能力。`reveal(sessionId, callId)` 把该调用的卡片重新发布为同优先级中最后一个待处理交互，编辑器位置于是再次显示它；当本客户端没有该调用的卡"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 80,
+    "text": "卡片接管声明了意图、以 `detail` 携带计划、提供了被指名的批准标签的单个问题，要求除批准外最多一个选项，且非多选。次要操作返回编辑器供用户提出修改要求。更多选项或多选问题仍由通用流程处理。计划审批通过 `conversation.plan-review.actions` 插槽提供请求键、完整正文和可选的调用标识"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 84,
+    "text": "编辑器外框文案（翻页器、按钮、占位符、校验提示）是双语的：插件在 `dsh-client-locale` 的 `question` 命名空间下注册 zh/en 词典，并通过 inject face 把绑定的翻译函数和 locale 快照源交给该条目，因此切换语言会重新渲染已挂载的编辑器。问题与选项文本来自模型并原样渲染"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 93,
+    "text": "以下页面覆盖编辑器宿主、工具 seam 与 plan-mode 消费方。"
+  },
+  {
+    "pkg": "dsh-client-ui-user-questions",
+    "file": "README.zh.md",
+    "line": 121,
+    "text": "- **问题显示在当前会话的编辑器中**：持久待处理问题不会新增独立的侧栏收件箱；请重新打开所属会话进行回答。"
+  },
+  {
+    "pkg": "dsh-client-ui-workspace",
+    "file": "README.zh.md",
+    "line": 46,
+    "text": "选择**添加工作区**并选取目录，即可注册工作区并打开 Session。**视图选项 → 分组方式**默认为**按工作区**，将工作区作为同级分组显示。选择**按工作区树**后，每个 Workspace 会位于最近的已注册祖先之下，之后添加的 Workspace 也会自动归入。每个 Workspace 保留自己的 Se"
+  },
+  {
+    "pkg": "dsh-client-ui-workspace",
+    "file": "README.zh.md",
+    "line": 64,
+    "text": "Session 行内的 Rename 操作打开一个以该行显示标题预填的对话框；确认未修改的标题是有意允许的——这正是把当前自动标题钉住、不再被重新生成覆盖的手势。双击标题也会打开 Rename；对于未归档 Session，先发生的点击会打开其对话。当激活未聚焦窗口的那次点击不会传递给页面时（如在 macOS 上），下一"
+  },
+  {
+    "pkg": "dsh-client-ui-workspace",
+    "file": "README.zh.md",
+    "line": 70,
+    "text": "快捷键速查提供新建会话、搜索会话、添加工作区、重命名会话、分叉会话和归档会话。桌面默认使用平台的主修饰键，搜索为 Mod+K；Windows 和 macOS Web 使用[快捷键服务的平台默认值](../shortcuts/README.zh.md)；Linux Web 在用户配置前不绑定这些命令。按钮提示和会话行菜单"
+  },
+  {
+    "pkg": "dsh-client-ui-workspace",
+    "file": "README.zh.md",
+    "line": 116,
+    "text": "客户端调用方可以在 `uiWorkspace.startSession` 的第二参数中传入 `prompt`、`whenDraftExists` 与 `clearPreviousDraft`。提示词仅接受普通文字；结构化草稿由内部恢复和工作区携带流程处理。空稿直接采用提示词。目标已有文字或附件时，`whenDraftE"
+  },
+  {
+    "pkg": "dsh-client-ui-workspace",
+    "file": "README.zh.md",
+    "line": 120,
+    "text": "每个注册各自声明一个**目录流子 slot**（`single` kind：`conversation.hero.workspace.directoryFlow`／`sidebar.workspaces.directoryFlow`），`workspace.picker` Factory 则声明 `workspace."
+  },
+  {
+    "pkg": "dsh-client-ui-workspace",
+    "file": "README.zh.md",
+    "line": 161,
+    "text": "旧 `sidebar.workspaces.session.menu.item` Slot 保留给外部 React 条目，提供 `sessionId`、`displayTitle` 和用于关闭菜单的 `useMenuOpenState`。旧条目保持彼此顺序，集中显示在归档之前；其 priority 不再替换内置数据动作"
+  },
+  {
+    "pkg": "dsh-client-ui-workspace",
+    "file": "README.zh.md",
+    "line": 236,
+    "text": "Workspace 基线就绪后，浏览器持久化的展开状态和 Session 顺序记录只保留当前 Workspace id、Ungrouped 和单列表记账。`WorkspaceView.sessionIds` 提供真实 Workspace 的成员关系，而不提供 Session 显示顺序。视图操作接收完整记账顺序，而不是筛"
+  },
+  {
+    "pkg": "dsh-client-ui-workspace",
+    "file": "README.zh.md",
+    "line": 290,
+    "text": "- **原生文件夹选择依赖本地 Host 载体**：在 `-native` 组合下，进程内部署或远程浏览器部署无法打开本地操作系统对话框；可远程的选取是 `-browse` 组合的应用内流程。"
+  },
+  {
+    "pkg": "dsh-client-ui-workspace",
+    "file": "README.zh.md",
+    "line": 94,
+    "text": "Workspace 和 Session 的启动基线均就绪后，空安装环境调用 `workspaces.initializeDefault`，创建或复用其空白 Session。选中该 Session 后输入框才可编辑，不会自动提交消息。后续导航或所属上下文销毁会阻止启动流程选中其结果。不符合首次使用条件时仍可选择文件夹，不"
+  }
+]

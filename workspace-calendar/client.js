@@ -1,0 +1,1489 @@
+/**
+ * Git workspace calendar — Client half.
+ *
+ * Replaces the workspace browser with an enhanced list (creation time, branch
+ * chips, VS Code actions) and adds a calendar main panel. Plain-JS module; only
+ * React is imported from the browser module table.
+ */
+window.__ModuleLoader__.load({
+  id: '@local/workspace-calendar',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const NS = 'workspaceCalendar'
+    const PANEL_ID = 'workspace-calendar'
+    const API = '/api/workspace-calendar'
+
+    /* ------------------------------------------------------------------ */
+    /* Locale dictionaries                                                */
+    /* ------------------------------------------------------------------ */
+
+    const zh = {
+      'panel.title': '日历',
+      'panel.description': '按创建与归档时间浏览工作区',
+      'browser.title': '工作区',
+      'browser.search': '搜索工作区或任务',
+      'browser.add': '添加工作区',
+      'browser.calendar': '日历',
+      'browser.empty': '暂无工作区',
+      'browser.emptyHint': '添加一个目录作为工作区，插件会把它初始化为 Git 仓库。',
+      'browser.rail.expand': '展开侧栏',
+      'browser.rail.add': '添加工作区',
+      'browser.rail.calendar': '打开日历',
+      'workspace.created': '创建于 {time}',
+      'workspace.tasks': '{n} 个任务',
+      'workspace.archived': '已归档',
+      'workspace.menu': '工作区操作',
+      'workspace.rename': '重命名',
+      'workspace.delete': '删除',
+      'workspace.archive': '归档工作区',
+      'workspace.sync': '同步到远程',
+      'workspace.vscode': '在 VS Code 中打开',
+      'workspace.newTask': '新建任务',
+      'workspace.calendar': '在日历中查看',
+      'workspace.missing': '目录缺失',
+      'workspace.repoPending': 'Git 初始化中',
+      'workspace.repoError': 'Git 错误',
+      'workspace.repoOk': 'Git 已就绪',
+      'task.untitled': '未命名任务',
+      'task.open': '打开聊天',
+      'task.vscode': 'VS Code',
+      'task.branch': '分支',
+      'task.branchPlaceholder': '输入或选择分支',
+      'task.branchApply': '应用',
+      'task.menu': '任务操作',
+      'task.created': '创建于 {time}',
+      'task.archived': '已归档',
+      'task.sessionMissing': '会话记录不可用',
+      'modal.cancel': '取消',
+      'modal.confirm': '确定',
+      'modal.close': '关闭',
+      'modal.renameWorkspace': '重命名工作区',
+      'modal.workspaceName': '工作区名称',
+      'modal.deleteWorkspace': '删除工作区',
+      'modal.deleteDesc': '将从工作区列表移除“{name}”。文件夹与会话记录会保留，会话会出现在“未分组”下。',
+      'modal.archiveWorkspace': '归档工作区',
+      'modal.archiveDesc': '将归档“{name}”的全部任务，并停止仍在运行的工作。',
+      'modal.vscodeMissing': '需要先安装 VS Code',
+      'modal.vscodeMissingDesc': '未找到 `code` 命令。请先安装 Visual Studio Code，并确保命令行工具可用。',
+      'modal.vscodeDownload': '下载 VS Code',
+      'toast.renamed': '工作区已重命名',
+      'toast.deleted': '工作区已删除',
+      'toast.archived': '工作区已归档',
+      'toast.archiveFailed': '归档完成，但 {n} 个任务失败',
+      'toast.synced': '已同步 {n} 个分支',
+      'toast.syncFailed': '同步失败：{message}',
+      'toast.branchUpdated': '分支已更新',
+      'toast.branchFailed': '分支更新失败：{message}',
+      'toast.added': '工作区已添加',
+      'toast.addFailed': '添加工作区失败：{message}',
+      'toast.vscodeOpened': '已在 VS Code 中打开',
+      'toast.vscodeFailed': '打开 VS Code 失败：{message}',
+      'toast.refreshed': '已刷新',
+      'calendar.title': '工作区日历',
+      'calendar.subtitle': '按创建与归档时间浏览工作区；点击工作区查看任务。',
+      'calendar.prev': '上个月',
+      'calendar.next': '下个月',
+      'calendar.today': '今天',
+      'calendar.refresh': '刷新',
+      'calendar.legend.created': '创建',
+      'calendar.legend.archived': '归档',
+      'calendar.legend.default': '未归档按默认时长显示',
+      'calendar.loading': '正在加载日历…',
+      'calendar.error': '日历加载失败：{message}',
+      'calendar.retry': '重试',
+      'calendar.noWorkspaces': '本月没有工作区',
+      'calendar.outside': '本月之外还有 {n} 个工作区',
+      'calendar.drawer.title': '工作区详情',
+      'calendar.drawer.close': '关闭',
+      'calendar.drawer.path': '路径',
+      'calendar.drawer.repo': '远程仓库',
+      'calendar.drawer.status': '状态',
+      'calendar.drawer.created': '创建时间',
+      'calendar.drawer.archived': '归档时间',
+      'calendar.drawer.defaultEnd': '默认结束',
+      'calendar.drawer.tasks': '任务',
+      'calendar.drawer.noTasks': '暂无任务',
+      'calendar.drawer.openVscode': '在 VS Code 中打开',
+      'calendar.drawer.archive': '归档工作区',
+      'calendar.drawer.sync': '同步',
+      'calendar.drawer.branch': '分支',
+      'calendar.drawer.openChat': '打开聊天',
+      'calendar.drawer.vscode': 'VS Code',
+      'calendar.drawer.createdAt': '创建于 {time}',
+      'calendar.drawer.archivedAt': '归档于 {time}',
+      'calendar.drawer.pathMissing': '本机缺少该目录',
+      'calendar.drawer.repoNone': '未配置远程',
+      'calendar.drawer.repoOk': '已连接',
+      'calendar.drawer.repoError': '错误：{message}',
+      'calendar.drawer.repoPending': '正在初始化',
+      'calendar.drawer.repoMissing': '目录缺失',
+      'calendar.drawer.archivedBadge': '已归档',
+      'calendar.weekday.sun': '日',
+      'calendar.weekday.mon': '一',
+      'calendar.weekday.tue': '二',
+      'calendar.weekday.wed': '三',
+      'calendar.weekday.thu': '四',
+      'calendar.weekday.fri': '五',
+      'calendar.weekday.sat': '六',
+      'common.loading': '加载中…',
+      'common.error': '错误',
+      'common.close': '关闭',
+      'common.cancel': '取消',
+      'common.save': '保存',
+      'common.apply': '应用',
+      'common.delete': '删除',
+      'common.confirm': '确定',
+      'common.none': '无',
+      'common.unknown': '未知',
+      'common.refresh': '刷新',
+    }
+
+    const en = {
+      'panel.title': 'Calendar',
+      'panel.description': 'Browse workspaces by creation and archive time',
+      'browser.title': 'Workspaces',
+      'browser.search': 'Search workspaces or tasks',
+      'browser.add': 'Add workspace',
+      'browser.calendar': 'Calendar',
+      'browser.empty': 'No workspaces yet',
+      'browser.emptyHint': 'Add a directory as a workspace; the plugin initializes it as a Git repository.',
+      'browser.rail.expand': 'Expand sidebar',
+      'browser.rail.add': 'Add workspace',
+      'browser.rail.calendar': 'Open calendar',
+      'workspace.created': 'Created {time}',
+      'workspace.tasks': '{n} tasks',
+      'workspace.archived': 'Archived',
+      'workspace.menu': 'Workspace actions',
+      'workspace.rename': 'Rename',
+      'workspace.delete': 'Delete',
+      'workspace.archive': 'Archive workspace',
+      'workspace.sync': 'Sync remote',
+      'workspace.vscode': 'Open in VS Code',
+      'workspace.newTask': 'New task',
+      'workspace.calendar': 'View in calendar',
+      'workspace.missing': 'Directory missing',
+      'workspace.repoPending': 'Git initializing',
+      'workspace.repoError': 'Git error',
+      'workspace.repoOk': 'Git ready',
+      'task.untitled': 'Untitled task',
+      'task.open': 'Open chat',
+      'task.vscode': 'VS Code',
+      'task.branch': 'Branch',
+      'task.branchPlaceholder': 'Type or choose a branch',
+      'task.branchApply': 'Apply',
+      'task.menu': 'Task actions',
+      'task.created': 'Created {time}',
+      'task.archived': 'Archived',
+      'task.sessionMissing': 'Session record unavailable',
+      'modal.cancel': 'Cancel',
+      'modal.confirm': 'Confirm',
+      'modal.close': 'Close',
+      'modal.renameWorkspace': 'Rename workspace',
+      'modal.workspaceName': 'Workspace name',
+      'modal.deleteWorkspace': 'Delete workspace',
+      'modal.deleteDesc': 'This removes “{name}” from the workspace list. The folder and session logs are kept; its sessions appear under Ungrouped.',
+      'modal.archiveWorkspace': 'Archive workspace',
+      'modal.archiveDesc': 'This archives every task in “{name}” and stops any work still running.',
+      'modal.vscodeMissing': 'Install VS Code first',
+      'modal.vscodeMissingDesc': 'The `code` command was not found. Install Visual Studio Code and make its command-line launcher available.',
+      'modal.vscodeDownload': 'Download VS Code',
+      'toast.renamed': 'Workspace renamed',
+      'toast.deleted': 'Workspace deleted',
+      'toast.archived': 'Workspace archived',
+      'toast.archiveFailed': 'Archived, but {n} tasks failed',
+      'toast.synced': 'Synced {n} branches',
+      'toast.syncFailed': 'Sync failed: {message}',
+      'toast.branchUpdated': 'Branch updated',
+      'toast.branchFailed': 'Branch update failed: {message}',
+      'toast.added': 'Workspace added',
+      'toast.addFailed': 'Add workspace failed: {message}',
+      'toast.vscodeOpened': 'Opened in VS Code',
+      'toast.vscodeFailed': 'VS Code failed: {message}',
+      'toast.refreshed': 'Refreshed',
+      'calendar.title': 'Workspace calendar',
+      'calendar.subtitle': 'Browse workspace lifetimes by creation and archive time; click a workspace for its tasks.',
+      'calendar.prev': 'Previous month',
+      'calendar.next': 'Next month',
+      'calendar.today': 'Today',
+      'calendar.refresh': 'Refresh',
+      'calendar.legend.created': 'Created',
+      'calendar.legend.archived': 'Archived',
+      'calendar.legend.default': 'Unarchived bars use the default lifetime',
+      'calendar.loading': 'Loading calendar…',
+      'calendar.error': 'Calendar failed to load: {message}',
+      'calendar.retry': 'Retry',
+      'calendar.noWorkspaces': 'No workspaces this month',
+      'calendar.outside': '{n} workspaces are outside this month',
+      'calendar.drawer.title': 'Workspace details',
+      'calendar.drawer.close': 'Close',
+      'calendar.drawer.path': 'Path',
+      'calendar.drawer.repo': 'Remote repository',
+      'calendar.drawer.status': 'Status',
+      'calendar.drawer.created': 'Created',
+      'calendar.drawer.archived': 'Archived',
+      'calendar.drawer.defaultEnd': 'Default end',
+      'calendar.drawer.tasks': 'Tasks',
+      'calendar.drawer.noTasks': 'No tasks yet',
+      'calendar.drawer.openVscode': 'Open in VS Code',
+      'calendar.drawer.archive': 'Archive workspace',
+      'calendar.drawer.sync': 'Sync',
+      'calendar.drawer.branch': 'Branch',
+      'calendar.drawer.openChat': 'Open chat',
+      'calendar.drawer.vscode': 'VS Code',
+      'calendar.drawer.createdAt': 'Created {time}',
+      'calendar.drawer.archivedAt': 'Archived {time}',
+      'calendar.drawer.pathMissing': 'Directory missing on this machine',
+      'calendar.drawer.repoNone': 'No remote configured',
+      'calendar.drawer.repoOk': 'Connected',
+      'calendar.drawer.repoError': 'Error: {message}',
+      'calendar.drawer.repoPending': 'Initializing',
+      'calendar.drawer.repoMissing': 'Directory missing',
+      'calendar.drawer.archivedBadge': 'Archived',
+      'calendar.weekday.sun': 'Sun',
+      'calendar.weekday.mon': 'Mon',
+      'calendar.weekday.tue': 'Tue',
+      'calendar.weekday.wed': 'Wed',
+      'calendar.weekday.thu': 'Thu',
+      'calendar.weekday.fri': 'Fri',
+      'calendar.weekday.sat': 'Sat',
+      'common.loading': 'Loading…',
+      'common.error': 'Error',
+      'common.close': 'Close',
+      'common.cancel': 'Cancel',
+      'common.save': 'Save',
+      'common.apply': 'Apply',
+      'common.delete': 'Delete',
+      'common.confirm': 'Confirm',
+      'common.none': 'None',
+      'common.unknown': 'Unknown',
+      'common.refresh': 'Refresh',
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Shared stores and API                                              */
+    /* ------------------------------------------------------------------ */
+
+    function createStore(initial) {
+      let value = initial
+      const listeners = new Set()
+      return {
+        getSnapshot: () => value,
+        subscribe: listener => {
+          listeners.add(listener)
+          return () => { listeners.delete(listener) }
+        },
+        set: next => {
+          value = typeof next === 'function' ? next(value) : next
+          for (const listener of [...listeners]) listener()
+        },
+      }
+    }
+
+    const stateStore = createStore({ status: 'loading', data: null, error: null, updatedAt: 0 })
+    const selectionStore = createStore({ workspaceId: null })
+    const toastStore = createStore(null)
+    const vscodeMissingStore = createStore({ open: false, message: '' })
+    const poll = { timer: null, inFlight: false }
+
+    function notify(text, tone = 'success') {
+      toastStore.set({ text, tone, seq: Date.now() + Math.random() })
+    }
+
+    function showError(error, prefix) {
+      const message = error instanceof Error ? error.message : String(error)
+      notify(prefix === undefined ? message : `${prefix}${message}`, 'error')
+    }
+
+    async function api(action, params = {}) {
+      const search = new URLSearchParams()
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null && value !== '') search.set(key, String(value))
+      }
+      const response = await fetch(`${API}/${action}${search.size > 0 ? `?${search.toString()}` : ''}`, {
+        headers: { accept: 'application/json' },
+        cache: 'no-store',
+      })
+      let body
+      try { body = await response.json() } catch { body = undefined }
+      if (!response.ok || body?.ok === false) {
+        const error = new Error(body?.error?.message ?? `HTTP ${response.status}`)
+        error.code = body?.error?.code ?? `http-${response.status}`
+        throw error
+      }
+      return body
+    }
+
+    async function refreshState() {
+      if (poll.inFlight) return
+      poll.inFlight = true
+      try {
+        const data = await api('state')
+        stateStore.set({ status: 'ready', data, error: null, updatedAt: Date.now() })
+      } catch (error) {
+        stateStore.set(current => ({
+          status: current.data === null ? 'error' : 'ready',
+          data: current.data,
+          error: error instanceof Error ? error.message : String(error),
+          updatedAt: Date.now(),
+        }))
+      } finally {
+        poll.inFlight = false
+      }
+    }
+
+    function startPolling() {
+      if (poll.timer !== null) return
+      void refreshState()
+      poll.timer = setInterval(() => { void refreshState() }, 5_000)
+    }
+
+    function stopPolling() {
+      if (poll.timer !== null) clearInterval(poll.timer)
+      poll.timer = null
+    }
+
+    function useStore(store) {
+      return React.useSyncExternalStore(store.subscribe, store.getSnapshot)
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Formatting                                                         */
+    /* ------------------------------------------------------------------ */
+
+    function pad2(value) { return String(value).padStart(2, '0') }
+
+    function formatDateTime(value) {
+      if (value === undefined || value === null || value === '') return ''
+      const date = new Date(value)
+      if (Number.isNaN(date.getTime())) return String(value)
+      return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+    }
+
+    function formatDate(value) {
+      if (value === undefined || value === null || value === '') return ''
+      const date = new Date(value)
+      if (Number.isNaN(date.getTime())) return String(value)
+      return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+    }
+
+    function daysInMonth(year, month) {
+      return new Date(year, month + 1, 0).getDate()
+    }
+
+    function sameDay(a, b) {
+      return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Icons                                                              */
+    /* ------------------------------------------------------------------ */
+
+    function iconBase(children, props = {}) {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: props.size ?? 16,
+        height: props.size ?? 16,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': true,
+        ...props,
+      }, children)
+    }
+
+    function CalendarIcon(props) {
+      return iconBase([
+        h('rect', { key: 'a', x: 3, y: 5, width: 18, height: 16, rx: 3 }),
+        h('path', { key: 'b', d: 'M8 3v4M16 3v4M3 10h18' }),
+        h('path', { key: 'c', d: 'M8 14h3v3H8z' }),
+      ], props)
+    }
+
+    function FolderIcon(props) {
+      return iconBase([
+        h('path', { key: 'a', d: 'M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }),
+      ], props)
+    }
+
+    function ChevronIcon(props) {
+      return iconBase([h('path', { key: 'a', d: props.open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6' })], props)
+    }
+
+    function VscodeIcon(props) {
+      return h('svg', {
+        viewBox: '0 0 24 24', width: props.size ?? 16, height: props.size ?? 16, fill: 'currentColor', 'aria-hidden': true,
+      }, [
+        h('path', {
+          key: 'a',
+          d: 'M17.5 2.5 9.8 10.2 5.6 7 3 8.3l4.4 3.7L3 15.7 5.6 17l4.2-3.2 7.7 7.7L22 20V4l-4.5-1.5zm0 4.1v10.8l-5.4-5.4 5.4-5.4z',
+        }),
+      ])
+    }
+
+    function BranchIcon(props) {
+      return iconBase([
+        h('circle', { key: 'a', cx: 6, cy: 5, r: 2 }),
+        h('circle', { key: 'b', cx: 6, cy: 19, r: 2 }),
+        h('circle', { key: 'c', cx: 18, cy: 8, r: 2 }),
+        h('path', { key: 'd', d: 'M6 7v10M6 12a6 6 0 0 0 6-6h4' }),
+      ], props)
+    }
+
+    function PlusIcon(props) {
+      return iconBase([h('path', { key: 'a', d: 'M12 5v14M5 12h14' })], props)
+    }
+
+    function MoreIcon(props) {
+      return h('svg', {
+        viewBox: '0 0 24 24', width: props.size ?? 16, height: props.size ?? 16, fill: 'currentColor', 'aria-hidden': true,
+      }, [
+        h('circle', { key: 'a', cx: 5, cy: 12, r: 1.7 }),
+        h('circle', { key: 'b', cx: 12, cy: 12, r: 1.7 }),
+        h('circle', { key: 'c', cx: 19, cy: 12, r: 1.7 }),
+      ])
+    }
+
+    function CloseIcon(props) {
+      return iconBase([h('path', { key: 'a', d: 'M6 6l12 12M18 6 6 18' })], props)
+    }
+
+    function RefreshIcon(props) {
+      return iconBase([
+        h('path', { key: 'a', d: 'M20 11a8 8 0 1 0-2.3 5.7' }),
+        h('path', { key: 'b', d: 'M20 5v6h-6' }),
+      ], props)
+    }
+
+    function ArchiveIcon(props) {
+      return iconBase([
+        h('rect', { key: 'a', x: 3, y: 5, width: 18, height: 4, rx: 1 }),
+        h('path', { key: 'b', d: 'M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M9 13h6' }),
+      ], props)
+    }
+
+    function TrashIcon(props) {
+      return iconBase([
+        h('path', { key: 'a', d: 'M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6' }),
+      ], props)
+    }
+
+    function EditIcon(props) {
+      return iconBase([
+        h('path', { key: 'a', d: 'M4 20h4L19 9l-4-4L4 16v4z' }),
+        h('path', { key: 'b', d: 'M14 6l4 4' }),
+      ], props)
+    }
+
+    function SyncIcon(props) {
+      return iconBase([
+        h('path', { key: 'a', d: 'M4 12a8 8 0 0 1 13.7-5.7M20 12a8 8 0 0 1-13.7 5.7' }),
+        h('path', { key: 'b', d: 'M18 3v4h-4M6 21v-4h4' }),
+      ], props)
+    }
+
+    function ExternalIcon(props) {
+      return iconBase([
+        h('path', { key: 'a', d: 'M14 4h6v6M20 4l-9 9' }),
+        h('path', { key: 'b', d: 'M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5' }),
+      ], props)
+    }
+
+    function CheckIcon(props) {
+      return iconBase([h('path', { key: 'a', d: 'M5 12l5 5L20 7' })], props)
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Primitive UI                                                       */
+    /* ------------------------------------------------------------------ */
+
+    function IconButton({ label, onClick, children, className = '', disabled = false, title }) {
+      return h('button', {
+        type: 'button',
+        className: `wc-icon-btn ${className}`,
+        'aria-label': label,
+        title: title ?? label,
+        disabled,
+        onClick: event => { event.stopPropagation(); onClick?.(event) },
+      }, children)
+    }
+
+    function TextButton({ children, onClick, tone = 'default', disabled = false, className = '' }) {
+      return h('button', {
+        type: 'button',
+        className: `wc-btn wc-btn-${tone} ${className}`,
+        disabled,
+        onClick: event => { event.stopPropagation(); onClick?.(event) },
+      }, children)
+    }
+
+    function Modal({ open, title, description, children, footer, onClose }) {
+      React.useEffect(() => {
+        if (!open) return
+        const onKey = event => { if (event.key === 'Escape') onClose?.() }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [open, onClose])
+      if (!open) return null
+      return h('div', { className: 'wc-modal-backdrop', role: 'presentation', onMouseDown: event => { if (event.target === event.currentTarget) onClose?.() } },
+        h('div', { className: 'wc-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+          h('div', { className: 'wc-modal-head' },
+            h('div', null,
+              h('div', { className: 'wc-modal-title' }, title),
+              description ? h('div', { className: 'wc-modal-desc' }, description) : null,
+            ),
+            h(IconButton, { label: 'Close', onClick: onClose }, h(CloseIcon, { size: 14 })),
+          ),
+          h('div', { className: 'wc-modal-body' }, children),
+          footer ? h('div', { className: 'wc-modal-foot' }, footer) : null,
+        ),
+      )
+    }
+
+    function Toast({ t }) {
+      const toast = useStore(toastStore)
+      React.useEffect(() => {
+        if (toast === null) return
+        const timer = setTimeout(() => { toastStore.set(current => current?.seq === toast.seq ? null : current) }, 4_000)
+        return () => clearTimeout(timer)
+      }, [toast])
+      if (toast === null) return null
+      return h('div', { className: `wc-toast wc-toast-${toast.tone}`, role: 'status' }, toast.text)
+    }
+
+    function VscodeMissing({ t }) {
+      const missing = useStore(vscodeMissingStore)
+      return h(Modal, {
+        open: missing.open,
+        title: t('modal.vscodeMissing'),
+        description: t('modal.vscodeMissingDesc'),
+        onClose: () => vscodeMissingStore.set({ open: false, message: '' }),
+        footer: h(TextButton, {
+          tone: 'primary',
+          onClick: () => { window.open('https://code.visualstudio.com/', '_blank', 'noopener,noreferrer') },
+        }, t('modal.vscodeDownload')),
+      }, missing.message ? h('div', { className: 'wc-modal-note' }, missing.message) : null)
+    }
+
+    function EmptyState({ t, onAdd }) {
+      return h('div', { className: 'wc-empty' },
+        h('div', { className: 'wc-empty-icon' }, h(CalendarIcon, { size: 28 })),
+        h('div', { className: 'wc-empty-title' }, t('browser.empty')),
+        h('div', { className: 'wc-empty-hint' }, t('browser.emptyHint')),
+        onAdd ? h(TextButton, { tone: 'primary', onClick: onAdd }, h(PlusIcon, { size: 14 }), t('browser.add')) : null,
+      )
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Workspace browser                                                  */
+    /* ------------------------------------------------------------------ */
+
+    function repoStatusLabel(t, host) {
+      if (host === undefined) return t('workspace.repoPending')
+      if (host.pathMissing) return t('workspace.missing')
+      switch (host.repo?.status) {
+        case 'ok': return host.repo.remoteUrl ? t('calendar.drawer.repoOk') : t('calendar.drawer.repoNone')
+        case 'error': return t('workspace.repoError')
+        case 'missing-path': return t('workspace.missing')
+        default: return t('workspace.repoPending')
+      }
+    }
+
+    function WorkspaceBrowser(props) {
+      const {
+        wide, expandSidebar, useWorkspaces, useSessions, usePanelInfo, renderSlot, renderFactorySlot,
+        useSectionScroller, useDirectoryFlow, t,
+        openTask, startSession, createWorkspace, renameWorkspace, deleteWorkspace,
+        archiveWorkspace, syncWorkspace, openVscode, selectCalendar, refresh,
+      } = props
+      const workspaceSnapshot = useWorkspaces(snapshot => snapshot)
+      const sessionList = useSessions(snapshot => snapshot)
+      const activePanel = usePanelInfo(info => info.activePanelId)
+      const calendar = useStore(stateStore)
+      const selection = useStore(selectionStore)
+      const flowAvailable = useDirectoryFlow(occupied => occupied)
+      const [query, setQuery] = React.useState('')
+      const [expanded, setExpanded] = React.useState({})
+      const [flow, setFlow] = React.useState({ open: false, busy: false })
+      const [menu, setMenu] = React.useState(null)
+      const [modal, setModal] = React.useState(null)
+      const [branchTarget, setBranchTarget] = React.useState(null)
+      const [busy, setBusy] = React.useState(null)
+      const [draft, setDraft] = React.useState('')
+      const sectionScroller = useSectionScroller?.()
+      const hostById = React.useMemo(() => {
+        const map = new Map()
+        for (const item of calendar.data?.workspaces ?? []) map.set(item.workspaceId, item)
+        return map
+      }, [calendar.data])
+      const archivedSet = React.useMemo(() => new Set(workspaceSnapshot.archivedSessionIds), [workspaceSnapshot.archivedSessionIds])
+      const currentSessionId = React.useMemo(() => {
+        return Object.values(sessionList.byId).find(session => (session.retainedBy?.mainView ?? 0) > 0)?.id
+      }, [sessionList.byId])
+      React.useEffect(() => {
+        if (currentSessionId === undefined) return
+        const workspace = workspaceSnapshot.items.find(item => item.sessionIds.includes(currentSessionId))
+        if (workspace === undefined) return
+        setExpanded(current => current[workspace.workspaceId] ? current : { ...current, [workspace.workspaceId]: true })
+      }, [currentSessionId, workspaceSnapshot.items])
+      React.useEffect(() => {
+        if (modal?.kind === 'rename') setDraft(modal.title)
+        else if (modal?.kind === 'branch') setDraft(modal.branch ?? '')
+        else setDraft('')
+      }, [modal])
+
+      const workspaces = workspaceSnapshot.items
+      const normalizedQuery = query.trim().toLowerCase()
+      const filtered = workspaces.filter(workspace => {
+        if (normalizedQuery === '') return true
+        if (workspace.title.toLowerCase().includes(normalizedQuery)) return true
+        if (workspace.path.toLowerCase().includes(normalizedQuery)) return true
+        return workspace.sessionIds.some(sessionId => {
+          const summary = sessionList.byId[sessionId]
+          return (summary?.displayTitle ?? '').toLowerCase().includes(normalizedQuery)
+        })
+      })
+
+      const openWorkspaceModal = (kind, workspaceId, title) => setModal({ kind, workspaceId, title })
+      const runAction = async (key, operation) => {
+        setBusy(key)
+        try { await operation() } finally { setBusy(current => current === key ? null : current) }
+      }
+      const handleAdd = () => {
+        if (!flowAvailable) {
+          notify(t('browser.add'), 'error')
+          return
+        }
+        setFlow({ open: true, busy: false })
+      }
+      const flowOwner = {
+        open: flow.open,
+        busy: flow.busy,
+        onPicked: path => {
+          setFlow({ open: true, busy: true })
+          void createWorkspace({ path }).then(async workspace => {
+            try { await api('ensure', { workspaceId: workspace.workspaceId }) } catch (error) { showError(error, `${t('toast.addFailed')}: `) }
+            setFlow({ open: false, busy: false })
+            notify(t('toast.added'))
+            void refresh()
+          }).catch(error => {
+            setFlow({ open: false, busy: false })
+            showError(error, `${t('toast.addFailed')}: `)
+          })
+        },
+        onCancel: () => setFlow({ open: false, busy: false }),
+        onError: message => {
+          setFlow({ open: false, busy: false })
+          notify(`${t('toast.addFailed')}: ${message}`, 'error')
+        },
+      }
+
+      const handleVscode = async params => {
+        try {
+          await openVscode(params)
+          notify(t('toast.vscodeOpened'))
+        } catch (error) {
+          if (error?.code === 'vscode-not-installed') {
+            vscodeMissingStore.set({ open: true, message: error.message })
+          } else {
+            showError(error, `${t('toast.vscodeFailed')}: `)
+          }
+        }
+      }
+
+      const renderTask = (workspace, sessionId, hostTask) => {
+        const summary = sessionList.byId[sessionId]
+        const title = summary?.displayTitle || summary?.title || t('task.untitled')
+        const archived = archivedSet.has(sessionId)
+        const branch = hostTask?.branch ?? ''
+        const createdAt = hostTask?.createdAt ?? null
+        return h('div', {
+          key: sessionId,
+          className: `wc-task ${archived ? 'wc-task-archived' : ''}`,
+          role: 'treeitem',
+          'aria-selected': currentSessionId === sessionId,
+          onClick: () => { void openTask(sessionId, archived) },
+        },
+          h('span', { className: 'wc-task-leading' },
+            summary?.running ? h('span', { className: 'wc-dot wc-dot-running' }) : renderSlot('sidebar.session.row.leading', { sessionId }),
+          ),
+          h('span', { className: 'wc-task-title' }, title),
+          branch ? h('button', {
+            type: 'button',
+            className: 'wc-branch-chip',
+            title: `${t('task.branch')}: ${branch}`,
+            onClick: event => {
+              event.stopPropagation()
+              setBranchTarget({ sessionId, branch, displayTitle: title })
+            },
+          }, h(BranchIcon, { size: 12 }), branch) : null,
+          createdAt ? h('span', { className: 'wc-task-time' }, formatDateTime(createdAt)) : null,
+          h('span', { className: 'wc-task-trailing' }, renderSlot('sidebar.session.row.trailing', { sessionId })),
+          h('span', { className: 'wc-task-actions', onClick: event => { event.stopPropagation() } },
+            renderFactorySlot('contextMenu.button', {
+              target: { kind: 'session', value: { sessionId, displayTitle: title } },
+              label: t('task.menu'),
+              className: 'wc-icon-btn',
+            }),
+            renderSlot('sidebar.workspaces.session.row.action', { sessionId, displayTitle: title }),
+          ),
+          h('span', { className: 'wc-task-hover' }, renderSlot('sidebar.session.row.hover', { sessionId })),
+        )
+      }
+
+      const renderWorkspace = workspace => {
+        const host = hostById.get(workspace.workspaceId)
+        const expandedHere = expanded[workspace.workspaceId] ?? false
+        const tasks = host?.tasks ?? workspace.sessionIds.map(sessionId => ({
+          sessionId,
+          createdAt: null,
+          branch: null,
+          archived: archivedSet.has(sessionId),
+        }))
+        const created = host?.createdAt ?? workspace.createdAt
+        const archived = host?.archivedAt
+        return h('div', { key: workspace.workspaceId, className: 'wc-workspace' },
+          h('div', {
+            className: `wc-workspace-row ${expandedHere ? 'wc-workspace-open' : ''}`,
+            role: 'treeitem',
+            'aria-expanded': expandedHere,
+            onClick: () => setExpanded(current => ({ ...current, [workspace.workspaceId]: !expandedHere })),
+          },
+            h(IconButton, {
+              label: expandedHere ? 'Collapse' : 'Expand',
+              onClick: () => setExpanded(current => ({ ...current, [workspace.workspaceId]: !expandedHere })),
+            }, h(ChevronIcon, { size: 14, open: expandedHere })),
+            h('span', { className: 'wc-folder' }, h(FolderIcon, { size: 15 })),
+            h('span', { className: 'wc-workspace-title' }, workspace.title),
+            h('span', { className: 'wc-workspace-created', title: created }, t('workspace.created', { time: formatDateTime(created) })),
+            h('span', { className: 'wc-workspace-count' }, t('workspace.tasks', { n: tasks.length })),
+            archived ? h('span', { className: 'wc-badge wc-badge-archived' }, t('workspace.archived')) : null,
+            host?.pathMissing ? h('span', { className: 'wc-badge wc-badge-error' }, t('workspace.missing')) : null,
+            h('span', { className: 'wc-workspace-actions', onClick: event => { event.stopPropagation() } },
+              h(IconButton, {
+                label: t('workspace.calendar'),
+                onClick: () => { selectionStore.set({ workspaceId: workspace.workspaceId }); selectCalendar(workspace.workspaceId) },
+              }, h(CalendarIcon, { size: 15 })),
+              h(IconButton, {
+                label: t('workspace.newTask'),
+                onClick: () => startSession(workspace.workspaceId),
+              }, h(PlusIcon, { size: 15 })),
+              h(IconButton, {
+                label: t('workspace.vscode'),
+                onClick: () => { void handleVscode({ workspaceId: workspace.workspaceId }) },
+              }, h(VscodeIcon, { size: 15 })),
+              h(IconButton, {
+                label: t('workspace.menu'),
+                onClick: () => setMenu(menu === workspace.workspaceId ? null : workspace.workspaceId),
+              }, h(MoreIcon, { size: 15 })),
+            ),
+          ),
+          menu === workspace.workspaceId ? h(React.Fragment, null,
+            h('div', { className: 'wc-menu-backdrop', onClick: () => setMenu(null) }),
+            h('div', { className: 'wc-menu', role: 'menu', onClick: event => event.stopPropagation() },
+              h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); openWorkspaceModal('rename', workspace.workspaceId, workspace.title) } },
+                h(EditIcon, { size: 14 }), t('workspace.rename')),
+              h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); void handleVscode({ workspaceId: workspace.workspaceId }) } },
+                h(VscodeIcon, { size: 14 }), t('workspace.vscode')),
+              h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); openWorkspaceModal('archive', workspace.workspaceId, workspace.title) } },
+                h(ArchiveIcon, { size: 14 }), t('workspace.archive')),
+              h('button', {
+                type: 'button', className: 'wc-menu-item', disabled: busy === `sync:${workspace.workspaceId}`,
+                onClick: () => {
+                  setMenu(null)
+                  void runAction(`sync:${workspace.workspaceId}`, async () => {
+                    try {
+                      const result = await syncWorkspace(workspace.workspaceId)
+                      const count = result.branches?.filter(item => item.ok).length ?? 0
+                      notify(t('toast.synced', { n: count }))
+                    } catch (error) { showError(error, `${t('toast.syncFailed')}: `) }
+                  })
+                },
+              }, h(SyncIcon, { size: 14 }), t('workspace.sync')),
+              h('button', { type: 'button', className: 'wc-menu-item wc-menu-danger', onClick: () => { setMenu(null); openWorkspaceModal('delete', workspace.workspaceId, workspace.title) } },
+                h(TrashIcon, { size: 14 }), t('workspace.delete')),
+            ),
+          ) : null,
+          expandedHere ? h('div', { className: 'wc-tasks', role: 'group' },
+            tasks.length === 0
+              ? h('div', { className: 'wc-tasks-empty' }, t('calendar.drawer.noTasks'))
+              : tasks.map(task => renderTask(workspace, task.sessionId, task)),
+          ) : null,
+        )
+      }
+
+      if (!wide) {
+        return h('div', { className: 'wc-rail' },
+          h(IconButton, { label: t('browser.rail.calendar'), onClick: () => selectCalendar(null), className: 'wc-rail-btn' }, h(CalendarIcon, { size: 20 })),
+          h(IconButton, { label: t('browser.rail.add'), onClick: () => { expandSidebar(); handleAdd() }, className: 'wc-rail-btn' }, h(PlusIcon, { size: 20 })),
+          h(IconButton, { label: t('browser.rail.expand'), onClick: () => expandSidebar(), className: 'wc-rail-btn' }, h(FolderIcon, { size: 20 })),
+        )
+      }
+
+      return h('div', { className: 'wc-browser' },
+        h('div', { className: 'wc-browser-head' },
+          h('div', { className: 'wc-browser-head-row' },
+            h('div', { className: 'wc-browser-title' }, t('browser.title')),
+            h('span', { className: 'wc-browser-count' }, workspaces.length),
+            h('span', { className: 'wc-spacer' }),
+            h(IconButton, { label: t('browser.calendar'), onClick: () => selectCalendar(null) }, h(CalendarIcon, { size: 15 })),
+            h(IconButton, { label: t('browser.add'), onClick: handleAdd, disabled: !flowAvailable }, h(PlusIcon, { size: 15 })),
+            h(IconButton, { label: t('common.refresh'), onClick: () => { void refresh(); notify(t('toast.refreshed')) } }, h(RefreshIcon, { size: 15 })),
+          ),
+          h('input', {
+            className: 'wc-search',
+            type: 'search',
+            value: query,
+            placeholder: t('browser.search'),
+            'aria-label': t('browser.search'),
+            onChange: event => setQuery(event.target.value),
+          }),
+          calendar.error ? h('div', { className: 'wc-banner wc-banner-error' }, `${t('common.error')}: ${calendar.error}`) : null,
+          !flowAvailable ? h('div', { className: 'wc-banner' }, 'Directory picker unavailable') : null,
+        ),
+        h('div', { className: 'wc-browser-scroll', ref: sectionScroller?.bindScrollerRef },
+          filtered.length === 0
+            ? h(EmptyState, { t, onAdd: flowAvailable ? handleAdd : undefined })
+            : filtered.map(renderWorkspace),
+          renderSlot('sidebar.workspaces.directoryFlow', flowOwner),
+        ),
+        h(Toast, { t }),
+        h(VscodeMissing, { t }),
+        h(Modal, {
+          open: modal?.kind === 'rename',
+          title: t('modal.renameWorkspace'),
+          onClose: () => setModal(null),
+          footer: h(React.Fragment, null,
+            h(TextButton, { onClick: () => setModal(null) }, t('modal.cancel')),
+            h(TextButton, {
+              tone: 'primary',
+              disabled: draft.trim() === '' || busy === 'rename',
+              onClick: () => {
+                const workspaceId = modal.workspaceId
+                const title = draft.trim()
+                void runAction('rename', async () => {
+                  try { await renameWorkspace(workspaceId, title); setModal(null); notify(t('toast.renamed')) } catch (error) { showError(error) }
+                })
+              },
+            }, t('common.save')),
+          ),
+        }, h('input', {
+          className: 'wc-input', value: draft, autoFocus: true, 'aria-label': t('modal.workspaceName'),
+          onChange: event => setDraft(event.target.value),
+          onKeyDown: event => {
+            if (event.key !== 'Enter' || draft.trim() === '') return
+            const workspaceId = modal.workspaceId
+            const title = draft.trim()
+            void runAction('rename', async () => {
+              try { await renameWorkspace(workspaceId, title); setModal(null); notify(t('toast.renamed')) } catch (error) { showError(error) }
+            })
+          },
+        })),
+        h(Modal, {
+          open: modal?.kind === 'delete',
+          title: t('modal.deleteWorkspace'),
+          description: t('modal.deleteDesc', { name: modal?.title ?? '' }),
+          onClose: () => setModal(null),
+          footer: h(React.Fragment, null,
+            h(TextButton, { onClick: () => setModal(null) }, t('modal.cancel')),
+            h(TextButton, {
+              tone: 'danger',
+              disabled: busy === 'delete',
+              onClick: () => {
+                const workspaceId = modal.workspaceId
+                void runAction('delete', async () => {
+                  try { await deleteWorkspace(workspaceId); setModal(null); notify(t('toast.deleted')) } catch (error) { showError(error) }
+                })
+              },
+            }, t('common.delete')),
+          ),
+        }),
+        h(Modal, {
+          open: modal?.kind === 'archive',
+          title: t('modal.archiveWorkspace'),
+          description: t('modal.archiveDesc', { name: modal?.title ?? '' }),
+          onClose: () => setModal(null),
+          footer: h(React.Fragment, null,
+            h(TextButton, { onClick: () => setModal(null) }, t('modal.cancel')),
+            h(TextButton, {
+              tone: 'primary',
+              disabled: busy === 'archive',
+              onClick: () => {
+                const workspaceId = modal.workspaceId
+                void runAction('archive', async () => {
+                  try {
+                    const result = await archiveWorkspace(workspaceId)
+                    setModal(null)
+                    if (result.failures?.length > 0) notify(t('toast.archiveFailed', { n: result.failures.length }), 'error')
+                    else notify(t('toast.archived'))
+                    void refresh()
+                  } catch (error) { showError(error) }
+                })
+              },
+            }, t('modal.confirm')),
+          ),
+        }),
+        h(Modal, {
+          open: branchTarget !== null,
+          title: t('task.branch'),
+          description: branchTarget?.displayTitle ?? '',
+          onClose: () => setBranchTarget(null),
+          footer: h(React.Fragment, null,
+            h(TextButton, { onClick: () => setBranchTarget(null) }, t('modal.cancel')),
+            h(TextButton, {
+              tone: 'primary',
+              disabled: draft.trim() === '' || busy === 'branch',
+              onClick: () => {
+                const target = branchTarget
+                const branch = draft.trim()
+                void runAction('branch', async () => {
+                  try {
+                    await props.assignBranch(target.sessionId, branch)
+                    setBranchTarget(null)
+                    notify(t('toast.branchUpdated'))
+                    void refresh()
+                  } catch (error) { showError(error, `${t('toast.branchFailed')}: `) }
+                })
+              },
+            }, t('task.branchApply')),
+          ),
+        }, h('input', {
+          className: 'wc-input', value: draft, autoFocus: true, list: 'wc-branches',
+          placeholder: t('task.branchPlaceholder'), 'aria-label': t('task.branch'),
+          onChange: event => setDraft(event.target.value),
+          onKeyDown: event => {
+            if (event.key !== 'Enter' || draft.trim() === '') return
+            const target = branchTarget
+            const branch = draft.trim()
+            void runAction('branch', async () => {
+              try {
+                await props.assignBranch(target.sessionId, branch)
+                setBranchTarget(null)
+                notify(t('toast.branchUpdated'))
+                void refresh()
+              } catch (error) { showError(error, `${t('toast.branchFailed')}: `) }
+            })
+          },
+        }), h('datalist', { id: 'wc-branches' },
+          ((hostById.get(workspaces.find(item => item.sessionIds.includes(branchTarget?.sessionId))?.workspaceId)?.branches) ?? []).map(branch => h('option', { key: branch, value: branch })),
+        )),
+      )
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Calendar panel                                                     */
+    /* ------------------------------------------------------------------ */
+
+    function TaskCard({ t, session, task, onOpen, onVscode, onBranch }) {
+      const [draft, setDraft] = React.useState(task.branch ?? '')
+      React.useEffect(() => { setDraft(task.branch ?? '') }, [task.branch])
+      const title = session?.displayTitle || session?.title || t('task.untitled')
+      const listId = `wc-branch-list-${task.sessionId}`
+      const apply = () => {
+        const branch = draft.trim()
+        if (branch === '' || branch === task.branch) return
+        onBranch(task.sessionId, branch)
+      }
+      return h('div', { className: `wc-drawer-task ${task.archived ? 'wc-drawer-task-archived' : ''}` },
+        h('div', { className: 'wc-drawer-task-head' },
+          h('div', { className: 'wc-drawer-task-title' }, title),
+          task.archived ? h('span', { className: 'wc-badge wc-badge-archived' }, t('calendar.drawer.archivedBadge')) : null,
+        ),
+        h('div', { className: 'wc-drawer-task-meta' },
+          h('span', null, t('calendar.drawer.createdAt', { time: formatDateTime(task.createdAt) })),
+          session?.running ? h('span', { className: 'wc-running' }, '●') : null,
+        ),
+        h('div', { className: 'wc-drawer-task-branch' },
+          h('label', { className: 'wc-branch-label' }, t('calendar.drawer.branch')),
+          h('input', {
+            className: 'wc-input wc-input-small', value: draft, list: listId,
+            placeholder: t('task.branchPlaceholder'),
+            onChange: event => setDraft(event.target.value),
+            onBlur: apply,
+            onKeyDown: event => {
+              if (event.key === 'Enter') { event.preventDefault(); apply() }
+            },
+          }),
+          h('datalist', { id: listId }, (task.branches ?? []).map(branch => h('option', { key: branch, value: branch }))),
+        ),
+        h('div', { className: 'wc-drawer-task-actions' },
+          h(TextButton, { tone: 'primary', onClick: () => onOpen(task.sessionId, task.archived) }, t('calendar.drawer.openChat')),
+          h(TextButton, { tone: 'default', onClick: () => onVscode({ sessionId: task.sessionId }) }, h(VscodeIcon, { size: 14 }), t('calendar.drawer.vscode')),
+        ),
+        task.error ? h('div', { className: 'wc-drawer-task-error' }, task.error) : null,
+      )
+    }
+
+    function CalendarPanel(props) {
+      const {
+        useWorkspaces, useSessions, t,
+        openTask, openVscode, archiveWorkspace, syncWorkspace, refresh, selectCalendar,
+      } = props
+      const calendar = useStore(stateStore)
+      const selection = useStore(selectionStore)
+      const workspaceSnapshot = useWorkspaces(snapshot => snapshot)
+      const sessionList = useSessions(snapshot => snapshot)
+      const [month, setMonth] = React.useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1) })
+      const [busy, setBusy] = React.useState(null)
+      const [toast, setToast] = React.useState(null)
+      const hostById = React.useMemo(() => {
+        const map = new Map()
+        for (const item of calendar.data?.workspaces ?? []) map.set(item.workspaceId, item)
+        return map
+      }, [calendar.data])
+      const days = daysInMonth(month.getFullYear(), month.getMonth())
+      const dayNames = [t('calendar.weekday.sun'), t('calendar.weekday.mon'), t('calendar.weekday.tue'), t('calendar.weekday.wed'), t('calendar.weekday.thu'), t('calendar.weekday.fri'), t('calendar.weekday.sat')]
+      const now = new Date()
+      const selectedHost = selection.workspaceId === null ? undefined : hostById.get(selection.workspaceId)
+      const selectedWorkspace = selection.workspaceId === null ? undefined : workspaceSnapshot.items.find(item => item.workspaceId === selection.workspaceId)
+      React.useEffect(() => {
+        if (selection.workspaceId !== null && calendar.data !== null && selectedHost === undefined) {
+          selectionStore.set({ workspaceId: null })
+        }
+      }, [selection.workspaceId, calendar.data, selectedHost])
+      React.useEffect(() => { void refresh() }, [])
+      const monthLabel = `${month.getFullYear()}-${pad2(month.getMonth() + 1)}`
+      const rows = []
+      let outside = 0
+      for (const workspace of workspaceSnapshot.items) {
+        const host = hostById.get(workspace.workspaceId)
+        const created = new Date(host?.createdAt ?? workspace.createdAt)
+        const end = new Date(host?.archivedAt ?? host?.defaultArchiveAt ?? new Date(created.getTime() + 90 * 86_400_000).toISOString())
+        if (Number.isNaN(created.getTime()) || Number.isNaN(end.getTime())) continue
+        const monthStart = new Date(month.getFullYear(), month.getMonth(), 1)
+        const monthEnd = new Date(month.getFullYear(), month.getMonth(), days, 23, 59, 59)
+        if (end < monthStart || created > monthEnd) { outside += 1; continue }
+        const startIndex = created < monthStart ? 0 : created.getDate() - 1
+        const endIndex = end > monthEnd ? days - 1 : end.getDate() - 1
+        const left = (startIndex / days) * 100
+        const width = ((endIndex - startIndex + 1) / days) * 100
+        const archived = host?.archivedAt !== undefined && host?.archivedAt !== null
+        const title = workspace.title
+        rows.push(h('div', { key: workspace.workspaceId, className: 'wc-timeline-row' },
+          h('button', {
+            type: 'button', className: 'wc-timeline-label',
+            onClick: () => selectionStore.set({ workspaceId: workspace.workspaceId }),
+          },
+            h('span', { className: 'wc-timeline-label-title' }, title),
+            h('span', { className: 'wc-timeline-label-sub' },
+              t('workspace.created', { time: formatDate(created) }),
+              ' · ',
+              archived ? t('calendar.drawer.archivedAt', { time: formatDate(end) }) : t('calendar.legend.default'),
+            ),
+          ),
+          h('div', { className: 'wc-timeline-days' },
+            Array.from({ length: days }, (_, index) => {
+              const date = new Date(month.getFullYear(), month.getMonth(), index + 1)
+              const weekend = date.getDay() === 0 || date.getDay() === 6
+              return h('div', {
+                key: index,
+                className: `wc-day ${weekend ? 'wc-day-weekend' : ''} ${sameDay(date, now) ? 'wc-day-today' : ''}`,
+              }, h('span', { className: 'wc-day-number' }, index + 1))
+            }),
+            h('button', {
+              type: 'button',
+              className: `wc-bar ${archived ? 'wc-bar-archived' : 'wc-bar-active'} ${created < monthStart ? 'wc-bar-clipped-left' : ''} ${end > monthEnd ? 'wc-bar-clipped-right' : ''}`,
+              style: { left: `${left}%`, width: `${width}%` },
+              title: `${title} · ${formatDate(created)} → ${formatDate(end)}`,
+              onClick: () => selectionStore.set({ workspaceId: workspace.workspaceId }),
+            },
+              h('span', { className: 'wc-bar-label' }, title),
+              h('span', { className: 'wc-bar-count' }, String(host?.tasks?.length ?? workspace.sessionIds.length)),
+            ),
+          ),
+        ))
+      }
+      const drawer = selectedHost !== undefined ? h('div', { className: 'wc-drawer-backdrop', onClick: () => selectionStore.set({ workspaceId: null }) },
+        h('aside', { className: 'wc-drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('calendar.drawer.title'), onClick: event => event.stopPropagation() },
+          h('div', { className: 'wc-drawer-head' },
+            h('div', null,
+              h('div', { className: 'wc-drawer-title' }, selectedHost.title),
+              h('div', { className: 'wc-drawer-sub' }, selectedHost.path),
+            ),
+            h(IconButton, { label: t('calendar.drawer.close'), onClick: () => selectionStore.set({ workspaceId: null }) }, h(CloseIcon, { size: 16 })),
+          ),
+          h('div', { className: 'wc-drawer-section' },
+            h('div', { className: 'wc-drawer-kv' }, h('span', null, t('calendar.drawer.created')), h('span', null, formatDateTime(selectedHost.createdAt))),
+            h('div', { className: 'wc-drawer-kv' }, h('span', null, t('calendar.drawer.archived')), h('span', null, selectedHost.archivedAt ? formatDateTime(selectedHost.archivedAt) : t('common.none'))),
+            h('div', { className: 'wc-drawer-kv' }, h('span', null, t('calendar.drawer.defaultEnd')), h('span', null, formatDateTime(selectedHost.defaultArchiveAt))),
+            h('div', { className: 'wc-drawer-kv' }, h('span', null, t('calendar.drawer.repo')), h('span', { className: 'wc-drawer-repo' }, selectedHost.repo?.remoteUrl ?? t('calendar.drawer.repoNone'))),
+            h('div', { className: 'wc-drawer-kv' }, h('span', null, t('calendar.drawer.status')), h('span', { className: selectedHost.repo?.status === 'error' ? 'wc-error' : '' }, repoStatusLabel(t, selectedHost))),
+            selectedHost.pathMissing ? h('div', { className: 'wc-banner wc-banner-error' }, t('calendar.drawer.pathMissing')) : null,
+            selectedHost.repo?.error ? h('div', { className: 'wc-banner wc-banner-error' }, t('calendar.drawer.repoError', { message: selectedHost.repo.error })) : null,
+          ),
+          h('div', { className: 'wc-drawer-actions' },
+            h(TextButton, { tone: 'primary', onClick: () => { void openVscode({ workspaceId: selectedHost.workspaceId }).then(() => notify(t('toast.vscodeOpened'))).catch(error => { if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message }); else showError(error, `${t('toast.vscodeFailed')}: `) }) } }, h(VscodeIcon, { size: 14 }), t('calendar.drawer.openVscode')),
+            h(TextButton, {
+              tone: 'default', disabled: busy === 'archive',
+              onClick: () => {
+                setBusy('archive')
+                void archiveWorkspace(selectedHost.workspaceId).then(result => {
+                  if (result.failures?.length > 0) notify(t('toast.archiveFailed', { n: result.failures.length }), 'error')
+                  else notify(t('toast.archived'))
+                  void refresh()
+                }).catch(error => showError(error)).finally(() => setBusy(null))
+              },
+            }, h(ArchiveIcon, { size: 14 }), t('calendar.drawer.archive')),
+            h(TextButton, {
+              tone: 'default', disabled: busy === 'sync',
+              onClick: () => {
+                setBusy('sync')
+                void syncWorkspace(selectedHost.workspaceId).then(result => {
+                  const count = result.branches?.filter(item => item.ok).length ?? 0
+                  notify(t('toast.synced', { n: count }))
+                }).catch(error => showError(error, `${t('toast.syncFailed')}: `)).finally(() => setBusy(null))
+              },
+            }, h(SyncIcon, { size: 14 }), t('calendar.drawer.sync')),
+          ),
+          h('div', { className: 'wc-drawer-section' },
+            h('div', { className: 'wc-drawer-section-title' }, t('calendar.drawer.tasks')),
+            (selectedHost.tasks ?? []).length === 0
+              ? h('div', { className: 'wc-tasks-empty' }, t('calendar.drawer.noTasks'))
+              : (selectedHost.tasks ?? []).map(task => h(TaskCard, {
+                key: task.sessionId,
+                t,
+                session: sessionList.byId[task.sessionId],
+                task: { ...task, branches: selectedHost.branches ?? [] },
+                onOpen: openTask,
+                onVscode: params => { void openVscode(params).then(() => notify(t('toast.vscodeOpened'))).catch(error => { if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message }); else showError(error, `${t('toast.vscodeFailed')}: `) }) },
+                onBranch: (sessionId, branch) => {
+                  void props.assignBranch(sessionId, branch).then(() => { notify(t('toast.branchUpdated')); void refresh() }).catch(error => showError(error, `${t('toast.branchFailed')}: `))
+                },
+              })),
+          ),
+        ),
+      ) : null
+      return h('div', { className: 'wc-calendar' },
+        h('div', { className: 'wc-calendar-head' },
+          h('div', null,
+            h('div', { className: 'wc-calendar-title' }, t('calendar.title')),
+            h('div', { className: 'wc-calendar-sub' }, t('calendar.subtitle')),
+          ),
+          h('div', { className: 'wc-calendar-controls' },
+            h(IconButton, { label: t('calendar.prev'), onClick: () => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1)) }, h(ChevronIcon, { size: 16, open: false })),
+            h('div', { className: 'wc-calendar-month' }, monthLabel),
+            h(IconButton, { label: t('calendar.next'), onClick: () => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1)) }, h(ChevronIcon, { size: 16, open: true })),
+            h(TextButton, { tone: 'default', onClick: () => setMonth(new Date(now.getFullYear(), now.getMonth(), 1)) }, t('calendar.today')),
+            h(TextButton, { tone: 'default', onClick: () => { void refresh(); notify(t('toast.refreshed')) } }, h(RefreshIcon, { size: 14 }), t('calendar.refresh')),
+          ),
+        ),
+        h('div', { className: 'wc-calendar-legend' },
+          h('span', { className: 'wc-legend wc-legend-active' }, t('calendar.legend.created')),
+          h('span', { className: 'wc-legend wc-legend-archived' }, t('calendar.legend.archived')),
+          h('span', { className: 'wc-legend-note' }, t('calendar.legend.default')),
+          calendar.data?.config?.workRoot ? h('span', { className: 'wc-legend-note' }, `workRoot: ${calendar.data.config.workRoot}`) : null,
+          calendar.data?.config?.githubConfigured ? h('span', { className: 'wc-legend-note' }, 'GitHub: configured') : h('span', { className: 'wc-legend-note' }, 'GitHub: token missing'),
+        ),
+        calendar.status === 'loading' ? h('div', { className: 'wc-banner' }, t('calendar.loading')) : null,
+        calendar.error ? h('div', { className: 'wc-banner wc-banner-error' },
+          `${t('calendar.error', { message: calendar.error })} `,
+          h('button', { type: 'button', className: 'wc-link', onClick: () => { void refresh() } }, t('calendar.retry')),
+        ) : null,
+        h('div', { className: 'wc-calendar-scroll' },
+          h('div', { className: 'wc-timeline', style: { minWidth: `${220 + days * 34}px` } },
+            h('div', { className: 'wc-timeline-header' },
+              h('div', { className: 'wc-timeline-header-label' }, t('browser.title')),
+              h('div', { className: 'wc-timeline-days' },
+                dayNames.map((name, index) => h('div', { key: index, className: 'wc-day-head' }, name)),
+              ),
+            ),
+            rows.length === 0
+              ? h('div', { className: 'wc-timeline-empty' }, t('calendar.noWorkspaces'))
+              : rows,
+            outside > 0 ? h('div', { className: 'wc-timeline-outside' }, t('calendar.outside', { n: outside })) : null,
+          ),
+        ),
+        drawer,
+        h(Toast, { t }),
+        h(VscodeMissing, { t }),
+      )
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Slot components                                                    */
+    /* ------------------------------------------------------------------ */
+
+    function CalendarPanelIcon({ size = 16 }) {
+      return h(CalendarIcon, { size })
+    }
+
+    function VscodeRowButton(props) {
+      const { sessionId, displayTitle, openVscode, t } = props
+      return h(IconButton, {
+        label: `${t('task.vscode')}: ${displayTitle ?? sessionId}`,
+        onClick: () => {
+          void openVscode({ sessionId }).then(() => notify(t('toast.vscodeOpened'))).catch(error => {
+            if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message })
+            else showError(error, `${t('toast.vscodeFailed')}: `)
+          })
+        },
+      }, h(VscodeIcon, { size: 15 }))
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Styles                                                             */
+    /* ------------------------------------------------------------------ */
+
+    const CSS = `
+      .wc-browser, .wc-calendar { color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 1.4; }
+      .wc-browser { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+      .wc-browser-head { padding: 8px 10px 6px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+      .wc-browser-head-row { display: flex; align-items: center; gap: 6px; }
+      .wc-browser-title { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+      .wc-browser-count { font-size: 10px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2); border-radius: 999px; padding: 0 6px; }
+      .wc-spacer { flex: 1; }
+      .wc-search { margin-top: 6px; width: 100%; box-sizing: border-box; height: 26px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); padding: 0 8px; font-size: 12px; outline: none; }
+      .wc-search:focus { border-color: var(--dsw-alias-brand-primary); }
+      .wc-browser-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 0 12px; min-height: 0; }
+      .wc-workspace { margin: 2px 6px; border-radius: 7px; }
+      .wc-workspace-row { display: flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 4px; border-radius: 6px; cursor: pointer; }
+      .wc-workspace-row:hover { background: var(--dsw-alias-bg-layer-2); }
+      .wc-workspace-open { background: var(--dsw-alias-bg-layer-1); }
+      .wc-workspace-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 550; }
+      .wc-workspace-created { flex: 0 0 auto; font-size: 10px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+      .wc-workspace-count { flex: 0 0 auto; font-size: 10px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+      .wc-workspace-actions { display: flex; align-items: center; gap: 1px; margin-left: auto; opacity: 0; transition: opacity .12s; }
+      .wc-workspace-row:hover .wc-workspace-actions, .wc-workspace-open .wc-workspace-actions { opacity: 1; }
+      .wc-folder { display: inline-flex; color: var(--dsw-alias-label-secondary); flex: 0 0 auto; }
+      .wc-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+      .wc-icon-btn:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+      .wc-icon-btn:disabled { opacity: .45; cursor: default; }
+      .wc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 12px; cursor: pointer; white-space: nowrap; }
+      .wc-btn:hover { background: var(--dsw-alias-bg-layer-2); }
+      .wc-btn:disabled { opacity: .5; cursor: default; }
+      .wc-btn-primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); }
+      .wc-btn-primary:hover { filter: brightness(1.05); }
+      .wc-btn-danger { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
+      .wc-tasks { margin: 0 0 2px 18px; border-left: 1px solid var(--dsw-alias-border-l1); padding-left: 4px; }
+      .wc-task { display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 4px; border-radius: 5px; cursor: pointer; position: relative; }
+      .wc-task:hover { background: var(--dsw-alias-bg-layer-2); }
+      .wc-task-archived { opacity: .62; }
+      .wc-task-leading { display: inline-flex; width: 14px; flex: 0 0 auto; }
+      .wc-dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
+      .wc-dot-running { background: var(--dsw-alias-state-success-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-success-primary) 20%, transparent); }
+      .wc-task-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+      .wc-branch-chip { display: inline-flex; align-items: center; gap: 3px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 18px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 10px; cursor: pointer; flex: 0 0 auto; }
+      .wc-branch-chip:hover { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
+      .wc-task-time { font-size: 10px; color: var(--dsw-alias-label-secondary); white-space: nowrap; flex: 0 0 auto; }
+      .wc-task-trailing { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+      .wc-task-actions { display: inline-flex; align-items: center; gap: 1px; opacity: 0; transition: opacity .12s; }
+      .wc-task:hover .wc-task-actions { opacity: 1; }
+      .wc-task-hover { display: none; position: absolute; left: 20px; top: calc(100% + 2px); z-index: 20; min-width: 180px; max-width: 280px; padding: 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-overlay); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+      .wc-task:hover .wc-task-hover { display: block; }
+      .wc-task-hover:empty { display: none !important; }
+      .wc-tasks-empty, .wc-empty { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+      .wc-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 16px; text-align: center; }
+      .wc-empty-icon { color: var(--dsw-alias-label-secondary); }
+      .wc-empty-title { font-weight: 600; color: var(--dsw-alias-label-primary); }
+      .wc-empty-hint { max-width: 240px; }
+      .wc-badge { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 4px; font-size: 9px; white-space: nowrap; flex: 0 0 auto; }
+      .wc-badge-archived { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); }
+      .wc-badge-error { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent); color: var(--dsw-alias-state-error-primary); }
+      .wc-banner { margin: 6px 10px; padding: 6px 8px; border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 11px; }
+      .wc-banner-error { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
+      .wc-menu-backdrop { position: fixed; inset: 0; z-index: 40; }
+      .wc-menu { position: absolute; right: 8px; top: 30px; z-index: 41; min-width: 170px; padding: 4px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-overlay); box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+      .wc-workspace { position: relative; }
+      .wc-menu-item { display: flex; align-items: center; gap: 7px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-primary); font-size: 12px; text-align: left; cursor: pointer; }
+      .wc-menu-item:hover { background: var(--dsw-alias-bg-layer-2); }
+      .wc-menu-item:disabled { opacity: .5; cursor: default; }
+      .wc-menu-danger { color: var(--dsw-alias-state-error-primary); }
+      .wc-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); padding: 20px; }
+      .wc-modal { width: min(420px, 100%); max-height: 80vh; overflow: auto; border-radius: 10px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-overlay); box-shadow: 0 20px 60px rgba(0,0,0,.28); }
+      .wc-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 14px 8px; }
+      .wc-modal-title { font-size: 14px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+      .wc-modal-desc { margin-top: 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+      .wc-modal-body { padding: 4px 14px 12px; }
+      .wc-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--dsw-alias-border-l1); }
+      .wc-modal-note { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .wc-input { width: 100%; box-sizing: border-box; height: 30px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); padding: 0 9px; font-size: 12px; outline: none; }
+      .wc-input:focus { border-color: var(--dsw-alias-brand-primary); }
+      .wc-input-small { height: 24px; font-size: 11px; padding: 0 6px; }
+      .wc-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100; max-width: 70vw; padding: 8px 14px; border-radius: 8px; background: var(--dsw-alias-bg-overlay); border: 1px solid var(--dsw-alias-border-l2); box-shadow: 0 10px 30px rgba(0,0,0,.22); color: var(--dsw-alias-label-primary); font-size: 12px; }
+      .wc-toast-error { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
+      .wc-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; }
+      .wc-rail-btn { width: 36px; height: 36px; }
+      .wc-calendar { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--dsw-alias-bg-base); padding: 18px 20px 0; box-sizing: border-box; }
+      .wc-calendar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+      .wc-calendar-title { font-size: 18px; font-weight: 650; }
+      .wc-calendar-sub { margin-top: 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+      .wc-calendar-controls { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+      .wc-calendar-month { min-width: 76px; text-align: center; font-size: 13px; font-weight: 600; }
+      .wc-calendar-legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 0; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .wc-legend { display: inline-flex; align-items: center; gap: 5px; }
+      .wc-legend::before { content: ''; width: 14px; height: 6px; border-radius: 3px; display: inline-block; }
+      .wc-legend-active::before { background: var(--dsw-alias-brand-primary); }
+      .wc-legend-archived::before { background: var(--dsw-alias-state-idle-primary); }
+      .wc-legend-note { color: var(--dsw-alias-label-secondary); }
+      .wc-calendar-scroll { flex: 1; overflow: auto; min-height: 0; padding-bottom: 18px; }
+      .wc-timeline { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; overflow: hidden; background: var(--dsw-alias-bg-layer-1); }
+      .wc-timeline-header { display: flex; align-items: stretch; background: var(--dsw-alias-bg-layer-2); border-bottom: 1px solid var(--dsw-alias-border-l1); }
+      .wc-timeline-header-label { width: 220px; flex: 0 0 220px; padding: 8px 10px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); position: sticky; left: 0; background: var(--dsw-alias-bg-layer-2); z-index: 2; }
+      .wc-timeline-days { flex: 1; display: flex; min-width: 0; }
+      .wc-day-head { flex: 1 1 0; min-width: 0; padding: 8px 0; text-align: center; font-size: 10px; color: var(--dsw-alias-label-secondary); border-left: 1px solid var(--dsw-alias-border-l1); }
+      .wc-timeline-row { display: flex; align-items: stretch; min-height: 46px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+      .wc-timeline-row:last-child { border-bottom: 0; }
+      .wc-timeline-label { width: 220px; flex: 0 0 220px; padding: 6px 10px; border: 0; background: var(--dsw-alias-bg-layer-1); color: inherit; text-align: left; cursor: pointer; position: sticky; left: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+      .wc-timeline-label:hover { background: var(--dsw-alias-bg-layer-2); }
+      .wc-timeline-label-title { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .wc-timeline-label-sub { font-size: 10px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .wc-timeline-days { position: relative; flex: 1; display: flex; min-width: 0; }
+      .wc-day { flex: 1 1 0; min-width: 0; border-left: 1px solid var(--dsw-alias-border-l1); display: flex; justify-content: center; align-items: flex-start; padding-top: 3px; }
+      .wc-day-weekend { background: color-mix(in srgb, var(--dsw-alias-label-secondary) 5%, transparent); }
+      .wc-day-today { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent); }
+      .wc-day-number { font-size: 9px; color: var(--dsw-alias-label-secondary); opacity: .75; }
+      .wc-bar { position: absolute; top: 9px; height: 22px; border: 0; border-radius: 5px; display: flex; align-items: center; gap: 6px; padding: 0 6px; overflow: hidden; cursor: pointer; font-size: 10px; color: var(--dsw-alias-bg-base); box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+      .wc-bar-active { background: var(--dsw-alias-brand-primary); }
+      .wc-bar-archived { background: var(--dsw-alias-state-idle-primary); color: var(--dsw-alias-label-primary); }
+      .wc-bar-clipped-left { border-top-left-radius: 2px; border-bottom-left-radius: 2px; }
+      .wc-bar-clipped-right { border-top-right-radius: 2px; border-bottom-right-radius: 2px; }
+      .wc-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+      .wc-bar-count { margin-left: auto; opacity: .8; font-size: 9px; }
+      .wc-timeline-empty { padding: 28px; text-align: center; color: var(--dsw-alias-label-secondary); }
+      .wc-timeline-outside { padding: 8px 10px; font-size: 11px; color: var(--dsw-alias-label-secondary); border-top: 1px solid var(--dsw-alias-border-l1); }
+      .wc-drawer-backdrop { position: fixed; inset: 0; z-index: 900; background: rgba(0,0,0,.22); display: flex; justify-content: flex-end; }
+      .wc-drawer { width: min(380px, 92vw); height: 100%; overflow-y: auto; background: var(--dsw-alias-bg-overlay); border-left: 1px solid var(--dsw-alias-border-l2); box-shadow: -12px 0 40px rgba(0,0,0,.2); padding: 16px; box-sizing: border-box; }
+      .wc-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .wc-drawer-title { font-size: 15px; font-weight: 650; }
+      .wc-drawer-sub { margin-top: 3px; font-size: 10px; color: var(--dsw-alias-label-secondary); word-break: break-all; }
+      .wc-drawer-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--dsw-alias-border-l1); }
+      .wc-drawer-kv { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 11px; }
+      .wc-drawer-kv > span:first-child { color: var(--dsw-alias-label-secondary); flex: 0 0 auto; }
+      .wc-drawer-kv > span:last-child { text-align: right; word-break: break-all; }
+      .wc-drawer-repo { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .wc-drawer-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+      .wc-drawer-section-title { font-size: 12px; font-weight: 650; margin-bottom: 8px; }
+      .wc-drawer-task { border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; padding: 8px; margin-bottom: 8px; background: var(--dsw-alias-bg-layer-1); }
+      .wc-drawer-task-archived { opacity: .7; }
+      .wc-drawer-task-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .wc-drawer-task-title { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .wc-drawer-task-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 10px; color: var(--dsw-alias-label-secondary); }
+      .wc-running { color: var(--dsw-alias-state-success-primary); }
+      .wc-drawer-task-branch { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+      .wc-branch-label { font-size: 10px; color: var(--dsw-alias-label-secondary); flex: 0 0 auto; }
+      .wc-drawer-task-actions { display: flex; gap: 6px; margin-top: 8px; }
+      .wc-drawer-task-error { margin-top: 6px; font-size: 10px; color: var(--dsw-alias-state-error-primary); }
+      .wc-error { color: var(--dsw-alias-state-error-primary); }
+      .wc-link { border: 0; background: transparent; color: var(--dsw-alias-brand-primary); cursor: pointer; font-size: inherit; padding: 0; }
+      @media (max-width: 900px) {
+        .wc-workspace-created, .wc-workspace-count { display: none; }
+        .wc-task-time { display: none; }
+        .wc-calendar { padding: 12px 12px 0; }
+        .wc-calendar-head { flex-direction: column; }
+        .wc-calendar-controls { justify-content: flex-start; }
+      }
+    `
+
+    /* ------------------------------------------------------------------ */
+    /* Plugin registration                                                */
+    /* ------------------------------------------------------------------ */
+
+    return {
+      inject: ['slots', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'layout'],
+      apply(ctx) {
+        ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'workspace-calendar: dictionaries')
+        const t = ctx.locale.bind(NS)
+
+        ctx.effect(() => {
+          const style = document.createElement('style')
+          style.setAttribute('data-dsh-workspace-calendar', '')
+          style.textContent = CSS
+          document.head.appendChild(style)
+          return () => { style.remove() }
+        }, 'workspace-calendar: styles')
+
+        const refresh = () => refreshState()
+        const openTask = async (sessionId, archived) => {
+          try {
+            if (archived) await ctx.workspaces.unarchiveSession(sessionId)
+          } catch (error) {
+            showError(error)
+          }
+          ctx.layout.selectPanel(null)
+          ctx.uiWorkspace.openSession(sessionId)
+        }
+        const openVscode = async params => {
+          const result = await api('open', params)
+          return result
+        }
+        const assignBranch = async (sessionId, branch) => api('branch', { sessionId, branch })
+        const archiveWorkspace = async workspaceId => api('archive', { workspaceId })
+        const syncWorkspace = async workspaceId => api('sync', { workspaceId })
+        const selectCalendar = workspaceId => {
+          if (workspaceId !== undefined && workspaceId !== null) selectionStore.set({ workspaceId })
+          ctx.layout.selectPanel(PANEL_ID)
+        }
+
+        const flowSource = {
+          getSnapshot: () => ctx.slots.entries('sidebar.workspaces.directoryFlow').length > 0,
+          subscribe: listener => ctx.slots.subscribe('sidebar.workspaces.directoryFlow', listener),
+        }
+
+        const browserInjected = () => ({
+          openTask,
+          startSession: workspaceId => { ctx.uiWorkspace.startSession(workspaceId) },
+          createWorkspace: input => ctx.workspaces.create(input),
+          renameWorkspace: (workspaceId, title) => ctx.workspaces.rename(workspaceId, title),
+          deleteWorkspace: workspaceId => ctx.workspaces.delete(workspaceId),
+          archiveWorkspace,
+          syncWorkspace,
+          openVscode,
+          selectCalendar,
+          refresh,
+          assignBranch,
+          hooks: { directoryFlow: flowSource },
+        })
+
+        ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({
+          name: 'sidebar.workspaces',
+          priority: 10,
+          locale: NS,
+          children: {
+            'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
+            'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
+            'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
+            'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
+            'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
+          },
+          inject: browserInjected,
+        }, WorkspaceBrowser))
+
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: PANEL_ID,
+          order: 15,
+          locale: NS,
+          label: () => t('panel.title'),
+        }, CalendarPanelIcon))
+
+        ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main',
+          key: PANEL_ID,
+          locale: NS,
+          inject: () => ({
+            openTask,
+            openVscode,
+            archiveWorkspace,
+            syncWorkspace,
+            assignBranch,
+            refresh,
+            selectCalendar,
+          }),
+        }, CalendarPanel))
+
+        ctx.slots.inject('sidebar.workspaces.session.row.action', () => ctx.slots.register({
+          name: 'sidebar.workspaces.session.row.action',
+          id: 'workspace-calendar.vscode',
+          order: 300,
+          locale: NS,
+          inject: () => ({ openVscode }),
+        }, VscodeRowButton))
+
+        startPolling()
+        ctx.effect(() => () => { stopPolling() }, 'workspace-calendar: polling')
+      },
+    }
+  },
+})

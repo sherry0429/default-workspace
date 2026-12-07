@@ -1,0 +1,3 @@
+- insert:
+    - id: workspace-calendar
+      name: '@local/workspace-calendar'

@@ -1,0 +1,27 @@
+{
+  "keys": [
+    "ValidationError",
+    "extend",
+    "resolve",
+    "from",
+    "lazy",
+    "natural",
+    "percent",
+    "date",
+    "regExp",
+    "arrayBuffer",
+    "is",
+    "any",
+    "never",
+    "const",
+    "string",
+    "number",
+    "boolean",
+    "bitset",
+    "function",
+    "array"
+  ],
+  "hasDefault": "undefined",
+  "defaultKeys": null,
+  "type": "function"
+}

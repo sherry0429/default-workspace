@@ -1,0 +1,8 @@
+node_modules/
+.env
+.DSH/
+dist/
+build/
+.venv/
+__pycache__/
+*.log

@@ -1,0 +1,1 @@
+@deepseek-ai/schemastery	E:\DeepseekHarness\resources\app.asar\dsh\node_modules\@deepseek-ai\schemastery	3.19.0
