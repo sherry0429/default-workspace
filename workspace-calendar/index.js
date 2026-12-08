@@ -590,7 +590,16 @@ function createRuntime(ctx, config) {
     const agentsPath = path.join(root, 'AGENTS.md')
     const hasReadme = existsSync(readmePath)
     const hasAgents = existsSync(agentsPath)
-    if (hasReadme && hasAgents) return false
+    let readmeChanged = false
+    if (hasReadme) {
+      const current = await fs.readFile(readmePath, 'utf8')
+      const withoutPath = current.replace(/^- Workspace path: .*$/m, '').replace(/\n{3,}/g, '\n\n')
+      if (withoutPath !== current) {
+        await fs.writeFile(readmePath, withoutPath, 'utf8')
+        readmeChanged = true
+      }
+    }
+    if (hasReadme && hasAgents && !readmeChanged) return false
     const title = workspace.title || path.basename(directory)
     const createdAt = workspace.createdAt || new Date().toISOString()
     const remote = record.remoteUrl || 'not configured'
@@ -601,7 +610,6 @@ function createRuntime(ctx, config) {
         `${title} is a DeepSeek Harness workspace managed as a Git repository by the workspace calendar plugin.`,
         '',
         `- Created: ${createdAt}`,
-        `- Workspace path: ${directory}`,
         `- Remote: ${remote}`,
         '',
         '## Tasks and branches',
