@@ -979,6 +979,16 @@ function createRuntime(ctx, config) {
     }
   }
 
+  /** Read one Client diagnostic body. */
+  async function handleClientError(req, res) {
+    const chunks = []
+    for await (const chunk of req) chunks.push(chunk)
+    const message = Buffer.concat(chunks).toString('utf8').slice(0, 8000) || 'unknown client error'
+    clientError = { message, at: new Date().toISOString() }
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    res.end(JSON.stringify({ ok: true, clientError }))
+  }
+
   /** Handle one Client API request. */
   async function handleApi(action, request) {
     try {
@@ -1100,13 +1110,18 @@ function createRuntime(ctx, config) {
         }
       })
     }), 'workspace-calendar: unarchive observer')
-    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'sync', 'client-error', 'debug']) {
+    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'sync', 'debug']) {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: `${ROUTE_PREFIX}/${action}`,
         resource: request => handleApi(action, request),
       }), `workspace-calendar: ${action} route`)
     }
+    ctx.effect(() => ctx.webServer.register({
+      kind: 'exact',
+      path: `${ROUTE_PREFIX}/client-error`,
+      handler: handleClientError,
+    }), 'workspace-calendar: client-error route')
   }
 
   /** Stop the runtime. */

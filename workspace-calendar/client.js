@@ -1,3 +1,4 @@
+/* rev: diagnostics-2 */
 /**
  * Git workspace calendar — Client half.
  *
