@@ -17,6 +17,7 @@ Open **Plugins → Installed plugins → Git 工作区日历 → Configure** (th
 | --- | --- |
 | `workRoot` | Base directory for branch worktrees. Cloned repositories are placed in the workspace's registered directory. Empty uses `$DSH_HOME/workspace-calendar`. |
 | `githubToken` | GitHub token used to create repositories and push. Empty falls back to `GITHUB_TOKEN` or `GH_TOKEN`. |
+| `githubOwner` | GitHub account or organization that owns new repositories. Empty uses the token's user. An organization owner requires a token with permission to create repositories there. |
 | `githubPrivate` | Whether newly created GitHub repositories are private. Defaults to `true`; existing Git remotes are never changed. |
 | `defaultArchiveDays` | Default workspace lifetime used by the calendar when no archive time exists. Defaults to `90`. |
 | `autoPush` | Push the repository after archive or an explicit sync. Defaults to `true`. |

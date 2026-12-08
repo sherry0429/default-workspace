@@ -28,6 +28,8 @@ export const Config = z.object({
   workRoot: z.string().default(''),
   /** GitHub token used to create repositories and push. Empty falls back to GITHUB_TOKEN or GH_TOKEN. */
   githubToken: z.string().default(''),
+  /** GitHub account or organization that owns new repositories. Empty uses the token's user. */
+  githubOwner: z.string().default(''),
   /** Whether newly created GitHub repositories are private. Existing remotes are never changed. */
   githubPrivate: z.boolean().default(true),
   /** Default workspace lifetime in days when no archive time exists. */
@@ -114,6 +116,7 @@ function normalizeConfigPatch(input) {
   }
   if (typeof input.workRoot === 'string') patch.workRoot = input.workRoot.trim()
   if (typeof input.githubToken === 'string') patch.githubToken = input.githubToken.trim()
+  if (typeof input.githubOwner === 'string') patch.githubOwner = input.githubOwner.trim()
   if (typeof input.githubPrivate === 'boolean') patch.githubPrivate = input.githubPrivate
   if (typeof input.autoPush === 'boolean') patch.autoPush = input.autoPush
   if (typeof input.vscodeCommand === 'string') patch.vscodeCommand = input.vscodeCommand.trim() || 'code'
@@ -187,6 +190,7 @@ function createRuntime(ctx, config) {
     : path.join(dshHome, 'workspace-calendar'))
   const stateFile = path.join(dshHome, 'workspace-calendar', 'state.json')
   const githubToken = (config.githubToken || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim()
+  const githubOwner = (config.githubOwner || '').trim()
   const defaultArchiveDays = Number.isFinite(config.defaultArchiveDays) ? config.defaultArchiveDays : 90
   const autoPush = config.autoPush !== false
   const vscodeCommand = (config.vscodeCommand || 'code').trim() || 'code'
@@ -354,13 +358,28 @@ function createRuntime(ctx, config) {
     return { status: response.status, ok: response.ok, body }
   }
 
-  /** Find or create a GitHub repository for one workspace. */
-  async function ensureGithubRepository(record) {
+  /** Resolve the GitHub owner and whether the token may create repositories there. */
+  async function githubOwnerInfo() {
     const user = await githubRequest('/user')
     if (!user.ok || user.body === undefined || typeof user.body.login !== 'string') {
       throw new Error(`GitHub user lookup failed (${user.status})`)
     }
-    const owner = user.body.login
+    const tokenLogin = user.body.login
+    const owner = githubOwner || tokenLogin
+    if (owner.toLowerCase() === tokenLogin.toLowerCase()) {
+      return { owner, tokenLogin, organization: false, canCreate: true }
+    }
+    const info = await githubRequest(`/users/${encodeURIComponent(owner)}`)
+    if (!info.ok || info.body === undefined) {
+      throw new Error(`GitHub account lookup failed for ${owner} (${info.status})`)
+    }
+    const organization = info.body.type === 'Organization'
+    return { owner, tokenLogin, organization, canCreate: organization }
+  }
+
+  /** Find or create a GitHub repository for one workspace. */
+  async function ensureGithubRepository(record) {
+    const { owner, organization, canCreate } = await githubOwnerInfo()
     const baseName = slugify(record.repoName || record.title)
     const candidates = [baseName, `${baseName}-${String(record.workspaceId).slice(0, 8)}`]
     for (const name of candidates) {
@@ -377,7 +396,13 @@ function createRuntime(ctx, config) {
       if (existing.status !== 404) {
         throw new Error(`GitHub repository lookup failed (${existing.status}): ${JSON.stringify(existing.body)}`)
       }
-      const created = await githubRequest('/user/repos', {
+      if (!canCreate) {
+        throw new Error(`GitHub repository ${owner}/${name} does not exist and the token cannot create it under ${owner}`)
+      }
+      const createPath = organization
+        ? `/orgs/${encodeURIComponent(owner)}/repos`
+        : '/user/repos'
+      const created = await githubRequest(createPath, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -503,9 +528,7 @@ function createRuntime(ctx, config) {
   async function cloneIfAvailable(directory, record) {
     if (githubToken === '') return false
     try {
-      const user = await githubRequest('/user')
-      if (!user.ok || typeof user.body?.login !== 'string') return false
-      const owner = user.body.login
+      const { owner } = await githubOwnerInfo()
       const baseName = slugify(record.repoName || record.title)
       const candidates = [baseName, `${baseName}-${String(record.workspaceId).slice(0, 8)}`]
       for (const name of candidates) {
@@ -991,6 +1014,7 @@ function createRuntime(ctx, config) {
         workRoot,
         defaultArchiveDays,
         githubConfigured: githubToken !== '',
+        githubOwner,
         githubPrivate: config.githubPrivate !== false,
         autoPush,
         vscodeCommand,
@@ -1005,6 +1029,7 @@ function createRuntime(ctx, config) {
     return {
       workRoot: config.workRoot ?? '',
       githubToken,
+      githubOwner,
       githubPrivate: config.githubPrivate !== false,
       defaultArchiveDays,
       autoPush,
