@@ -32,6 +32,10 @@ window.__ModuleLoader__.load({
       'browser.calendar': '日历',
       'browser.empty': '暂无工作区',
       'browser.emptyHint': '添加一个目录作为工作区，插件会把它初始化为 Git 仓库。',
+      'browser.unarchived': '未归档工作区',
+      'browser.archived': '已归档工作区',
+      'browser.archivedTasks': '已归档任务',
+      'browser.noUnarchived': '暂无未归档工作区',
       'browser.rail.expand': '展开侧栏',
       'browser.rail.add': '添加工作区',
       'browser.rail.calendar': '打开日历',
@@ -351,6 +355,10 @@ window.__ModuleLoader__.load({
       'browser.calendar': 'Calendar',
       'browser.empty': 'No workspaces yet',
       'browser.emptyHint': 'Add a directory as a workspace; the plugin initializes it as a Git repository.',
+      'browser.unarchived': 'Unarchived workspaces',
+      'browser.archived': 'Archived workspaces',
+      'browser.archivedTasks': 'Archived tasks',
+      'browser.noUnarchived': 'No unarchived workspaces',
       'browser.rail.expand': 'Expand sidebar',
       'browser.rail.add': 'Add workspace',
       'browser.rail.calendar': 'Open calendar',
@@ -1633,6 +1641,23 @@ window.__ModuleLoader__.load({
           return (summary?.displayTitle ?? '').toLowerCase().includes(normalizedQuery)
         })
       })
+      const isWorkspaceArchived = workspace => {
+        const host = hostById.get(workspace.workspaceId)
+        return host?.archivedAt !== undefined && host?.archivedAt !== null
+      }
+      const unarchivedFiltered = filtered.filter(workspace => !isWorkspaceArchived(workspace))
+      const archivedFiltered = filtered.filter(workspace => isWorkspaceArchived(workspace))
+      const archivedTaskGroups = unarchivedFiltered.flatMap(workspace => {
+        const host = hostById.get(workspace.workspaceId)
+        const tasks = host?.tasks ?? workspace.sessionIds.map(sessionId => ({
+          sessionId,
+          createdAt: null,
+          branch: null,
+          archived: archivedSet.has(sessionId),
+        }))
+        const archived = tasks.filter(task => archivedSet.has(task.sessionId))
+        return archived.length === 0 ? [] : [{ workspace, tasks: archived }]
+      })
 
       const openWorkspaceModal = (kind, workspaceId, title) => setModal({ kind, workspaceId, title })
       const runAction = async (key, operation) => {
@@ -1808,12 +1833,13 @@ window.__ModuleLoader__.load({
       const renderWorkspace = workspace => {
         const host = hostById.get(workspace.workspaceId)
         const expandedHere = expanded[workspace.workspaceId] ?? false
-        const rawTasks = host?.tasks ?? workspace.sessionIds.map(sessionId => ({
+        const workspaceArchived = host?.archivedAt !== undefined && host?.archivedAt !== null
+        const rawTasks = (host?.tasks ?? workspace.sessionIds.map(sessionId => ({
           sessionId,
           createdAt: null,
           branch: null,
           archived: archivedSet.has(sessionId),
-        }))
+        }))).filter(task => workspaceArchived || !archivedSet.has(task.sessionId))
         // Running tasks stay pinned at the top; the rest follow the latest
         // activity time, matching the shipped browser instead of creation time.
         const tasks = rawTasks.map(task => {
@@ -1827,7 +1853,7 @@ window.__ModuleLoader__.load({
           if (left.running !== right.running) return left.running ? -1 : 1
           return right.updatedMs - left.updatedMs
         })
-        const archived = host?.archivedAt
+        const archived = workspaceArchived
         return h('div', { key: workspace.workspaceId, className: 'wc-workspace' },
           h('div', {
             className: `wc-workspace-row ${expandedHere ? 'wc-workspace-open' : ''}`,
@@ -1954,7 +1980,29 @@ window.__ModuleLoader__.load({
         h('div', { className: 'wc-browser-scroll', ref: sectionScroller?.bindScrollerRef },
           filtered.length === 0
             ? h(EmptyState, { t, onAdd: flowAvailable ? handleAdd : undefined })
-            : filtered.map(renderWorkspace),
+            : h(React.Fragment, null,
+              h('div', { className: 'wc-browser-section' },
+                h('div', { className: 'wc-browser-section-title' }, t('browser.unarchived')),
+                unarchivedFiltered.length === 0
+                  ? h('div', { className: 'wc-browser-section-empty' }, t('browser.noUnarchived'))
+                  : unarchivedFiltered.map(renderWorkspace),
+              ),
+              archivedFiltered.length > 0
+                ? h('div', { className: 'wc-browser-section' },
+                  h('div', { className: 'wc-browser-section-title' }, t('browser.archived')),
+                  archivedFiltered.map(renderWorkspace),
+                )
+                : null,
+              archivedTaskGroups.length > 0
+                ? h('div', { className: 'wc-browser-section' },
+                  h('div', { className: 'wc-browser-section-title' }, t('browser.archivedTasks')),
+                  archivedTaskGroups.map(group => h('div', { key: group.workspace.workspaceId, className: 'wc-archived-task-group' },
+                    h('div', { className: 'wc-archived-task-workspace' }, group.workspace.title),
+                    group.tasks.map(task => renderTask(group.workspace, task.sessionId, task)),
+                  )),
+                )
+                : null,
+            ),
           h(CloudDirectoryFlow, {
             t,
             ...flowOwner,
@@ -3043,6 +3091,11 @@ window.__ModuleLoader__.load({
       .wc-search { margin-top: 6px; width: 100%; box-sizing: border-box; height: 26px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); padding: 0 8px; font-size: 12px; outline: none; }
       .wc-search:focus { border-color: var(--dsw-alias-brand-primary); }
       .wc-browser-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 0 12px; min-height: 0; }
+      .wc-browser-section { margin-bottom: 8px; }
+      .wc-browser-section-title { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+      .wc-browser-section-empty { padding: 4px 10px 8px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .wc-archived-task-group { margin: 2px 6px 6px; }
+      .wc-archived-task-workspace { padding: 2px 4px; font-size: 10px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .wc-workspace { margin: 2px 6px; border-radius: 7px; }
       .wc-workspace-row { display: flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 4px; border-radius: 6px; cursor: pointer; }
       .wc-workspace-row:hover { background: var(--dsw-alias-bg-layer-2); }
