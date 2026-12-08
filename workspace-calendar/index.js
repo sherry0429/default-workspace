@@ -1317,6 +1317,7 @@ function createRuntime(ctx, config) {
   async function handleConfig(req, res) {
     try {
       if (req.method === 'GET') {
+        await migrateConfigToken()
         const config = await publicConfig()
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
         res.end(JSON.stringify({ ok: true, config, githubConfigured: config.githubTokenSet, migration: configMigration }))
@@ -1617,10 +1618,6 @@ function createRuntime(ctx, config) {
       path: `${ROUTE_PREFIX}/config/import`,
       handler: handleImport,
     }), 'workspace-calendar: config import route')
-    ctx.effect(() => {
-      const timer = setTimeout(() => { void migrateConfigToken() }, 500)
-      return () => { clearTimeout(timer) }
-    }, 'workspace-calendar: config token migration')
   }
 
   /** Stop the runtime. */
