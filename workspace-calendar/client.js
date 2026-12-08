@@ -11,8 +11,11 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
+    let ReactDOM
+    try { ReactDOM = require('react-dom') } catch (_ignored) { ReactDOM = undefined }
     const NS = 'workspaceCalendar'
     const PANEL_ID = 'workspace-calendar'
+    const GITMAP_PANEL_ID = 'workspace-gitmap'
     const API = '/api/workspace-calendar'
     reportClientDiagnostic('factory-start')
 
@@ -102,6 +105,7 @@ window.__ModuleLoader__.load({
       'calendar.legend.archived': '归档',
       'calendar.legend.default': '未归档按默认时长显示',
       'calendar.legend.unarchived': '未归档',
+      'calendar.legend.managed': '仅显示云·大肥鱼工作区',
       'calendar.filter.label': '过滤',
       'calendar.filter.unarchived': '未归档',
       'calendar.filter.archived': '已归档',
@@ -109,7 +113,7 @@ window.__ModuleLoader__.load({
       'calendar.createdDaysAgo': '创建于 {n} 天前',
       'calendar.githubConfigured': 'GitHub：已配置',
       'calendar.githubTokenMissing': 'GitHub：缺少令牌',
-      'config.title': '插件配置',
+      'config.title': '云·大肥鱼工作区配置',
       'config.loading': '正在读取配置…',
       'config.error': '配置错误',
       'config.save': '保存',
@@ -189,6 +193,129 @@ window.__ModuleLoader__.load({
       'common.none': '无',
       'common.unknown': '未知',
       'common.refresh': '刷新',
+      'panel.gitmap': 'GIT地图',
+      'browser.gitmap': 'GIT地图',
+      'browser.rail.gitmap': '打开 GIT地图',
+      'browser.managed': '云·大肥鱼',
+      'browser.regular': '普通工作区',
+      'browser.unmanagedHint': '未启用云能力',
+      'browser.promote': '转化为云·大肥鱼工作区',
+      'browser.demote': '还原为普通工作区',
+      'browser.linkRepo': '关联云端仓库',
+      'browser.addNormal': '添加普通工作区',
+      'browser.addCloud': '添加云·大肥鱼工作区',
+      'modal.promoteWorkspace': '转化为云·大肥鱼工作区',
+      'modal.promoteDesc': '将把“{name}”初始化为云工作区：启用 Git 自动化、写入 AGENTS.md 与云标记，并创建或关联云端仓库。',
+      'modal.promoteCreate': '创建新的云端仓库',
+      'modal.promoteLocal': '仅启用本地 Git',
+      'modal.promoteAdopt': '使用现有远程仓库',
+      'modal.promoteNoToken': '未配置 GitHub 令牌，将只启用本地 Git；稍后可在配置中补充令牌。',
+      'modal.demoteWorkspace': '还原为普通工作区',
+      'modal.demoteDesc': '将取消“{name}”的云端能力并停止日历追踪。由本插件创建的 GitHub 仓库会被删除；本地 Git 仓库会保留。',
+      'modal.linkRepo': '关联云端仓库',
+      'modal.linkRepoDesc': '选择一个已有云端仓库，把“{name}”从该仓库的历史继续。',
+      'modal.linkRepoNone': '没有可用的云端仓库',
+      'modal.linkRepoManual': '或输入仓库地址',
+      'modal.linkRepoWarn': '本地目录非空时，检出仓库历史可能覆盖同名文件。',
+      'modal.linkRepoBusy': '正在关联…',
+      'modal.linkRepoConfirm': '关联',
+      'flow.title': '添加工作区',
+      'flow.subtitle': '选择工作区的类型。普通工作区不受插件影响。',
+      'flow.normal': '普通工作区',
+      'flow.normalDesc': '仅注册目录，不初始化 Git，不写入 AGENTS.md，也不进入日历。',
+      'flow.cloud': '云·大肥鱼工作区',
+      'flow.cloudDesc': '初始化或使用 Git，创建或关联云端仓库，写入 AGENTS.md 与云标记，并启用日历追踪。',
+      'flow.choose': '选择文件夹',
+      'flow.picking': '正在选择文件夹…',
+      'flow.inspectTitle': '检查目录',
+      'flow.hasGit': '检测到已有 Git 仓库',
+      'flow.noGit': '未检测到 Git 仓库',
+      'flow.remote': '远程仓库：{url}',
+      'flow.noRemote': '尚未配置远程仓库',
+      'flow.empty': '目录为空',
+      'flow.nonEmpty': '目录非空',
+      'flow.linkTitle': '是否从已有仓库关联？',
+      'flow.linkDesc': '该目录还没有 Git 仓库。可以从一个已有云端仓库继续，也可以创建新仓库。',
+      'flow.createNew': '创建新的云端仓库',
+      'flow.localOnly': '仅启用本地 Git',
+      'flow.useExisting': '使用现有远程仓库',
+      'flow.adoptLocal': '保留本地 Git，不创建远程',
+      'flow.manual': '手动输入仓库地址',
+      'flow.repoSearch': '搜索仓库',
+      'flow.reposLoading': '正在读取云端仓库…',
+      'flow.reposEmpty': '没有找到云端仓库',
+      'flow.reposError': '读取仓库失败：{message}',
+      'flow.back': '上一步',
+      'flow.next': '下一步',
+      'flow.confirm': '开始创建',
+      'flow.preparing': '正在准备…',
+      'flow.creating': '正在创建工作区…',
+      'flow.cancel': '取消',
+      'toast.promoted': '已转化为云·大肥鱼工作区',
+      'toast.promoteFailed': '转化失败：{message}',
+      'toast.demoted': '已还原为普通工作区',
+      'toast.demoteFailed': '还原失败：{message}',
+      'toast.repoDeleted': '云端仓库已删除',
+      'toast.repoDeleteFailed': '云端仓库删除失败：{message}',
+      'toast.linked': '已关联云端仓库',
+      'toast.linkFailed': '关联失败：{message}',
+      'toast.gitmapRefreshed': 'GIT地图已刷新',
+      'gitmap.title': 'GIT地图',
+      'gitmap.subtitle': '查看工作区与云端仓库的关联状态；找回已删除工作区的仓库记录。',
+      'gitmap.refresh': '刷新',
+      'gitmap.loading': '正在加载 GIT地图…',
+      'gitmap.error': 'GIT地图加载失败：{message}',
+      'gitmap.retry': '重试',
+      'gitmap.summary.github': 'GitHub 云端',
+      'gitmap.summary.gitlab': 'GitLab 云端',
+      'gitmap.summary.other': '其他云端',
+      'gitmap.summary.local': '仅本地 Git',
+      'gitmap.summary.none': '未云端同步',
+      'gitmap.summary.pluginRepos': '插件创建仓库',
+      'gitmap.summary.orphanRepos': '待找回仓库',
+      'gitmap.tab.workspaces': '工作区',
+      'gitmap.tab.repos': 'GitHub 仓库',
+      'gitmap.filter.all': '全部',
+      'gitmap.filter.github': 'GitHub',
+      'gitmap.filter.gitlab': 'GitLab',
+      'gitmap.filter.local': '本地 Git',
+      'gitmap.filter.none': '未同步',
+      'gitmap.filter.managed': '云·大肥鱼',
+      'gitmap.workspace.managed': '云·大肥鱼',
+      'gitmap.workspace.regular': '普通工作区',
+      'gitmap.workspace.github': 'GitHub 云端',
+      'gitmap.workspace.gitlab': 'GitLab 云端',
+      'gitmap.workspace.other': '其他云端',
+      'gitmap.workspace.local': '仅本地 Git',
+      'gitmap.workspace.none': '未云端同步',
+      'gitmap.workspace.missing': '目录缺失',
+      'gitmap.workspace.tasks': '{n} 个任务',
+      'gitmap.workspace.promote': '转为云工作区',
+      'gitmap.workspace.demote': '还原',
+      'gitmap.workspace.sync': '同步',
+      'gitmap.workspace.openRepo': '打开仓库',
+      'gitmap.workspace.link': '关联仓库',
+      'gitmap.workspace.recover': '找回',
+      'gitmap.repo.plugin': '插件创建',
+      'gitmap.repo.adopted': '插件接管',
+      'gitmap.repo.private': '私有',
+      'gitmap.repo.linked': '已关联：{name}',
+      'gitmap.repo.orphan': '未关联',
+      'gitmap.repo.previous': '原工作区：{name}',
+      'gitmap.repo.open': '打开',
+      'gitmap.repo.link': '关联到工作区',
+      'gitmap.repo.recover': '找回为工作区',
+      'gitmap.repo.updated': '更新于 {time}',
+      'gitmap.repo.noRepos': '暂无 GitHub 仓库',
+      'gitmap.repo.noToken': '未配置 GitHub 令牌，无法读取仓库列表',
+      'gitmap.repo.error': '仓库列表加载失败：{message}',
+      'gitmap.link.title': '关联到工作区',
+      'gitmap.link.desc': '选择要关联“{repo}”的工作区。目录为空或没有远程仓库的工作区最适合。',
+      'gitmap.link.empty': '没有可关联的工作区',
+      'gitmap.link.confirm': '关联',
+      'gitmap.link.newCloud': '新建云·大肥鱼工作区',
+      'gitmap.addCloud': '添加云·大肥鱼工作区',
+      'gitmap.openVscode': 'VS Code',
     }
 
     const en = {
@@ -273,6 +400,7 @@ window.__ModuleLoader__.load({
       'calendar.legend.archived': 'Archived',
       'calendar.legend.default': 'Unarchived bars use the default lifetime',
       'calendar.legend.unarchived': 'Unarchived',
+      'calendar.legend.managed': 'Cloud workspaces only',
       'calendar.filter.label': 'Filter',
       'calendar.filter.unarchived': 'Unarchived',
       'calendar.filter.archived': 'Archived',
@@ -280,7 +408,7 @@ window.__ModuleLoader__.load({
       'calendar.createdDaysAgo': 'Created {n} days ago',
       'calendar.githubConfigured': 'GitHub: configured',
       'calendar.githubTokenMissing': 'GitHub: token missing',
-      'config.title': 'Plugin configuration',
+      'config.title': 'Cloud workspace configuration',
       'config.loading': 'Loading configuration…',
       'config.error': 'Configuration error',
       'config.save': 'Save',
@@ -360,6 +488,129 @@ window.__ModuleLoader__.load({
       'common.none': 'None',
       'common.unknown': 'Unknown',
       'common.refresh': 'Refresh',
+      'panel.gitmap': 'GIT map',
+      'browser.gitmap': 'GIT map',
+      'browser.rail.gitmap': 'Open GIT map',
+      'browser.managed': 'Cloud workspace',
+      'browser.regular': 'Regular workspace',
+      'browser.unmanagedHint': 'Cloud disabled',
+      'browser.promote': 'Convert to cloud workspace',
+      'browser.demote': 'Revert to regular workspace',
+      'browser.linkRepo': 'Link cloud repository',
+      'browser.addNormal': 'Add regular workspace',
+      'browser.addCloud': 'Add cloud workspace',
+      'modal.promoteWorkspace': 'Convert to cloud workspace',
+      'modal.promoteDesc': 'This turns “{name}” into a cloud workspace: Git automation, generated AGENTS.md and cloud marker, plus a created or linked cloud repository.',
+      'modal.promoteCreate': 'Create a new cloud repository',
+      'modal.promoteLocal': 'Local Git only',
+      'modal.promoteAdopt': 'Use the existing remote',
+      'modal.promoteNoToken': 'No GitHub token is configured. Only local Git will be enabled; add a token in the plugin configuration later.',
+      'modal.demoteWorkspace': 'Revert to regular workspace',
+      'modal.demoteDesc': 'This disables the cloud capability of “{name}” and stops calendar tracking. GitHub repositories created by this plugin are deleted; the local Git repository is kept.',
+      'modal.linkRepo': 'Link cloud repository',
+      'modal.linkRepoDesc': 'Choose an existing cloud repository to continue “{name}” from its history.',
+      'modal.linkRepoNone': 'No cloud repositories available',
+      'modal.linkRepoManual': 'Or enter a repository URL',
+      'modal.linkRepoWarn': 'When the local directory is not empty, checking out the repository history may overwrite files with the same name.',
+      'modal.linkRepoBusy': 'Linking…',
+      'modal.linkRepoConfirm': 'Link',
+      'flow.title': 'Add workspace',
+      'flow.subtitle': 'Choose the workspace type. Regular workspaces are untouched by the plugin.',
+      'flow.normal': 'Regular workspace',
+      'flow.normalDesc': 'Register the directory only: no Git init, no AGENTS.md, and no calendar tracking.',
+      'flow.cloud': 'Cloud workspace',
+      'flow.cloudDesc': 'Initialize or reuse Git, create or link a cloud repository, write AGENTS.md and the cloud marker, and enable calendar tracking.',
+      'flow.choose': 'Choose folder',
+      'flow.picking': 'Choosing a folder…',
+      'flow.inspectTitle': 'Inspect directory',
+      'flow.hasGit': 'An existing Git repository was found',
+      'flow.noGit': 'No Git repository was found',
+      'flow.remote': 'Remote: {url}',
+      'flow.noRemote': 'No remote repository configured',
+      'flow.empty': 'Directory is empty',
+      'flow.nonEmpty': 'Directory is not empty',
+      'flow.linkTitle': 'Link an existing repository?',
+      'flow.linkDesc': 'This directory has no Git repository yet. Continue from an existing cloud repository or create a new one.',
+      'flow.createNew': 'Create a new cloud repository',
+      'flow.localOnly': 'Local Git only',
+      'flow.useExisting': 'Use the existing remote',
+      'flow.adoptLocal': 'Keep local Git without a remote',
+      'flow.manual': 'Enter a repository URL',
+      'flow.repoSearch': 'Search repositories',
+      'flow.reposLoading': 'Loading cloud repositories…',
+      'flow.reposEmpty': 'No cloud repositories found',
+      'flow.reposError': 'Repository loading failed: {message}',
+      'flow.back': 'Back',
+      'flow.next': 'Next',
+      'flow.confirm': 'Start',
+      'flow.preparing': 'Preparing…',
+      'flow.creating': 'Creating workspace…',
+      'flow.cancel': 'Cancel',
+      'toast.promoted': 'Converted to a cloud workspace',
+      'toast.promoteFailed': 'Conversion failed: {message}',
+      'toast.demoted': 'Reverted to a regular workspace',
+      'toast.demoteFailed': 'Revert failed: {message}',
+      'toast.repoDeleted': 'Cloud repository deleted',
+      'toast.repoDeleteFailed': 'Cloud repository deletion failed: {message}',
+      'toast.linked': 'Cloud repository linked',
+      'toast.linkFailed': 'Link failed: {message}',
+      'toast.gitmapRefreshed': 'GIT map refreshed',
+      'gitmap.title': 'GIT map',
+      'gitmap.subtitle': 'Inspect workspace-to-cloud-repository status and recover repositories left by deleted workspaces.',
+      'gitmap.refresh': 'Refresh',
+      'gitmap.loading': 'Loading GIT map…',
+      'gitmap.error': 'GIT map failed to load: {message}',
+      'gitmap.retry': 'Retry',
+      'gitmap.summary.github': 'GitHub cloud',
+      'gitmap.summary.gitlab': 'GitLab cloud',
+      'gitmap.summary.other': 'Other cloud',
+      'gitmap.summary.local': 'Local Git only',
+      'gitmap.summary.none': 'Not cloud-synced',
+      'gitmap.summary.pluginRepos': 'Plugin-created repos',
+      'gitmap.summary.orphanRepos': 'Recoverable repos',
+      'gitmap.tab.workspaces': 'Workspaces',
+      'gitmap.tab.repos': 'GitHub repositories',
+      'gitmap.filter.all': 'All',
+      'gitmap.filter.github': 'GitHub',
+      'gitmap.filter.gitlab': 'GitLab',
+      'gitmap.filter.local': 'Local Git',
+      'gitmap.filter.none': 'Not synced',
+      'gitmap.filter.managed': 'Cloud workspace',
+      'gitmap.workspace.managed': 'Cloud workspace',
+      'gitmap.workspace.regular': 'Regular workspace',
+      'gitmap.workspace.github': 'GitHub cloud',
+      'gitmap.workspace.gitlab': 'GitLab cloud',
+      'gitmap.workspace.other': 'Other cloud',
+      'gitmap.workspace.local': 'Local Git only',
+      'gitmap.workspace.none': 'Not cloud-synced',
+      'gitmap.workspace.missing': 'Directory missing',
+      'gitmap.workspace.tasks': '{n} tasks',
+      'gitmap.workspace.promote': 'Make cloud',
+      'gitmap.workspace.demote': 'Revert',
+      'gitmap.workspace.sync': 'Sync',
+      'gitmap.workspace.openRepo': 'Open repo',
+      'gitmap.workspace.link': 'Link repo',
+      'gitmap.workspace.recover': 'Recover',
+      'gitmap.repo.plugin': 'Plugin-created',
+      'gitmap.repo.adopted': 'Plugin-adopted',
+      'gitmap.repo.private': 'Private',
+      'gitmap.repo.linked': 'Linked: {name}',
+      'gitmap.repo.orphan': 'Unlinked',
+      'gitmap.repo.previous': 'Previous workspace: {name}',
+      'gitmap.repo.open': 'Open',
+      'gitmap.repo.link': 'Link to workspace',
+      'gitmap.repo.recover': 'Recover as workspace',
+      'gitmap.repo.updated': 'Updated {time}',
+      'gitmap.repo.noRepos': 'No GitHub repositories',
+      'gitmap.repo.noToken': 'No GitHub token configured; repository listing is unavailable',
+      'gitmap.repo.error': 'Repository listing failed: {message}',
+      'gitmap.link.title': 'Link to workspace',
+      'gitmap.link.desc': 'Choose a workspace to link “{repo}”. Empty workspaces or workspaces without a remote are best.',
+      'gitmap.link.empty': 'No workspace available',
+      'gitmap.link.confirm': 'Link',
+      'gitmap.link.newCloud': 'New cloud workspace',
+      'gitmap.addCloud': 'Add cloud workspace',
+      'gitmap.openVscode': 'VS Code',
     }
 
     /* ------------------------------------------------------------------ */
@@ -386,6 +637,7 @@ window.__ModuleLoader__.load({
     const selectionStore = createStore({ workspaceId: null })
     const toastStore = createStore(null)
     const vscodeMissingStore = createStore({ open: false, message: '' })
+    const flowIntentStore = createStore(null)
     const poll = { timer: null, inFlight: false }
 
     function notify(text, tone = 'success') {
@@ -616,6 +868,36 @@ window.__ModuleLoader__.load({
       return iconBase([h('path', { key: 'a', d: 'M5 12l5 5L20 7' })], props)
     }
 
+    function GitMapIcon(props) {
+      return iconBase([
+        h('circle', { key: 'a', cx: 6, cy: 6, r: 2.4 }),
+        h('circle', { key: 'b', cx: 18, cy: 7, r: 2.4 }),
+        h('circle', { key: 'c', cx: 12, cy: 18, r: 2.4 }),
+        h('path', { key: 'd', d: 'M8.2 7.2 15.6 7.8M7.2 8.3l3.9 7.6M16.4 9.2l-3.1 6.6' }),
+      ], props)
+    }
+
+    function CloudIcon(props) {
+      return iconBase([
+        h('path', { key: 'a', d: 'M7 18h10a4 4 0 0 0 .8-7.9A6 6 0 0 0 6.3 9.4 4.5 4.5 0 0 0 7 18z' }),
+      ], props)
+    }
+
+    function LinkIcon(props) {
+      return iconBase([
+        h('path', { key: 'a', d: 'M10 13a4 4 0 0 0 5.7.4l3-3a4 4 0 1 0-5.7-5.7l-1.5 1.5' }),
+        h('path', { key: 'b', d: 'M14 11a4 4 0 0 0-5.7-.4l-3 3a4 4 0 1 0 5.7 5.7l1.5-1.5' }),
+      ], props)
+    }
+
+    function RecoverIcon(props) {
+      return iconBase([
+        h('path', { key: 'a', d: 'M4 12a8 8 0 1 0 2.3-5.7' }),
+        h('path', { key: 'b', d: 'M4 5v6h6' }),
+        h('path', { key: 'c', d: 'M12 8v4l3 2' }),
+      ], props)
+    }
+
     /* ------------------------------------------------------------------ */
     /* Primitive UI                                                       */
     /* ------------------------------------------------------------------ */
@@ -648,17 +930,19 @@ window.__ModuleLoader__.load({
         return () => window.removeEventListener('keydown', onKey)
       }, [open, onClose])
       if (!open) return null
-      return h('div', { className: 'wc-modal-backdrop', role: 'presentation', onMouseDown: event => { if (event.target === event.currentTarget) onClose?.() } },
-        h('div', { className: 'wc-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-          h('div', { className: 'wc-modal-head' },
-            h('div', null,
-              h('div', { className: 'wc-modal-title' }, title),
-              description ? h('div', { className: 'wc-modal-desc' }, description) : null,
+      return h(Portal, null,
+        h('div', { className: 'wc-modal-backdrop', role: 'presentation', onMouseDown: event => { if (event.target === event.currentTarget) onClose?.() } },
+          h('div', { className: 'wc-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+            h('div', { className: 'wc-modal-head' },
+              h('div', null,
+                h('div', { className: 'wc-modal-title' }, title),
+                description ? h('div', { className: 'wc-modal-desc' }, description) : null,
+              ),
+              h(IconButton, { label: 'Close', onClick: onClose }, h(CloseIcon, { size: 14 })),
             ),
-            h(IconButton, { label: 'Close', onClick: onClose }, h(CloseIcon, { size: 14 })),
+            h('div', { className: 'wc-modal-body' }, children),
+            footer ? h('div', { className: 'wc-modal-foot' }, footer) : null,
           ),
-          h('div', { className: 'wc-modal-body' }, children),
-          footer ? h('div', { className: 'wc-modal-foot' }, footer) : null,
         ),
       )
     }
@@ -704,6 +988,7 @@ window.__ModuleLoader__.load({
     function repoStatusLabel(t, host) {
       if (host === undefined) return t('workspace.repoPending')
       if (host.pathMissing) return t('workspace.missing')
+      if (host.managed !== true) return t('browser.unmanagedHint')
       switch (host.repo?.status) {
         case 'ok': return host.repo.remoteUrl ? t('calendar.drawer.repoOk') : t('calendar.drawer.repoNone')
         case 'error': return t('workspace.repoError')
@@ -712,13 +997,484 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function Portal({ children }) {
+      if (typeof document === 'undefined' || ReactDOM === undefined || typeof ReactDOM.createPortal !== 'function') return children
+      return ReactDOM.createPortal(children, document.body)
+    }
+
+    function cloudStatusOf(host) {
+      if (host === undefined) return 'none'
+      if (host.pathMissing || host.git?.exists === false) return 'missing'
+      if (host.git?.remoteHost === 'github') return 'github'
+      if (host.git?.remoteHost === 'gitlab') return 'gitlab'
+      if (host.git?.remoteHost === 'other') return 'other'
+      if (host.git?.hasGit === true) return 'local'
+      return 'none'
+    }
+
+    function cloudStatusLabel(t, status) {
+      switch (status) {
+        case 'github': return t('gitmap.workspace.github')
+        case 'gitlab': return t('gitmap.workspace.gitlab')
+        case 'other': return t('gitmap.workspace.other')
+        case 'local': return t('gitmap.workspace.local')
+        case 'missing': return t('gitmap.workspace.missing')
+        default: return t('gitmap.workspace.none')
+      }
+    }
+
+    /**
+     * The directory-flow occupant. It offers a regular or cloud workspace and,
+     * for a cloud workspace without Git, links an existing cloud repository.
+     * The same component serves the sidebar, the new-session hero, the reusable
+     * workspace picker, and the GIT map's standalone recovery flow.
+     */
+    function CloudDirectoryFlow(props) {
+      try {
+        return CloudDirectoryFlowInner(props)
+      } catch (error) {
+        reportClientDiagnostic(`cloud-flow-render-error: ${String(error?.stack ?? error)}`)
+        return h('div', { className: 'wc-banner wc-banner-error' }, String(error?.message ?? error))
+      }
+    }
+
+    function CloudDirectoryFlowInner(props) {
+      const {
+        t, open, busy, onPicked, onCancel, onError,
+        pickDirectory, inspectPath, prepareIntent, cloudRepos, createWorkspace, promoteWorkspace,
+        standalone = false, presetRepo = null, onCreated, onClose,
+      } = props
+      const [step, setStep] = React.useState('type')
+      const [mode, setMode] = React.useState('cloud')
+      const [pathValue, setPathValue] = React.useState('')
+      const [inspection, setInspection] = React.useState(null)
+      const [repos, setRepos] = React.useState({ status: 'idle', items: [], error: null })
+      const [repoQuery, setRepoQuery] = React.useState('')
+      const [selectedRepo, setSelectedRepo] = React.useState(null)
+      const [manualUrl, setManualUrl] = React.useState('')
+      const [choice, setChoice] = React.useState('create')
+      const [localBusy, setLocalBusy] = React.useState(false)
+      const [error, setError] = React.useState(null)
+      const working = localBusy || busy === true
+
+      React.useEffect(() => {
+        if (!open) return
+        setError(null)
+        setPathValue('')
+        setInspection(null)
+        setRepos({ status: 'idle', items: [], error: null })
+        setRepoQuery('')
+        setManualUrl('')
+        setSelectedRepo(presetRepo ?? null)
+        if (presetRepo !== null && presetRepo !== undefined) {
+          setMode('cloud')
+          setChoice('repo')
+          setStep('pick')
+        } else {
+          setMode('cloud')
+          setChoice('create')
+          setStep('type')
+        }
+      }, [open, presetRepo])
+
+      React.useEffect(() => {
+        if (step !== 'repos' || repos.status !== 'idle') return
+        setRepos({ status: 'loading', items: [], error: null })
+        void cloudRepos().then(result => {
+          setRepos({ status: 'ready', items: result?.repos ?? [], error: result?.error ?? null })
+        }).catch(cause => {
+          setRepos({ status: 'ready', items: [], error: cause instanceof Error ? cause.message : String(cause) })
+        })
+      }, [step, repos.status, cloudRepos])
+
+      if (!open) return null
+
+      const close = () => {
+        setError(null)
+        if (standalone) onClose?.()
+        else onCancel?.()
+      }
+
+      const pick = async (nextMode) => {
+        setError(null)
+        setLocalBusy(true)
+        try {
+          const picked = await pickDirectory()
+          if (picked === null || picked === undefined || picked === '') {
+            setStep('type')
+            return
+          }
+          setPathValue(picked)
+          if (nextMode === 'normal') {
+            await finish({ mode: 'normal', path: picked }, picked)
+            return
+          }
+          const info = await inspectPath({ path: picked })
+          setInspection(info)
+          if (presetRepo !== null && presetRepo !== undefined) {
+            setSelectedRepo(presetRepo)
+            setChoice(info?.hasGit === true && info?.remoteUrl ? 'adopt' : 'repo')
+          } else if (info?.hasGit === true && info?.remoteUrl) {
+            setChoice('adopt')
+          } else if (info?.hasGit === true) {
+            setChoice('create')
+          } else {
+            setChoice('create')
+          }
+          setStep('inspect')
+        } catch (cause) {
+          const message = cause instanceof Error ? cause.message : String(cause)
+          setError(message)
+          onError?.(message)
+          setStep('type')
+        } finally {
+          setLocalBusy(false)
+        }
+      }
+
+      const finish = async (intent, target) => {
+        setError(null)
+        setLocalBusy(true)
+        try {
+          if (intent.mode === 'normal') {
+            flowIntentStore.set(intent)
+            if (standalone) {
+              await prepareIntent(intent)
+              const workspace = await createWorkspace({ path: target })
+              onCreated?.(workspace)
+              onClose?.()
+            } else {
+              await prepareIntent(intent)
+              onPicked(target)
+            }
+            return
+          }
+          flowIntentStore.set(intent)
+          if (standalone) {
+            await prepareIntent(intent)
+            const workspace = await createWorkspace({ path: target })
+            await promoteWorkspace(workspace.workspaceId, intent)
+            onCreated?.(workspace)
+            onClose?.()
+          } else {
+            await prepareIntent(intent)
+            onPicked(target)
+          }
+        } catch (cause) {
+          const message = cause instanceof Error ? cause.message : String(cause)
+          setError(message)
+          onError?.(message)
+        } finally {
+          setLocalBusy(false)
+        }
+      }
+
+      const confirm = async () => {
+        if (inspection === null) return
+        const base = { mode: 'cloud', path: pathValue }
+        const repoIntent = repo => ({
+          ...base,
+          create: false,
+          localOnly: false,
+          repoUrl: repo.cloneUrl ?? repo.url ?? '',
+          repoFullName: repo.fullName ?? '',
+          repoName: repo.name ?? '',
+          origin: repo.createdByPlugin === true ? 'created' : 'adopted',
+        })
+        if (inspection.hasGit === true) {
+          if (choice === 'adopt' && inspection.remoteUrl) {
+            await finish({ ...base, create: false, localOnly: false, repoUrl: inspection.remoteUrl, origin: 'adopted' }, pathValue)
+          } else if (choice === 'local') {
+            await finish({ ...base, create: false, localOnly: true, origin: 'adopted' }, pathValue)
+          } else if (choice === 'repo' && selectedRepo !== null) {
+            await finish(repoIntent(selectedRepo), pathValue)
+          } else {
+            await finish({ ...base, create: true, localOnly: false, origin: 'created' }, pathValue)
+          }
+          return
+        }
+        if (choice === 'repo') {
+          if (selectedRepo === null) {
+            setStep('repos')
+            return
+          }
+          await finish(repoIntent(selectedRepo), pathValue)
+          return
+        }
+        if (choice === 'manual') {
+          if (manualUrl.trim() === '') {
+            setError(t('modal.linkRepoManual'))
+            return
+          }
+          await finish({ ...base, create: false, localOnly: false, repoUrl: manualUrl.trim(), origin: 'adopted' }, pathValue)
+          return
+        }
+        if (choice === 'local') {
+          await finish({ ...base, create: false, localOnly: true, origin: 'adopted' }, pathValue)
+          return
+        }
+        await finish({ ...base, create: true, localOnly: false, origin: 'created' }, pathValue)
+      }
+
+      const filteredRepos = repos.items.filter(repo => {
+        const query = repoQuery.trim().toLowerCase()
+        if (query === '') return true
+        return `${repo.fullName} ${repo.name}`.toLowerCase().includes(query)
+      })
+
+      const option = (value, label, description) => h('button', {
+        key: value,
+        type: 'button',
+        className: `wc-flow-option ${choice === value ? 'wc-flow-option-active' : ''}`,
+        disabled: working,
+        onClick: () => { setChoice(value); setError(null) },
+      },
+        h('span', { className: 'wc-flow-option-title' }, label),
+        description ? h('span', { className: 'wc-flow-option-desc' }, description) : null,
+      )
+
+      const stepType = h('div', { className: 'wc-flow-step' },
+        h('div', { className: 'wc-flow-step-title' }, t('flow.subtitle')),
+        h('div', { className: 'wc-flow-options' },
+          h('button', {
+            type: 'button',
+            className: `wc-flow-card ${mode === 'normal' ? 'wc-flow-card-active' : ''}`,
+            disabled: working,
+            onClick: () => setMode('normal'),
+          },
+            h('span', { className: 'wc-flow-card-icon' }, h(FolderIcon, { size: 20 })),
+            h('span', { className: 'wc-flow-card-title' }, t('flow.normal')),
+            h('span', { className: 'wc-flow-card-desc' }, t('flow.normalDesc')),
+          ),
+          h('button', {
+            type: 'button',
+            className: `wc-flow-card ${mode === 'cloud' ? 'wc-flow-card-active' : ''}`,
+            disabled: working,
+            onClick: () => setMode('cloud'),
+          },
+            h('span', { className: 'wc-flow-card-icon' }, h(CloudIcon, { size: 20 })),
+            h('span', { className: 'wc-flow-card-title' }, t('flow.cloud')),
+            h('span', { className: 'wc-flow-card-desc' }, t('flow.cloudDesc')),
+          ),
+        ),
+      )
+
+      const stepPick = h('div', { className: 'wc-flow-step' },
+        h('div', { className: 'wc-flow-step-title' }, mode === 'normal' ? t('flow.normal') : t('flow.cloud')),
+        h('div', { className: 'wc-flow-note' }, t('flow.choose')),
+        h(TextButton, { tone: 'primary', disabled: working, onClick: () => { void pick(mode) } },
+          h(FolderIcon, { size: 14 }), working ? t('flow.picking') : t('flow.choose')),
+      )
+
+      const inspectionView = inspection === null ? null : h('div', { className: 'wc-flow-inspect' },
+        h('div', { className: 'wc-flow-kv' }, h('span', null, t('flow.inspectTitle')), h('span', { className: 'wc-flow-path' }, pathValue)),
+        h('div', { className: 'wc-flow-kv' }, h('span', null, inspection.hasGit ? t('flow.hasGit') : t('flow.noGit')), h('span', null, inspection.empty ? t('flow.empty') : t('flow.nonEmpty'))),
+        inspection.remoteUrl ? h('div', { className: 'wc-flow-kv' }, h('span', null, t('calendar.drawer.repo')), h('span', { className: 'wc-flow-path' }, inspection.remoteUrl)) : h('div', { className: 'wc-flow-note' }, t('flow.noRemote')),
+      )
+
+      const stepInspect = h('div', { className: 'wc-flow-step' },
+        inspectionView,
+        inspection?.hasGit === true
+          ? h('div', { className: 'wc-flow-options' },
+            inspection.remoteUrl
+              ? option('adopt', t('flow.useExisting'), inspection.remoteUrl)
+              : h(React.Fragment, null,
+                selectedRepo ? option('repo', t('flow.useExisting'), `${selectedRepo.fullName ?? selectedRepo.name ?? ''}`) : null,
+                option('create', t('flow.createNew')),
+                option('local', t('flow.localOnly')),
+              ),
+          )
+          : h('div', { className: 'wc-flow-options' },
+            h('div', { className: 'wc-flow-section-title' }, t('flow.linkTitle')),
+            h('div', { className: 'wc-flow-note' }, t('flow.linkDesc')),
+            option('repo', t('flow.useExisting'), selectedRepo ? `${selectedRepo.fullName ?? selectedRepo.name ?? ''}` : t('flow.linkTitle')),
+            option('manual', t('flow.manual')),
+            option('create', t('flow.createNew')),
+            option('local', t('flow.localOnly')),
+          ),
+      )
+
+      const stepRepos = h('div', { className: 'wc-flow-step' },
+        h('div', { className: 'wc-flow-step-title' }, t('flow.linkTitle')),
+        h('input', {
+          className: 'wc-input',
+          type: 'search',
+          value: repoQuery,
+          placeholder: t('flow.repoSearch'),
+          onChange: event => setRepoQuery(event.target.value),
+        }),
+        repos.status === 'loading' ? h('div', { className: 'wc-flow-note' }, t('flow.reposLoading')) : null,
+        repos.error ? h('div', { className: 'wc-flow-error' }, t('flow.reposError', { message: repos.error })) : null,
+        repos.status === 'ready' && filteredRepos.length === 0 ? h('div', { className: 'wc-flow-note' }, t('flow.reposEmpty')) : null,
+        h('div', { className: 'wc-flow-repos' },
+          filteredRepos.slice(0, 60).map(repo => h('button', {
+            key: repo.fullName,
+            type: 'button',
+            className: `wc-flow-repo ${selectedRepo?.fullName === repo.fullName ? 'wc-flow-repo-active' : ''}`,
+            onClick: () => { setSelectedRepo(repo); setChoice('repo'); setStep('inspect'); setError(null) },
+          },
+            h('span', { className: 'wc-flow-repo-name' }, repo.fullName),
+            repo.private ? h('span', { className: 'wc-badge wc-badge-archived' }, t('gitmap.repo.private')) : null,
+            repo.createdByPlugin ? h('span', { className: 'wc-badge wc-badge-cloud' }, t('gitmap.repo.plugin')) : null,
+          )),
+        ),
+      )
+
+      const stepManual = h('div', { className: 'wc-flow-step' },
+        h('div', { className: 'wc-flow-step-title' }, t('flow.manual')),
+        h('input', {
+          className: 'wc-input',
+          value: manualUrl,
+          placeholder: 'https://github.com/owner/repo.git',
+          onChange: event => setManualUrl(event.target.value),
+        }),
+      )
+
+      const body = step === 'type' ? stepType
+        : step === 'pick' ? stepPick
+          : step === 'repos' ? stepRepos
+            : step === 'manual' ? stepManual
+              : stepInspect
+
+      const footer = h(React.Fragment, null,
+        h(TextButton, { onClick: close, disabled: working }, t('flow.cancel')),
+        step !== 'type' && step !== 'pick' ? h(TextButton, { onClick: () => { setStep('type'); setError(null) }, disabled: working }, t('flow.back')) : null,
+        step === 'type'
+          ? h(TextButton, { tone: 'primary', disabled: working, onClick: () => setStep('pick') }, t('flow.next'))
+          : step === 'pick'
+            ? h(TextButton, { tone: 'primary', disabled: working, onClick: () => { void pick(mode) } }, t('flow.next'))
+            : step === 'repos'
+              ? h(TextButton, { tone: 'primary', disabled: working || selectedRepo === null, onClick: () => { setStep('inspect') } }, t('flow.next'))
+              : step === 'manual'
+                ? h(TextButton, { tone: 'primary', disabled: working || manualUrl.trim() === '', onClick: () => { setChoice('manual'); setStep('inspect') } }, t('flow.next'))
+                : h(TextButton, { tone: 'primary', disabled: working, onClick: () => { void confirm() } }, working ? t('flow.preparing') : t('flow.confirm')),
+      )
+
+      return h(Portal, null,
+        h('div', { className: 'wc-modal-backdrop', role: 'presentation', onMouseDown: event => { if (event.target === event.currentTarget && !working) close() } },
+          h('div', { className: 'wc-modal wc-flow-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('flow.title') },
+            h('div', { className: 'wc-modal-head' },
+              h('div', null,
+                h('div', { className: 'wc-modal-title' }, t('flow.title')),
+                h('div', { className: 'wc-modal-desc' }, mode === 'normal' ? t('flow.normalDesc') : t('flow.cloudDesc')),
+              ),
+              h(IconButton, { label: t('flow.cancel'), onClick: close, disabled: working }, h(CloseIcon, { size: 14 })),
+            ),
+            h('div', { className: 'wc-modal-body' },
+              body,
+              error ? h('div', { className: 'wc-flow-error' }, error) : null,
+              working ? h('div', { className: 'wc-flow-note' }, standalone ? t('flow.creating') : t('flow.preparing')) : null,
+            ),
+            h('div', { className: 'wc-modal-foot' }, footer),
+          ),
+        ),
+      )
+    }
+
+    function LinkRepoModal({ t, open, workspace, repos, loading, error, busy, onConfirm, onClose }) {
+      const [query, setQuery] = React.useState('')
+      const [manual, setManual] = React.useState('')
+      const [selected, setSelected] = React.useState(null)
+      React.useEffect(() => {
+        if (!open) return
+        setQuery('')
+        setManual('')
+        setSelected(null)
+      }, [open])
+      if (!open) return null
+      const filtered = (repos ?? []).filter(repo => {
+        const value = query.trim().toLowerCase()
+        if (value === '') return true
+        return `${repo.fullName} ${repo.name}`.toLowerCase().includes(value)
+      })
+      const confirm = () => {
+        if (manual.trim() !== '') {
+          onConfirm({ url: manual.trim(), fullName: '', name: '', origin: 'adopted' })
+          return
+        }
+        if (selected !== null) {
+          onConfirm({
+            url: selected.cloneUrl,
+            fullName: selected.fullName,
+            name: selected.name,
+            origin: selected.createdByPlugin === true ? 'created' : 'adopted',
+          })
+        }
+      }
+      const canConfirm = !busy && (manual.trim() !== '' || selected !== null)
+      const linkHasGit = workspace?.git?.hasGit ?? workspace?.hasGit
+      const linkEmpty = workspace?.git?.empty ?? workspace?.empty
+      return h(Portal, null,
+        h('div', { className: 'wc-modal-backdrop', role: 'presentation', onMouseDown: event => { if (event.target === event.currentTarget && !busy) onClose?.() } },
+          h('div', { className: 'wc-modal wc-flow-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('modal.linkRepo') },
+            h('div', { className: 'wc-modal-head' },
+              h('div', null,
+                h('div', { className: 'wc-modal-title' }, t('modal.linkRepo')),
+                h('div', { className: 'wc-modal-desc' }, t('modal.linkRepoDesc', { name: workspace?.title ?? '' })),
+              ),
+              h(IconButton, { label: t('modal.close'), onClick: onClose, disabled: busy }, h(CloseIcon, { size: 14 })),
+            ),
+            h('div', { className: 'wc-modal-body' },
+              linkHasGit === true && linkEmpty === false ? h('div', { className: 'wc-banner' }, t('modal.linkRepoWarn')) : null,              h('input', {
+                className: 'wc-input', type: 'search', value: query,
+                placeholder: t('flow.repoSearch'),
+                onChange: event => setQuery(event.target.value),
+              }),
+              loading ? h('div', { className: 'wc-flow-note' }, t('flow.reposLoading')) : null,
+              error ? h('div', { className: 'wc-flow-error' }, t('flow.reposError', { message: error })) : null,
+              !loading && filtered.length === 0 ? h('div', { className: 'wc-flow-note' }, t('modal.linkRepoNone')) : null,
+              h('div', { className: 'wc-flow-repos' },
+                filtered.slice(0, 80).map(repo => h('button', {
+                  key: repo.fullName,
+                  type: 'button',
+                  className: `wc-flow-repo ${selected?.fullName === repo.fullName ? 'wc-flow-repo-active' : ''}`,
+                  onClick: () => { setSelected(repo); setManual('') },
+                },
+                  h('span', { className: 'wc-flow-repo-name' }, repo.fullName),
+                  repo.private ? h('span', { className: 'wc-badge wc-badge-archived' }, t('gitmap.repo.private')) : null,
+                  repo.createdByPlugin ? h('span', { className: 'wc-badge wc-badge-cloud' }, t('gitmap.repo.plugin')) : null,
+                )),
+              ),
+              h('div', { className: 'wc-flow-section-title' }, t('modal.linkRepoManual')),
+              h('input', {
+                className: 'wc-input', value: manual,
+                placeholder: 'https://github.com/owner/repo.git',
+                onChange: event => { setManual(event.target.value); setSelected(null) },
+              }),
+            ),
+            h('div', { className: 'wc-modal-foot' },
+              h(TextButton, { onClick: onClose, disabled: busy }, t('modal.cancel')),
+              h(TextButton, { tone: 'primary', disabled: !canConfirm, onClick: confirm }, busy ? t('modal.linkRepoBusy') : t('modal.linkRepoConfirm')),
+            ),
+          ),
+        ),
+      )
+    }
+
     function WorkspaceBrowser(props) {
+      try {
+        return WorkspaceBrowserInner(props)
+      } catch (error) {
+        reportClientDiagnostic(`browser-render-error: renderSlot=${typeof props.renderSlot}; keys=${Object.keys(props).join(',')}; ${String(error?.stack ?? error)}`)
+        return h('div', { className: 'wc-browser' },
+          h('div', { className: 'wc-banner wc-banner-error' }, `${String(error?.message ?? error)}`),
+        )
+      }
+    }
+
+    function WorkspaceBrowserInner(props) {
       const {
         wide, expandSidebar, useWorkspaces, useSessions, usePanelInfo, renderSlot, renderFactorySlot,
         useSectionScroller, useDirectoryFlow, t,
         openTask, startSession, createWorkspace, renameWorkspace, deleteWorkspace,
-        archiveWorkspace, restoreWorkspace, syncWorkspace, openVscode, selectCalendar, refresh,
+        archiveWorkspace, restoreWorkspace, syncWorkspace, openVscode, selectCalendar, selectGitmap, refresh,
+        promoteWorkspace, demoteWorkspace, linkWorkspace, cloudRepos,
+        pickDirectory, inspectPath, prepareIntent,
       } = props
+      // A replacing occupant of a single slot does not own the shipped entry's
+      // child-slot declarations, so the renderer may not provide renderSlot.
+      // Fall back to direct rendering for the parts this plugin owns.
+      const renderSlotSafe = typeof renderSlot === 'function' ? renderSlot : () => null
       const workspaceSnapshot = useWorkspaces(snapshot => snapshot)
       const sessionList = useSessions(snapshot => snapshot)
       const activePanel = usePanelInfo(info => info.activePanelId)
@@ -731,6 +1487,8 @@ window.__ModuleLoader__.load({
       const [menu, setMenu] = React.useState(null)
       const [modal, setModal] = React.useState(null)
       const [branchTarget, setBranchTarget] = React.useState(null)
+      const [linkTarget, setLinkTarget] = React.useState(null)
+      const [linkRepos, setLinkRepos] = React.useState({ loading: false, items: [], error: null })
       const [busy, setBusy] = React.useState(null)
       const [draft, setDraft] = React.useState('')
       const sectionScroller = useSectionScroller?.()
@@ -784,12 +1542,29 @@ window.__ModuleLoader__.load({
         busy: flow.busy,
         onPicked: path => {
           setFlow({ open: true, busy: true })
+          const intent = flowIntentStore.getSnapshot()
           void createWorkspace({ path }).then(async workspace => {
-            try { await api('ensure', { workspaceId: workspace.workspaceId }) } catch (error) { showError(error, `${t('toast.addFailed')}: `) }
+            try {
+              if (intent !== null && intent.mode === 'cloud') {
+                await api('promote', {
+                  workspaceId: workspace.workspaceId,
+                  create: intent.create ? '1' : undefined,
+                  localOnly: intent.localOnly ? '1' : undefined,
+                  repoUrl: intent.repoUrl ?? undefined,
+                  repoFullName: intent.repoFullName ?? undefined,
+                  repoName: intent.repoName ?? undefined,
+                  origin: intent.origin ?? undefined,
+                })
+              } else {
+                await api('ensure', { workspaceId: workspace.workspaceId })
+              }
+            } catch (error) { showError(error, `${t('toast.addFailed')}: `) }
+            flowIntentStore.set(null)
             setFlow({ open: false, busy: false })
             notify(t('toast.added'))
             void refresh()
           }).catch(error => {
+            flowIntentStore.set(null)
             setFlow({ open: false, busy: false })
             showError(error, `${t('toast.addFailed')}: `)
           })
@@ -800,6 +1575,56 @@ window.__ModuleLoader__.load({
           notify(`${t('toast.addFailed')}: ${message}`, 'error')
         },
       }
+
+      const runPromote = async (workspaceId, intent) => {
+        await runAction(`promote:${workspaceId}`, async () => {
+          try {
+            const result = await promoteWorkspace(workspaceId, intent)
+            setModal(null)
+            notify(t('toast.promoted'))
+            if (result?.error) notify(`${t('toast.promoteFailed', { message: result.error })}`, 'error')
+            void refresh()
+          } catch (error) { showError(error, `${t('toast.promoteFailed')}: `) }
+        })
+      }
+
+      const runDemote = async workspaceId => {
+        await runAction(`demote:${workspaceId}`, async () => {
+          try {
+            const result = await demoteWorkspace(workspaceId, { deleteRepo: true })
+            setModal(null)
+            if (result?.deleteError) notify(t('toast.repoDeleteFailed', { message: result.deleteError }), 'error')
+            else notify(t('toast.demoted'))
+            void refresh()
+          } catch (error) { showError(error, `${t('toast.demoteFailed')}: `) }
+        })
+      }
+
+      const openLink = workspace => {
+        const host = hostById.get(workspace.workspaceId)
+        setLinkTarget(host ?? workspace)
+        setLinkRepos({ loading: true, items: [], error: null })
+        void cloudRepos().then(result => {
+          setLinkRepos({ loading: false, items: result?.repos ?? [], error: result?.error ?? null })
+        }).catch(error => {
+          setLinkRepos({ loading: false, items: [], error: error instanceof Error ? error.message : String(error) })
+        })
+      }
+
+      const runLink = async repo => {
+        if (linkTarget === null) return
+        await runAction(`link:${linkTarget.workspaceId}`, async () => {
+          try {
+            await linkWorkspace(linkTarget.workspaceId, repo)
+            setLinkTarget(null)
+            notify(t('toast.linked'))
+            void refresh()
+          } catch (error) { showError(error, `${t('toast.linkFailed')}: `) }
+        })
+      }
+
+      const modalHost = modal === null ? undefined : hostById.get(modal.workspaceId)
+      const modalRemote = modalHost?.git?.remoteUrl
 
       const handleVscode = async params => {
         try {
@@ -818,8 +1643,6 @@ window.__ModuleLoader__.load({
         const summary = sessionList.byId[sessionId]
         const title = summary?.displayTitle || summary?.title || t('task.untitled')
         const archived = archivedSet.has(sessionId)
-        const branch = hostTask?.branch ?? ''
-        const createdAt = hostTask?.createdAt ?? null
         return h('div', {
           key: sessionId,
           className: `wc-task ${archived ? 'wc-task-archived' : ''}`,
@@ -828,29 +1651,23 @@ window.__ModuleLoader__.load({
           onClick: () => { void openTask(sessionId, archived) },
         },
           h('span', { className: 'wc-task-leading' },
-            summary?.running ? h('span', { className: 'wc-dot wc-dot-running' }) : renderSlot('sidebar.session.row.leading', { sessionId }),
+            summary?.running ? h('span', { className: 'wc-dot wc-dot-running' }) : renderSlotSafe('sidebar.session.row.leading', { sessionId }),
           ),
           h('span', { className: 'wc-task-title' }, title),
-          branch ? h('button', {
-            type: 'button',
-            className: 'wc-branch-chip',
-            title: `${t('task.branch')}: ${branch}`,
-            onClick: event => {
-              event.stopPropagation()
-              setBranchTarget({ sessionId, branch, displayTitle: title })
-            },
-          }, h(BranchIcon, { size: 12 }), branch) : null,
-          createdAt ? h('span', { className: 'wc-task-time' }, formatDateTime(createdAt)) : null,
-          h('span', { className: 'wc-task-trailing' }, renderSlot('sidebar.session.row.trailing', { sessionId })),
+          h('span', { className: 'wc-task-trailing' }, renderSlotSafe('sidebar.session.row.trailing', { sessionId })),
           h('span', { className: 'wc-task-actions', onClick: event => { event.stopPropagation() } },
             renderFactorySlot('contextMenu.button', {
               target: { kind: 'session', value: { sessionId, displayTitle: title } },
               label: t('task.menu'),
               className: 'wc-icon-btn',
             }),
-            renderSlot('sidebar.workspaces.session.row.action', { sessionId, displayTitle: title }),
+            renderSlotSafe('sidebar.workspaces.session.row.action', { sessionId, displayTitle: title }),
+            h(IconButton, {
+              label: `${t('task.vscode')}: ${title}`,
+              onClick: () => { void handleVscode({ sessionId }) },
+            }, h(VscodeIcon, { size: 15 })),
           ),
-          h('span', { className: 'wc-task-hover' }, renderSlot('sidebar.session.row.hover', { sessionId })),
+          h('span', { className: 'wc-task-hover' }, renderSlotSafe('sidebar.session.row.hover', { sessionId })),
         )
       }
 
@@ -863,7 +1680,6 @@ window.__ModuleLoader__.load({
           branch: null,
           archived: archivedSet.has(sessionId),
         }))
-        const created = host?.createdAt ?? workspace.createdAt
         const archived = host?.archivedAt
         return h('div', { key: workspace.workspaceId, className: 'wc-workspace' },
           h('div', {
@@ -878,8 +1694,6 @@ window.__ModuleLoader__.load({
             }, h(ChevronIcon, { size: 14, open: expandedHere })),
             h('span', { className: 'wc-folder' }, h(FolderIcon, { size: 15 })),
             h('span', { className: 'wc-workspace-title' }, workspace.title),
-            h('span', { className: 'wc-workspace-created', title: created }, t('workspace.created', { time: formatDateTime(created) })),
-            h('span', { className: 'wc-workspace-count' }, t('workspace.tasks', { n: tasks.length })),
             archived ? h('span', { className: 'wc-badge wc-badge-archived' }, t('workspace.archived')) : null,
             host?.pathMissing ? h('span', { className: 'wc-badge wc-badge-error' }, t('workspace.missing')) : null,
             h('span', { className: 'wc-workspace-actions', onClick: event => { event.stopPropagation() } },
@@ -938,6 +1752,15 @@ window.__ModuleLoader__.load({
                   })
                 },
               }, h(SyncIcon, { size: 14 }), t('workspace.sync')),
+              host?.managed === true
+                ? h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); openWorkspaceModal('demote', workspace.workspaceId, workspace.title) } },
+                  h(CloudIcon, { size: 14 }), t('browser.demote'))
+                : h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); openWorkspaceModal('promote', workspace.workspaceId, workspace.title) } },
+                  h(CloudIcon, { size: 14 }), t('browser.promote')),
+              host?.git?.remoteUrl === null || host?.git?.remoteUrl === undefined
+                ? h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); openLink(workspace) } },
+                  h(LinkIcon, { size: 14 }), t('browser.linkRepo'))
+                : null,
               h('button', { type: 'button', className: 'wc-menu-item wc-menu-danger', onClick: () => { setMenu(null); openWorkspaceModal('delete', workspace.workspaceId, workspace.title) } },
                 h(TrashIcon, { size: 14 }), t('workspace.delete')),
             ),
@@ -953,6 +1776,7 @@ window.__ModuleLoader__.load({
       if (!wide) {
         return h('div', { className: 'wc-rail' },
           h(IconButton, { label: t('browser.rail.calendar'), onClick: () => selectCalendar(null), className: 'wc-rail-btn' }, h(CalendarIcon, { size: 20 })),
+          h(IconButton, { label: t('browser.rail.gitmap'), onClick: () => selectGitmap(null), className: 'wc-rail-btn' }, h(GitMapIcon, { size: 20 })),
           h(IconButton, { label: t('browser.rail.add'), onClick: () => { expandSidebar(); handleAdd() }, className: 'wc-rail-btn' }, h(PlusIcon, { size: 20 })),
           h(IconButton, { label: t('browser.rail.expand'), onClick: () => expandSidebar(), className: 'wc-rail-btn' }, h(FolderIcon, { size: 20 })),
         )
@@ -965,6 +1789,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'wc-browser-count' }, workspaces.length),
             h('span', { className: 'wc-spacer' }),
             h(IconButton, { label: t('browser.calendar'), onClick: () => selectCalendar(null) }, h(CalendarIcon, { size: 15 })),
+            h(IconButton, { label: t('browser.gitmap'), onClick: () => selectGitmap(null) }, h(GitMapIcon, { size: 15 })),
             h(IconButton, { label: t('browser.add'), onClick: handleAdd, disabled: !flowAvailable }, h(PlusIcon, { size: 15 })),
             h(IconButton, { label: t('common.refresh'), onClick: () => { void refresh(); notify(t('toast.refreshed')) } }, h(RefreshIcon, { size: 15 })),
           ),
@@ -983,7 +1808,17 @@ window.__ModuleLoader__.load({
           filtered.length === 0
             ? h(EmptyState, { t, onAdd: flowAvailable ? handleAdd : undefined })
             : filtered.map(renderWorkspace),
-          renderSlot('sidebar.workspaces.directoryFlow', flowOwner),
+          h(CloudDirectoryFlow, {
+            t,
+            ...flowOwner,
+            pickDirectory,
+            inspectPath,
+            prepareIntent,
+            cloudRepos,
+            createWorkspace,
+            promoteWorkspace,
+            standalone: false,
+          }),
         ),
         h(Toast, { t }),
         h(VscodeMissing, { t }),
@@ -1060,6 +1895,61 @@ window.__ModuleLoader__.load({
               },
             }, t('modal.confirm')),
           ),
+        }),
+        h(Modal, {
+          open: modal?.kind === 'promote',
+          title: t('modal.promoteWorkspace'),
+          description: t('modal.promoteDesc', { name: modal?.title ?? '' }),
+          onClose: () => setModal(null),
+          footer: h(React.Fragment, null,
+            h(TextButton, { onClick: () => setModal(null) }, t('modal.cancel')),
+            modalRemote
+              ? h(TextButton, {
+                tone: 'primary',
+                disabled: busy === `promote:${modal?.workspaceId}`,
+                onClick: () => { void runPromote(modal.workspaceId, { create: false, localOnly: false, origin: 'adopted', repoUrl: modalRemote }) },
+              }, t('modal.promoteAdopt'))
+              : null,
+            !modalRemote && calendar.data?.config?.githubConfigured
+              ? h(TextButton, {
+                tone: 'primary',
+                disabled: busy === `promote:${modal?.workspaceId}`,
+                onClick: () => { void runPromote(modal.workspaceId, { create: true, origin: 'created' }) },
+              }, t('modal.promoteCreate'))
+              : null,
+            !modalRemote
+              ? h(TextButton, {
+                tone: calendar.data?.config?.githubConfigured ? 'default' : 'primary',
+                disabled: busy === `promote:${modal?.workspaceId}`,
+                onClick: () => { void runPromote(modal.workspaceId, { create: false, localOnly: true, origin: 'adopted' }) },
+              }, t('modal.promoteLocal'))
+              : null,
+          ),
+        }, !modalRemote && !calendar.data?.config?.githubConfigured ? h('div', { className: 'wc-modal-note' }, t('modal.promoteNoToken')) : null),
+        h(Modal, {
+          open: modal?.kind === 'demote',
+          title: t('modal.demoteWorkspace'),
+          description: t('modal.demoteDesc', { name: modal?.title ?? '' }),
+          onClose: () => setModal(null),
+          footer: h(React.Fragment, null,
+            h(TextButton, { onClick: () => setModal(null) }, t('modal.cancel')),
+            h(TextButton, {
+              tone: 'danger',
+              disabled: busy === `demote:${modal?.workspaceId}`,
+              onClick: () => { void runDemote(modal.workspaceId) },
+            }, t('modal.confirm')),
+          ),
+        }),
+        h(LinkRepoModal, {
+          t,
+          open: linkTarget !== null,
+          workspace: linkTarget,
+          repos: linkRepos.items,
+          loading: linkRepos.loading,
+          error: linkRepos.error,
+          busy: linkTarget !== null && busy === `link:${linkTarget.workspaceId}`,
+          onConfirm: repo => { void runLink(repo) },
+          onClose: () => setLinkTarget(null),
         }),
         h(Modal, {
           open: branchTarget !== null,
@@ -1186,6 +2076,7 @@ window.__ModuleLoader__.load({
       const filtered = workspaceSnapshot.items.filter(workspace => {
         const host = hostById.get(workspace.workspaceId)
         if (host === undefined) return false
+        if (host.managed !== true) return false
         const archived = host.archivedAt !== undefined && host.archivedAt !== null
         if (filter === 'unarchived') return !archived
         if (filter === 'archived') return archived
@@ -1308,6 +2199,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'wc-legend wc-legend-active' }, t('calendar.legend.unarchived')),
           h('span', { className: 'wc-legend wc-legend-archived' }, t('calendar.legend.archived')),
           h('span', { className: 'wc-legend-note' }, t('calendar.legend.default')),
+          h('span', { className: 'wc-legend-note' }, t('calendar.legend.managed')),
           calendar.data?.config?.workRoot ? h('span', { className: 'wc-legend-note' }, `workRoot: ${calendar.data.config.workRoot}`) : null,
           calendar.data?.config?.githubConfigured ? h('span', { className: 'wc-legend-note' }, t('calendar.githubConfigured')) : h('span', { className: 'wc-legend-note' }, t('calendar.githubTokenMissing')),
         ),
@@ -1364,6 +2256,379 @@ window.__ModuleLoader__.load({
           ),
         ),
         drawer,
+        h(Toast, { t }),
+        h(VscodeMissing, { t }),
+      )
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* GIT map panel                                                      */
+    /* ------------------------------------------------------------------ */
+
+    function GitMapPanel(props) {
+      try {
+        return GitMapPanelInner(props)
+      } catch (error) {
+        reportClientDiagnostic(`gitmap-render-error: ${String(error?.stack ?? error)}`)
+        return h('div', { className: 'wc-gitmap' },
+          h('div', { className: 'wc-banner wc-banner-error' }, String(error?.message ?? error)),
+        )
+      }
+    }
+
+    function GitMapPanelInner(props) {
+      const { t, useWorkspaces, useSessions, openVscode, startSession, pickDirectory, createWorkspace } = props
+      const [state, setState] = React.useState({ status: 'loading', data: null, error: null })
+      const [filter, setFilter] = React.useState('all')
+      const [query, setQuery] = React.useState('')
+      const [busy, setBusy] = React.useState(null)
+      const [linkTarget, setLinkTarget] = React.useState(null)
+      const [linkRepos, setLinkRepos] = React.useState({ loading: false, items: [], error: null })
+      const [repoLink, setRepoLink] = React.useState(null)
+      const [repoLinkWorkspace, setRepoLinkWorkspace] = React.useState(null)
+      const [flow, setFlow] = React.useState({ open: false, presetRepo: null })
+      const [confirm, setConfirm] = React.useState(null)
+
+      const load = React.useCallback(async (refresh = false) => {
+        setState(current => ({ status: current.data === null ? 'loading' : 'ready', data: current.data, error: null }))
+        try {
+          const data = await api('gitmap', refresh ? { refresh: 1 } : {})
+          setState({ status: 'ready', data, error: null })
+        } catch (error) {
+          setState(current => ({ status: current.data === null ? 'error' : 'ready', data: current.data, error: error instanceof Error ? error.message : String(error) }))
+        }
+      }, [])
+
+      React.useEffect(() => {
+        void load()
+        const timer = setInterval(() => { void load() }, 60_000)
+        return () => clearInterval(timer)
+      }, [load])
+
+      const prepareIntent = input => api('prepare', {
+        path: input.path,
+        mode: input.mode,
+        create: input.create ? '1' : undefined,
+        localOnly: input.localOnly ? '1' : undefined,
+        repoUrl: input.repoUrl,
+        repoFullName: input.repoFullName,
+        repoName: input.repoName,
+        origin: input.origin,
+      })
+
+      const promote = async (workspaceId, intent) => {
+        setBusy(`promote:${workspaceId}`)
+        try {
+          await api('promote', {
+            workspaceId,
+            create: intent.create ? '1' : undefined,
+            localOnly: intent.localOnly ? '1' : undefined,
+            repoUrl: intent.repoUrl,
+            repoFullName: intent.repoFullName,
+            repoName: intent.repoName,
+            origin: intent.origin,
+          })
+          notify(t('toast.promoted'))
+          await load(true)
+        } catch (error) {
+          showError(error, `${t('toast.promoteFailed')}: `)
+        } finally {
+          setBusy(null)
+        }
+      }
+
+      const demote = async workspaceId => {
+        setBusy(`demote:${workspaceId}`)
+        try {
+          const result = await api('demote', { workspaceId })
+          if (result?.deleteError) notify(t('toast.repoDeleteFailed', { message: result.deleteError }), 'error')
+          else notify(t('toast.demoted'))
+          setConfirm(null)
+          await load(true)
+        } catch (error) {
+          showError(error, `${t('toast.demoteFailed')}: `)
+        } finally {
+          setBusy(null)
+        }
+      }
+
+      const link = async (workspaceId, repo) => {
+        setBusy(`link:${workspaceId}`)
+        try {
+          await api('link', {
+            workspaceId,
+            repoUrl: repo.cloneUrl ?? repo.url,
+            repoFullName: repo.fullName ?? '',
+            repoName: repo.name ?? '',
+            origin: repo.createdByPlugin === true ? 'created' : 'adopted',
+          })
+          notify(t('toast.linked'))
+          setLinkTarget(null)
+          setRepoLink(null)
+          setRepoLinkWorkspace(null)
+          await load(true)
+        } catch (error) {
+          showError(error, `${t('toast.linkFailed')}: `)
+        } finally {
+          setBusy(null)
+        }
+      }
+
+      const sync = async workspaceId => {
+        setBusy(`sync:${workspaceId}`)
+        try {
+          const result = await api('sync', { workspaceId })
+          const message = syncResultMessage(t, result)
+          notify(message.text, message.tone)
+          await load(true)
+        } catch (error) {
+          showError(error, `${t('toast.syncFailed')}: `)
+        } finally {
+          setBusy(null)
+        }
+      }
+
+      const openLink = workspace => {
+        setLinkTarget(workspace)
+        setLinkRepos({ loading: true, items: [], error: null })
+        void api('repos').then(result => {
+          setLinkRepos({ loading: false, items: result?.repos ?? [], error: result?.error ?? null })
+        }).catch(error => {
+          setLinkRepos({ loading: false, items: [], error: error instanceof Error ? error.message : String(error) })
+        })
+      }
+
+      const data = state.data
+      const workspaces = data?.workspaces ?? []
+      const repos = data?.repos ?? []
+      const summary = data?.summary ?? {}
+      const normalizedQuery = query.trim().toLowerCase()
+      const workspaceMatches = item => {
+        if (normalizedQuery === '') return true
+        return `${item.title} ${item.path} ${item.repoFullName ?? ''}`.toLowerCase().includes(normalizedQuery)
+      }
+      const filteredWorkspaces = workspaces.filter(item => {
+        if (!workspaceMatches(item)) return false
+        const status = cloudStatusOf(item)
+        if (filter === 'all') return true
+        if (filter === 'managed') return item.managed === true
+        return status === filter
+      })
+      const repoMatches = repo => {
+        if (normalizedQuery === '') return true
+        return `${repo.fullName} ${repo.workspaceTitle ?? ''} ${repo.previousWorkspaceTitle ?? ''}`.toLowerCase().includes(normalizedQuery)
+      }
+      const filteredRepos = repos.filter(repo => repoMatches(repo))
+      const linkCandidates = workspaces.filter(item => item.hasGit !== true || item.remoteUrl === null || item.remoteUrl === undefined)
+
+      const summaryCard = (key, value, tone) => h('div', { key, className: `wc-gitmap-card wc-gitmap-card-${tone}` },
+        h('div', { className: 'wc-gitmap-card-value' }, String(value ?? 0)),
+        h('div', { className: 'wc-gitmap-card-label' }, t(`gitmap.summary.${key}`)),
+      )
+
+      const workspaceRow = item => {
+        const status = cloudStatusOf(item)
+        const managed = item.managed === true
+        const repoUrl = item.webUrl ?? (item.repoFullName && item.remoteHost === 'github'
+          ? `https://github.com/${item.repoFullName}`
+          : item.remoteUrl)
+        return h('div', { key: item.workspaceId, className: 'wc-gitmap-row' },
+          h('div', { className: 'wc-gitmap-row-main' },
+            h('div', { className: 'wc-gitmap-row-title' },
+              item.title,
+              managed ? h('span', { className: 'wc-badge wc-badge-cloud' }, t('gitmap.workspace.managed')) : h('span', { className: 'wc-badge wc-badge-regular' }, t('gitmap.workspace.regular')),
+              h('span', { className: `wc-cloud-status wc-cloud-status-${status}` }, cloudStatusLabel(t, status)),
+            ),
+            h('div', { className: 'wc-gitmap-row-sub' }, item.path),
+            h('div', { className: 'wc-gitmap-row-meta' },
+              item.repoFullName ? h('span', { className: 'wc-gitmap-repo' }, item.repoFullName) : null,
+              item.remoteHost === 'gitlab' ? h('span', { className: 'wc-badge wc-badge-gitlab' }, 'GitLab') : null,
+              h('span', null, t('gitmap.workspace.tasks', { n: item.taskCount ?? 0 })),
+              item.gitError ? h('span', { className: 'wc-error' }, item.gitError) : null,
+            ),
+          ),
+          h('div', { className: 'wc-gitmap-row-actions' },
+            managed
+              ? h(TextButton, { tone: 'default', disabled: busy === `sync:${item.workspaceId}`, onClick: () => { void sync(item.workspaceId) } }, h(SyncIcon, { size: 14 }), t('gitmap.workspace.sync'))
+              : h(TextButton, {
+                tone: 'primary',
+                disabled: busy === `promote:${item.workspaceId}`,
+                onClick: () => {
+                  if (item.remoteUrl) void promote(item.workspaceId, { create: false, origin: 'adopted', repoUrl: item.remoteUrl })
+                  else if (data?.config?.githubConfigured) void promote(item.workspaceId, { create: true, origin: 'created' })
+                  else void promote(item.workspaceId, { create: false, localOnly: true, origin: 'adopted' })
+                },
+              }, h(CloudIcon, { size: 14 }), t('gitmap.workspace.promote')),
+            managed
+              ? h(TextButton, { tone: 'default', disabled: busy === `demote:${item.workspaceId}`, onClick: () => setConfirm({ workspaceId: item.workspaceId, title: item.title }) }, h(CloudIcon, { size: 14 }), t('gitmap.workspace.demote'))
+              : null,
+            item.hasGit !== true || !item.remoteUrl
+              ? h(TextButton, { tone: 'default', onClick: () => openLink(item) }, h(LinkIcon, { size: 14 }), t('gitmap.workspace.link'))
+              : null,
+            repoUrl ? h(TextButton, { tone: 'default', onClick: () => window.open(repoUrl, '_blank', 'noopener,noreferrer') }, h(ExternalIcon, { size: 14 }), t('gitmap.workspace.openRepo')) : null,
+            h(TextButton, { tone: 'default', onClick: () => { void openVscode({ workspaceId: item.workspaceId }).then(() => notify(t('toast.vscodeOpened'))).catch(error => { if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message }); else showError(error, `${t('toast.vscodeFailed')}: `) }) } }, h(VscodeIcon, { size: 14 }), t('gitmap.openVscode')),
+          ),
+        )
+      }
+
+      const repoRow = repo => h('div', { key: repo.fullName, className: 'wc-gitmap-row' },
+        h('div', { className: 'wc-gitmap-row-main' },
+          h('div', { className: 'wc-gitmap-row-title' },
+            repo.fullName,
+            repo.private ? h('span', { className: 'wc-badge wc-badge-archived' }, t('gitmap.repo.private')) : null,
+            repo.createdByPlugin ? h('span', { className: 'wc-badge wc-badge-cloud' }, t('gitmap.repo.plugin')) : null,
+            repo.markerOrigin === 'adopted' ? h('span', { className: 'wc-badge wc-badge-regular' }, t('gitmap.repo.adopted')) : null,
+          ),
+          h('div', { className: 'wc-gitmap-row-sub' },
+            repo.workspaceTitle ? t('gitmap.repo.linked', { name: repo.workspaceTitle }) : t('gitmap.repo.orphan'),
+            repo.previousWorkspaceTitle && !repo.workspaceTitle ? ` · ${t('gitmap.repo.previous', { name: repo.previousWorkspaceTitle })}` : '',
+          ),
+          h('div', { className: 'wc-gitmap-row-meta' },
+            repo.updatedAt ? h('span', null, t('gitmap.repo.updated', { time: formatDateTime(repo.updatedAt) })) : null,
+          ),
+        ),
+        h('div', { className: 'wc-gitmap-row-actions' },
+          h(TextButton, { tone: 'default', onClick: () => window.open(repo.htmlUrl, '_blank', 'noopener,noreferrer') }, h(ExternalIcon, { size: 14 }), t('gitmap.repo.open')),
+          repo.orphan
+            ? h(TextButton, { tone: 'primary', onClick: () => setRepoLink(repo) }, h(LinkIcon, { size: 14 }), t('gitmap.repo.link'))
+            : null,
+          repo.orphan
+            ? h(TextButton, { tone: 'default', onClick: () => setFlow({ open: true, presetRepo: repo }) }, h(RecoverIcon, { size: 14 }), t('gitmap.repo.recover'))
+            : null,
+        ),
+      )
+
+      return h('div', { className: 'wc-gitmap' },
+        h('div', { className: 'wc-gitmap-head' },
+          h('div', null,
+            h('div', { className: 'wc-gitmap-title' }, t('gitmap.title')),
+            h('div', { className: 'wc-gitmap-sub' }, t('gitmap.subtitle')),
+          ),
+          h('div', { className: 'wc-gitmap-controls' },
+            h(TextButton, { tone: 'default', onClick: () => { void load(true); notify(t('toast.gitmapRefreshed')) } }, h(RefreshIcon, { size: 14 }), t('gitmap.refresh')),
+            h(TextButton, { tone: 'primary', onClick: () => setFlow({ open: true, presetRepo: null }) }, h(PlusIcon, { size: 14 }), t('gitmap.addCloud')),
+          ),
+        ),
+        state.status === 'loading' ? h('div', { className: 'wc-banner' }, t('gitmap.loading')) : null,
+        state.error ? h('div', { className: 'wc-banner wc-banner-error' },
+          `${t('gitmap.error', { message: state.error })} `,
+          h('button', { type: 'button', className: 'wc-link', onClick: () => { void load(true) } }, t('gitmap.retry')),
+        ) : null,
+        h('div', { className: 'wc-gitmap-summary' },
+          summaryCard('github', summary.githubCloud, 'github'),
+          summaryCard('gitlab', summary.gitlabCloud, 'gitlab'),
+          summaryCard('local', summary.localGit, 'local'),
+          summaryCard('none', summary.noGit, 'none'),
+          summaryCard('pluginRepos', summary.pluginRepos, 'plugin'),
+          summaryCard('orphanRepos', summary.orphanRepos, 'orphan'),
+        ),
+        h('div', { className: 'wc-gitmap-toolbar' },
+          h('div', { className: 'wc-calendar-filter', role: 'group', 'aria-label': t('gitmap.filter.all') },
+            ['all', 'github', 'gitlab', 'local', 'none'].map(value => h('button', {
+              key: value, type: 'button',
+              className: `wc-filter-btn ${filter === value ? 'wc-filter-btn-active' : ''}`,
+              onClick: () => setFilter(value),
+            }, t(`gitmap.filter.${value}`))),
+          ),
+          h('input', {
+            className: 'wc-search wc-gitmap-search',
+            type: 'search',
+            value: query,
+            placeholder: t('browser.search'),
+            onChange: event => setQuery(event.target.value),
+          }),
+        ),
+        data?.reposError ? h('div', { className: 'wc-banner' }, data.reposError === 'GitHub token is not configured' ? t('gitmap.repo.noToken') : t('gitmap.repo.error', { message: data.reposError })) : null,
+        h('div', { className: 'wc-gitmap-scroll' },
+          h('div', { className: 'wc-gitmap-section' },
+            h('div', { className: 'wc-gitmap-section-title' }, t('gitmap.tab.workspaces')),
+            filteredWorkspaces.length === 0
+              ? h('div', { className: 'wc-timeline-empty' }, t('calendar.noWorkspaces'))
+              : filteredWorkspaces.map(workspaceRow),
+          ),
+          h('div', { className: 'wc-gitmap-section' },
+            h('div', { className: 'wc-gitmap-section-title' }, t('gitmap.tab.repos')),
+            filteredRepos.length === 0
+              ? h('div', { className: 'wc-timeline-empty' }, data?.config?.githubConfigured ? t('gitmap.repo.noRepos') : t('gitmap.repo.noToken'))
+              : filteredRepos.map(repoRow),
+          ),
+        ),
+        h(Modal, {
+          open: confirm !== null,
+          title: t('modal.demoteWorkspace'),
+          description: t('modal.demoteDesc', { name: confirm?.title ?? '' }),
+          onClose: () => setConfirm(null),
+          footer: h(React.Fragment, null,
+            h(TextButton, { onClick: () => setConfirm(null) }, t('modal.cancel')),
+            h(TextButton, { tone: 'danger', disabled: busy === `demote:${confirm?.workspaceId}`, onClick: () => { void demote(confirm.workspaceId) } }, t('modal.confirm')),
+          ),
+        }),
+        h(Modal, {
+          open: repoLink !== null,
+          title: t('gitmap.link.title'),
+          description: t('gitmap.link.desc', { repo: repoLink?.fullName ?? '' }),
+          onClose: () => { setRepoLink(null); setRepoLinkWorkspace(null) },
+          footer: h(React.Fragment, null,
+            h(TextButton, { onClick: () => { setRepoLink(null); setRepoLinkWorkspace(null) } }, t('modal.cancel')),
+            h(TextButton, {
+              tone: 'primary',
+              disabled: repoLinkWorkspace === null || busy === `link:${repoLinkWorkspace?.workspaceId}`,
+              onClick: () => { if (repoLinkWorkspace !== null) void link(repoLinkWorkspace.workspaceId, repoLink) },
+            }, busy === `link:${repoLinkWorkspace?.workspaceId}` ? t('modal.linkRepoBusy') : t('gitmap.link.confirm')),
+          ),
+        }, linkCandidates.length === 0
+          ? h('div', { className: 'wc-flow-note' }, t('gitmap.link.empty'))
+          : h('div', { className: 'wc-flow-repos' },
+            linkCandidates.map(item => h('button', {
+              key: item.workspaceId,
+              type: 'button',
+              className: `wc-flow-repo ${repoLinkWorkspace?.workspaceId === item.workspaceId ? 'wc-flow-repo-active' : ''}`,
+              onClick: () => setRepoLinkWorkspace(item),
+            },
+              h('span', { className: 'wc-flow-repo-name' }, item.title),
+              h('span', { className: 'wc-flow-repo-path' }, item.path),
+            )),
+          )),
+        h(LinkRepoModal, {
+          t,
+          open: linkTarget !== null,
+          workspace: linkTarget,
+          repos: linkRepos.items,
+          loading: linkRepos.loading,
+          error: linkRepos.error,
+          busy: linkTarget !== null && busy === `link:${linkTarget.workspaceId}`,
+          onConfirm: repo => { if (linkTarget !== null) void link(linkTarget.workspaceId, repo) },
+          onClose: () => setLinkTarget(null),
+        }),
+        h(CloudDirectoryFlow, {
+          t,
+          open: flow.open,
+          busy: false,
+          standalone: true,
+          presetRepo: flow.presetRepo,
+          onPicked: () => {},
+          onCancel: () => setFlow({ open: false, presetRepo: null }),
+          onError: message => notify(message, 'error'),
+          pickDirectory,
+          inspectPath: input => api('inspect', { path: input.path }),
+          prepareIntent,
+          cloudRepos: () => api('repos'),
+          createWorkspace,
+          promoteWorkspace: (workspaceId, intent) => api('promote', {
+            workspaceId,
+            create: intent.create ? '1' : undefined,
+            localOnly: intent.localOnly ? '1' : undefined,
+            repoUrl: intent.repoUrl,
+            repoFullName: intent.repoFullName,
+            repoName: intent.repoName,
+            origin: intent.origin,
+          }),
+          onCreated: workspace => {
+            void load(true)
+            if (workspace?.workspaceId !== undefined && startSession !== undefined) startSession(workspace.workspaceId)
+          },
+          onClose: () => setFlow({ open: false, presetRepo: null }),
+        }),
         h(Toast, { t }),
         h(VscodeMissing, { t }),
       )
@@ -1521,6 +2786,10 @@ window.__ModuleLoader__.load({
       return h(CalendarIcon, { size })
     }
 
+    function GitMapPanelIcon({ size = 16 }) {
+      return h(GitMapIcon, { size })
+    }
+
     function VscodeRowButton(props) {
       const { sessionId, displayTitle, openVscode, t } = props
       return h(IconButton, {
@@ -1566,7 +2835,7 @@ window.__ModuleLoader__.load({
       .wc-btn:hover { background: var(--dsw-alias-bg-layer-2); }
       .wc-btn:disabled { opacity: .5; cursor: default; }
       .wc-btn-primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); }
-      .wc-btn-primary:hover { filter: brightness(1.05); }
+      .wc-btn-primary:hover { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); filter: brightness(1.05); }
       .wc-btn-danger { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
       .wc-tasks { margin: 0 0 2px 18px; border-left: 1px solid var(--dsw-alias-border-l1); padding-left: 4px; }
       .wc-task { display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 4px; border-radius: 5px; cursor: pointer; position: relative; }
@@ -1718,12 +2987,82 @@ window.__ModuleLoader__.load({
       .wc-config-actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
       .wc-config-saved { color: var(--dsw-alias-state-success-primary); font-size: 11px; }
       .wc-config-error { color: var(--dsw-alias-state-error-primary); font-size: 11px; }
+      .wc-badge-cloud { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent); color: var(--dsw-alias-brand-primary); }
+      .wc-badge-regular { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); }
+      .wc-badge-gitlab { background: color-mix(in srgb, #fc6d26 16%, transparent); color: #fc6d26; }
+      .wc-cloud-status { font-size: 9px; white-space: nowrap; flex: 0 0 auto; padding: 0 4px; border-radius: 4px; }
+      .wc-cloud-status-github { color: var(--dsw-alias-brand-primary); }
+      .wc-cloud-status-gitlab { color: #fc6d26; }
+      .wc-cloud-status-other { color: var(--dsw-alias-label-secondary); }
+      .wc-cloud-status-local { color: var(--dsw-alias-state-idle-primary); }
+      .wc-cloud-status-none { color: var(--dsw-alias-label-secondary); opacity: .8; }
+      .wc-cloud-status-missing { color: var(--dsw-alias-state-error-primary); }
+      .wc-flow-modal { width: min(560px, 100%); }
+      .wc-flow-step { display: flex; flex-direction: column; gap: 10px; }
+      .wc-flow-step-title { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+      .wc-flow-options { display: flex; flex-direction: column; gap: 6px; }
+      .wc-flow-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); text-align: left; cursor: pointer; }
+      .wc-flow-card:hover { border-color: var(--dsw-alias-brand-primary); }
+      .wc-flow-card-active { border-color: var(--dsw-alias-brand-primary); box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary); }
+      .wc-flow-card-icon { color: var(--dsw-alias-brand-primary); }
+      .wc-flow-card-title { font-size: 13px; font-weight: 600; }
+      .wc-flow-card-desc { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .wc-flow-option { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 7px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); text-align: left; cursor: pointer; }
+      .wc-flow-option:hover { border-color: var(--dsw-alias-brand-primary); }
+      .wc-flow-option-active { border-color: var(--dsw-alias-brand-primary); box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary); }
+      .wc-flow-option-title { font-size: 12px; font-weight: 600; }
+      .wc-flow-option-desc { font-size: 10px; color: var(--dsw-alias-label-secondary); word-break: break-all; }
+      .wc-flow-note { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .wc-flow-error { font-size: 11px; color: var(--dsw-alias-state-error-primary); }
+      .wc-flow-inspect { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
+      .wc-flow-kv { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; }
+      .wc-flow-kv > span:first-child { color: var(--dsw-alias-label-secondary); flex: 0 0 auto; }
+      .wc-flow-path { word-break: break-all; text-align: right; }
+      .wc-flow-section-title { margin-top: 6px; font-size: 12px; font-weight: 600; }
+      .wc-flow-repos { display: flex; flex-direction: column; gap: 3px; max-height: 260px; overflow-y: auto; }
+      .wc-flow-repo { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); text-align: left; cursor: pointer; }
+      .wc-flow-repo:hover { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); }
+      .wc-flow-repo-active { border-color: var(--dsw-alias-brand-primary); }
+      .wc-flow-repo-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+      .wc-flow-repo-path { flex: 0 0 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--dsw-alias-bg-base); padding: 18px 20px 0; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-size: 12px; }
+      .wc-gitmap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+      .wc-gitmap-title { font-size: 18px; font-weight: 650; }
+      .wc-gitmap-sub { margin-top: 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+      .wc-gitmap-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; padding: 12px 0; }
+      .wc-gitmap-card { padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); }
+      .wc-gitmap-card-value { font-size: 22px; font-weight: 650; }
+      .wc-gitmap-card-label { margin-top: 2px; font-size: 10px; color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap-card-github .wc-gitmap-card-value { color: var(--dsw-alias-brand-primary); }
+      .wc-gitmap-card-gitlab .wc-gitmap-card-value { color: #fc6d26; }
+      .wc-gitmap-card-local .wc-gitmap-card-value { color: var(--dsw-alias-state-idle-primary); }
+      .wc-gitmap-card-none .wc-gitmap-card-value { color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap-card-plugin .wc-gitmap-card-value { color: var(--dsw-alias-state-success-primary); }
+      .wc-gitmap-card-orphan .wc-gitmap-card-value { color: var(--dsw-alias-state-warn-primary); }
+      .wc-gitmap-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
+      .wc-gitmap-search { width: 220px; margin-top: 0; }
+      .wc-gitmap-scroll { flex: 1; overflow: auto; min-height: 0; padding-bottom: 18px; }
+      .wc-gitmap-section { margin-bottom: 16px; }
+      .wc-gitmap-section-title { margin: 4px 0 8px; font-size: 13px; font-weight: 650; }
+      .wc-gitmap-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px; margin-bottom: 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); }
+      .wc-gitmap-row-main { flex: 1 1 auto; min-width: 0; }
+      .wc-gitmap-row-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+      .wc-gitmap-row-sub { margin-top: 3px; font-size: 10px; color: var(--dsw-alias-label-secondary); word-break: break-all; }
+      .wc-gitmap-row-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 5px; font-size: 10px; color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap-repo { color: var(--dsw-alias-brand-primary); }
+      .wc-gitmap-row-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: 0 0 auto; max-width: 48%; }
       @media (max-width: 900px) {
         .wc-workspace-created, .wc-workspace-count { display: none; }
         .wc-task-time { display: none; }
         .wc-calendar { padding: 12px 12px 0; }
         .wc-calendar-head { flex-direction: column; }
         .wc-calendar-controls { justify-content: flex-start; }
+        .wc-gitmap { padding: 12px 12px 0; }
+        .wc-gitmap-head { flex-direction: column; }
+        .wc-gitmap-row { flex-direction: column; }
+        .wc-gitmap-row-actions { max-width: 100%; justify-content: flex-start; }
+        .wc-gitmap-search { width: 100%; }
       }
     `
 
@@ -1790,6 +3129,43 @@ window.__ModuleLoader__.load({
           if (workspaceId !== undefined && workspaceId !== null) selectionStore.set({ workspaceId })
           ctx.layout.selectPanel(PANEL_ID)
         }
+        const selectGitmap = workspaceId => {
+          if (workspaceId !== undefined && workspaceId !== null) selectionStore.set({ workspaceId })
+          ctx.layout.selectPanel(GITMAP_PANEL_ID)
+        }
+        const promoteWorkspace = (workspaceId, intent = {}) => api('promote', {
+          workspaceId,
+          create: intent.create ? '1' : undefined,
+          localOnly: intent.localOnly ? '1' : undefined,
+          repoUrl: intent.repoUrl,
+          repoFullName: intent.repoFullName,
+          repoName: intent.repoName,
+          origin: intent.origin,
+        })
+        const demoteWorkspace = (workspaceId, options = {}) => api('demote', {
+          workspaceId,
+          deleteRepo: options.deleteRepo === false ? '0' : undefined,
+        })
+        const linkWorkspace = (workspaceId, repo) => api('link', {
+          workspaceId,
+          repoUrl: repo.cloneUrl ?? repo.url,
+          repoFullName: repo.fullName,
+          repoName: repo.name,
+          origin: repo.origin ?? (repo.createdByPlugin === true ? 'created' : 'adopted'),
+        })
+        const cloudRepos = () => api('repos')
+        const pickDirectory = () => ctx.uiWorkspace.pickDirectory()
+        const inspectPath = input => api('inspect', { path: input.path })
+        const prepareIntent = intent => api('prepare', {
+          path: intent.path,
+          mode: intent.mode,
+          create: intent.create ? '1' : undefined,
+          localOnly: intent.localOnly ? '1' : undefined,
+          repoUrl: intent.repoUrl,
+          repoFullName: intent.repoFullName,
+          repoName: intent.repoName,
+          origin: intent.origin,
+        })
 
         const flowSource = {
           getSnapshot: () => ctx.slots.entries('sidebar.workspaces.directoryFlow').length > 0,
@@ -1807,8 +3183,16 @@ window.__ModuleLoader__.load({
           syncWorkspace,
           openVscode,
           selectCalendar,
+          selectGitmap,
           refresh,
           assignBranch,
+          promoteWorkspace,
+          demoteWorkspace,
+          linkWorkspace,
+          cloudRepos,
+          pickDirectory,
+          inspectPath,
+          prepareIntent,
           hooks: { directoryFlow: flowSource },
         })
 
@@ -1835,6 +3219,26 @@ window.__ModuleLoader__.load({
           inject: browserInjected,
         }, WorkspaceBrowser))
 
+        // Replace the shipped directory picker occupant so the add-workspace
+        // interaction offers a regular or a cloud workspace. The same occupant
+        // serves the sidebar, the new-session hero, and the reusable picker.
+        const directoryFlowInjected = () => ({
+          pickDirectory,
+          inspectPath,
+          prepareIntent,
+          cloudRepos,
+          createWorkspace: input => ctx.workspaces.create(input),
+          promoteWorkspace,
+        })
+        for (const slotName of ['sidebar.workspaces.directoryFlow', 'conversation.hero.workspace.directoryFlow', 'workspace.picker.directoryFlow']) {
+          ctx.slots.inject(slotName, () => ctx.slots.register({
+            name: slotName,
+            priority: -1,
+            locale: NS,
+            inject: directoryFlowInjected,
+          }, CloudDirectoryFlow))
+        }
+
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
           id: PANEL_ID,
@@ -1842,6 +3246,27 @@ window.__ModuleLoader__.load({
           locale: NS,
           label: () => t('panel.title'),
         }, CalendarPanelIcon))
+
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: GITMAP_PANEL_ID,
+          order: 16,
+          locale: NS,
+          label: () => t('panel.gitmap'),
+        }, GitMapPanelIcon))
+
+        ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main',
+          key: GITMAP_PANEL_ID,
+          locale: NS,
+          inject: () => ({
+            openVscode,
+            startSession: workspaceId => { ctx.uiWorkspace.startSession(workspaceId) },
+            pickDirectory,
+            createWorkspace: input => ctx.workspaces.create(input),
+            refresh,
+          }),
+        }, GitMapPanel))
 
         ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main',
