@@ -36,6 +36,7 @@ window.__ModuleLoader__.load({
       'browser.archived': '已归档工作区',
       'browser.archivedTasks': '已归档任务',
       'browser.noUnarchived': '暂无未归档工作区',
+      'browser.noArchived': '暂无已归档内容',
       'browser.rail.expand': '展开侧栏',
       'browser.rail.add': '添加工作区',
       'browser.rail.calendar': '打开日历',
@@ -359,6 +360,7 @@ window.__ModuleLoader__.load({
       'browser.archived': 'Archived workspaces',
       'browser.archivedTasks': 'Archived tasks',
       'browser.noUnarchived': 'No unarchived workspaces',
+      'browser.noArchived': 'No archived content',
       'browser.rail.expand': 'Expand sidebar',
       'browser.rail.add': 'Add workspace',
       'browser.rail.calendar': 'Open calendar',
@@ -1599,6 +1601,7 @@ window.__ModuleLoader__.load({
       const selection = useStore(selectionStore)
       const flowAvailable = useDirectoryFlow(occupied => occupied)
       const [query, setQuery] = React.useState('')
+      const [browserTab, setBrowserTab] = React.useState('unarchived')
       const [expanded, setExpanded] = React.useState({})
       const [flow, setFlow] = React.useState({ open: false, busy: false })
       const [menu, setMenu] = React.useState(null)
@@ -1974,35 +1977,53 @@ window.__ModuleLoader__.load({
             'aria-label': t('browser.search'),
             onChange: event => setQuery(event.target.value),
           }),
+          h('div', { className: 'wc-browser-tabs', role: 'tablist', 'aria-label': t('browser.title') },
+            h('button', {
+              type: 'button',
+              role: 'tab',
+              'aria-selected': browserTab === 'unarchived',
+              className: `wc-browser-tab wc-browser-tab-unarchived ${browserTab === 'unarchived' ? 'wc-browser-tab-active' : ''}`,
+              onClick: () => setBrowserTab('unarchived'),
+            }, t('browser.unarchived')),
+            h('button', {
+              type: 'button',
+              role: 'tab',
+              'aria-selected': browserTab === 'archived',
+              className: `wc-browser-tab wc-browser-tab-archived ${browserTab === 'archived' ? 'wc-browser-tab-active' : ''}`,
+              onClick: () => setBrowserTab('archived'),
+            }, t('browser.archived')),
+          ),
           calendar.error ? h('div', { className: 'wc-banner wc-banner-error' }, `${t('common.error')}: ${calendar.error}`) : null,
           !flowAvailable ? h('div', { className: 'wc-banner' }, t('browser.noPicker')) : null,
         ),
         h('div', { className: 'wc-browser-scroll', ref: sectionScroller?.bindScrollerRef },
           filtered.length === 0
             ? h(EmptyState, { t, onAdd: flowAvailable ? handleAdd : undefined })
-            : h(React.Fragment, null,
-              h('div', { className: 'wc-browser-section' },
-                h('div', { className: 'wc-browser-section-title' }, t('browser.unarchived')),
+            : browserTab === 'unarchived'
+              ? h('div', { className: 'wc-browser-section' },
                 unarchivedFiltered.length === 0
                   ? h('div', { className: 'wc-browser-section-empty' }, t('browser.noUnarchived'))
                   : unarchivedFiltered.map(renderWorkspace),
+              )
+              : h(React.Fragment, null,
+                archivedFiltered.length > 0
+                  ? h('div', { className: 'wc-browser-section' },
+                    archivedFiltered.map(renderWorkspace),
+                  )
+                  : null,
+                archivedTaskGroups.length > 0
+                  ? h('div', { className: 'wc-browser-section' },
+                    h('div', { className: 'wc-browser-section-title' }, t('browser.archivedTasks')),
+                    archivedTaskGroups.map(group => h('div', { key: group.workspace.workspaceId, className: 'wc-archived-task-group' },
+                      h('div', { className: 'wc-archived-task-workspace' }, group.workspace.title),
+                      group.tasks.map(task => renderTask(group.workspace, task.sessionId, task)),
+                    )),
+                  )
+                  : null,
+                archivedFiltered.length === 0 && archivedTaskGroups.length === 0
+                  ? h('div', { className: 'wc-browser-section-empty' }, t('browser.noArchived'))
+                  : null,
               ),
-              archivedFiltered.length > 0
-                ? h('div', { className: 'wc-browser-section' },
-                  h('div', { className: 'wc-browser-section-title' }, t('browser.archived')),
-                  archivedFiltered.map(renderWorkspace),
-                )
-                : null,
-              archivedTaskGroups.length > 0
-                ? h('div', { className: 'wc-browser-section' },
-                  h('div', { className: 'wc-browser-section-title' }, t('browser.archivedTasks')),
-                  archivedTaskGroups.map(group => h('div', { key: group.workspace.workspaceId, className: 'wc-archived-task-group' },
-                    h('div', { className: 'wc-archived-task-workspace' }, group.workspace.title),
-                    group.tasks.map(task => renderTask(group.workspace, task.sessionId, task)),
-                  )),
-                )
-                : null,
-            ),
           h(CloudDirectoryFlow, {
             t,
             ...flowOwner,
@@ -3090,6 +3111,12 @@ window.__ModuleLoader__.load({
       .wc-spacer { flex: 1; }
       .wc-search { margin-top: 6px; width: 100%; box-sizing: border-box; height: 26px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); padding: 0 8px; font-size: 12px; outline: none; }
       .wc-search:focus { border-color: var(--dsw-alias-brand-primary); }
+      .wc-browser-tabs { display: flex; gap: 6px; margin-top: 8px; }
+      .wc-browser-tab { flex: 1 1 0; height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid transparent; font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .72; }
+      .wc-browser-tab:hover { opacity: 1; }
+      .wc-browser-tab-unarchived { background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); border-color: var(--dsw-alias-brand-primary); }
+      .wc-browser-tab-archived { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); border-color: var(--dsw-alias-border-l1); }
+      .wc-browser-tab-active { opacity: 1; font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent); }
       .wc-browser-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 0 12px; min-height: 0; }
       .wc-browser-section { margin-bottom: 8px; }
       .wc-browser-section-title { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
