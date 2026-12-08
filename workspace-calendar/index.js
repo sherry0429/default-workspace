@@ -987,6 +987,15 @@ function createRuntime(ctx, config) {
       switch (action) {
         case 'health':
           return json({ ok: true, now: new Date().toISOString(), clientError })
+        case 'debug': {
+          const clientModules = ctx.get('clientModules')
+          return json({
+            ok: true,
+            clientError,
+            graph: clientModules?.graph?.(),
+            clientPath: clientModules?.clientPath?.('@local/workspace-calendar'),
+          })
+        }
         case 'client-error': {
           const message = (await request.text()).slice(0, 8000) || 'unknown client error'
           clientError = { message, at: new Date().toISOString() }
@@ -1091,7 +1100,7 @@ function createRuntime(ctx, config) {
         }
       })
     }), 'workspace-calendar: unarchive observer')
-    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'sync', 'client-error']) {
+    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'sync', 'client-error', 'debug']) {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: `${ROUTE_PREFIX}/${action}`,

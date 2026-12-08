@@ -13,6 +13,7 @@ window.__ModuleLoader__.load({
     const NS = 'workspaceCalendar'
     const PANEL_ID = 'workspace-calendar'
     const API = '/api/workspace-calendar'
+    reportClientDiagnostic('factory-start')
 
     /* ------------------------------------------------------------------ */
     /* Locale dictionaries                                                */
@@ -1405,6 +1406,8 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
     /* Plugin registration                                                */
     /* ------------------------------------------------------------------ */
+
+    reportClientDiagnostic('factory-ok')
 
     return {
       inject: ['slots', 'locale', 'sessions', 'workspaces', 'uiWorkspace', 'layout'],
