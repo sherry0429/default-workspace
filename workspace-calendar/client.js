@@ -1486,6 +1486,7 @@ window.__ModuleLoader__.load({
         // rejects an already-declared child slot instead of transferring it.
         ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({
           name: 'sidebar.workspaces',
+          priority: -1,
           locale: NS,
           inject: browserInjected,
         }, WorkspaceBrowser))
