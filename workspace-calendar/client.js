@@ -267,6 +267,7 @@ window.__ModuleLoader__.load({
       'gitmap.subtitle': '查看工作区与云端仓库的关联状态；搜索已有仓库并关联或找回为工作区。',
       'gitmap.refresh': '刷新',
       'gitmap.loading': '正在加载 GIT地图…',
+      'gitmap.loadingHint': '正在读取工作区与云端仓库状态，请稍候…',
       'gitmap.error': 'GIT地图加载失败：{message}',
       'gitmap.retry': '重试',
       'gitmap.summary.github': 'GitHub 云端',
@@ -585,6 +586,7 @@ window.__ModuleLoader__.load({
       'gitmap.subtitle': 'Inspect workspace-to-cloud-repository status; search existing repositories to link or recover them as workspaces.',
       'gitmap.refresh': 'Refresh',
       'gitmap.loading': 'Loading GIT map…',
+      'gitmap.loadingHint': 'Reading workspace and cloud repository status, please wait…',
       'gitmap.error': 'GIT map failed to load: {message}',
       'gitmap.retry': 'Retry',
       'gitmap.summary.github': 'GitHub cloud',
@@ -975,7 +977,7 @@ window.__ModuleLoader__.load({
         className: 'wc-spinner',
         role: 'status',
         'aria-hidden': true,
-        style: { width: dimension, height: dimension, borderWidth: size <= 12 ? '1.5px' : '2px' },
+        style: { width: dimension, height: dimension, borderWidth: size >= 24 ? '3px' : size <= 12 ? '1.5px' : '2px' },
       })
     }
 
@@ -2656,6 +2658,7 @@ window.__ModuleLoader__.load({
         ),
       )
 
+      const initialLoading = state.status === 'loading' && state.data === null
       return h('div', { className: 'wc-gitmap' },
         h('div', { className: 'wc-gitmap-head' },
           h('div', null,
@@ -2667,7 +2670,13 @@ window.__ModuleLoader__.load({
             h(TextButton, { tone: 'primary', onClick: () => setFlow({ open: true, presetRepo: null }) }, h(PlusIcon, { size: 14 }), t('gitmap.addCloud')),
           ),
         ),
-        state.status === 'loading' ? h('div', { className: 'wc-banner' }, t('gitmap.loading')) : null,
+        initialLoading
+          ? h('div', { className: 'wc-gitmap-loading', role: 'status', 'aria-live': 'polite' },
+            h(Spinner, { size: 24 }),
+            h('div', { className: 'wc-gitmap-loading-title' }, t('gitmap.loading')),
+            h('div', { className: 'wc-gitmap-loading-hint' }, t('gitmap.loadingHint')),
+          )
+          : h(React.Fragment, null,
         state.error ? h('div', { className: 'wc-banner wc-banner-error' },
           `${t('gitmap.error', { message: state.error })} `,
           h('button', { type: 'button', className: 'wc-link', onClick: () => { void load(true) } }, t('gitmap.retry')),
@@ -2735,6 +2744,7 @@ window.__ModuleLoader__.load({
               : null,
           ),
         ),
+          ),
         h(Modal, {
           open: confirm !== null,
           title: t('modal.demoteWorkspace'),
@@ -3224,6 +3234,9 @@ window.__ModuleLoader__.load({
       .wc-gitmap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
       .wc-gitmap-title { font-size: 18px; font-weight: 650; }
       .wc-gitmap-sub { margin-top: 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap-loading { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 260px; padding: 24px; color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap-loading-title { font-size: 14px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+      .wc-gitmap-loading-hint { font-size: 11px; text-align: center; }
       .wc-gitmap-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
       .wc-gitmap-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; padding: 12px 0; }
       .wc-gitmap-card { padding: 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); }
