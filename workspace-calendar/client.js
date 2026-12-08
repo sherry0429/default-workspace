@@ -1468,6 +1468,18 @@ window.__ModuleLoader__.load({
           hooks: { directoryFlow: flowSource },
         })
 
+        // Register this first so the runner's per-package priority counter has
+        // moved on before the browser replaces the shipped occupant. The
+        // dynamic runner assigns priorities from 0 downward; registering the
+        // browser first would collide with the shipped occupant at 0.
+        ctx.slots.inject('sidebar.workspaces.session.row.action', () => ctx.slots.register({
+          name: 'sidebar.workspaces.session.row.action',
+          id: 'workspace-calendar.vscode',
+          order: 300,
+          locale: NS,
+          inject: () => ({ openVscode }),
+        }, VscodeRowButton))
+
         // The shipped ui-workspace entry already declares the browser's child
         // slots (directoryFlow, session row action, leading/trailing/hover).
         // A replacing occupant must not declare them again: the slot core
@@ -1500,14 +1512,6 @@ window.__ModuleLoader__.load({
             selectCalendar,
           }),
         }, CalendarPanel))
-
-        ctx.slots.inject('sidebar.workspaces.session.row.action', () => ctx.slots.register({
-          name: 'sidebar.workspaces.session.row.action',
-          id: 'workspace-calendar.vscode',
-          order: 300,
-          locale: NS,
-          inject: () => ({ openVscode }),
-        }, VscodeRowButton))
 
         startPolling()
         ctx.effect(() => () => { stopPolling() }, 'workspace-calendar: polling')
