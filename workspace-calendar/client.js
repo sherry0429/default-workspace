@@ -347,6 +347,14 @@ window.__ModuleLoader__.load({
       notify(prefix === undefined ? message : `${prefix}${message}`, 'error')
     }
 
+    function syncResultMessage(t, result) {
+      const branches = result?.branches ?? []
+      const ok = branches.filter(item => item.ok).length
+      if (ok > 0) return { text: t('toast.synced', { n: ok }), tone: 'success' }
+      const failure = branches.find(item => !item.ok)
+      return { text: t('toast.syncFailed', { message: failure?.error ?? 'unknown' }), tone: 'error' }
+    }
+
     async function api(action, params = {}) {
       const search = new URLSearchParams()
       for (const [key, value] of Object.entries(params)) {
@@ -859,8 +867,8 @@ window.__ModuleLoader__.load({
                   void runAction(`sync:${workspace.workspaceId}`, async () => {
                     try {
                       const result = await syncWorkspace(workspace.workspaceId)
-                      const count = result.branches?.filter(item => item.ok).length ?? 0
-                      notify(t('toast.synced', { n: count }))
+                      const message = syncResultMessage(t, result)
+                      notify(message.text, message.tone)
                     } catch (error) { showError(error, `${t('toast.syncFailed')}: `) }
                   })
                 },
@@ -1194,8 +1202,8 @@ window.__ModuleLoader__.load({
               onClick: () => {
                 setBusy('sync')
                 void syncWorkspace(selectedHost.workspaceId).then(result => {
-                  const count = result.branches?.filter(item => item.ok).length ?? 0
-                  notify(t('toast.synced', { n: count }))
+                  const message = syncResultMessage(t, result)
+                  notify(message.text, message.tone)
                 }).catch(error => showError(error, `${t('toast.syncFailed')}: `)).finally(() => setBusy(null))
               },
             }, h(SyncIcon, { size: 14 }), t('calendar.drawer.sync')),
