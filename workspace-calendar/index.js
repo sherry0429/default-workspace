@@ -229,6 +229,7 @@ function createRuntime(ctx, config) {
   let stopped = false
   let clientError = null
   let githubTokenLogin = ''
+  let configMigration = null
   const ensureInFlight = new Set()
   const ensureAttempts = new Map()
   const vscodeCache = { at: 0, value: false }
@@ -1318,7 +1319,7 @@ function createRuntime(ctx, config) {
       if (req.method === 'GET') {
         const config = await publicConfig()
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-        res.end(JSON.stringify({ ok: true, config, githubConfigured: config.githubTokenSet }))
+        res.end(JSON.stringify({ ok: true, config, githubConfigured: config.githubTokenSet, migration: configMigration }))
         return
       }
       if (req.method !== 'POST') {
@@ -1436,6 +1437,7 @@ function createRuntime(ctx, config) {
           return json({
             ok: true,
             clientError,
+            migration: configMigration,
             graph: clientModules?.graph?.(),
             clientPath: clientModules?.clientPath?.('@local/workspace-calendar'),
           })
@@ -1522,6 +1524,7 @@ function createRuntime(ctx, config) {
     const credentials = ctx.get('credentials')
     const configToken = (config.githubToken || '').trim()
     if (credentials === undefined || configToken === '') return
+    configMigration = { at: new Date().toISOString(), status: 'started', hasConfigToken: true }
     try {
       const record = await credentials.readRecord('workspace-calendar/github-token')
       const stored = record !== undefined && record.kind === 'api-key' && typeof record.key === 'string' ? record.key : ''
@@ -1532,8 +1535,12 @@ function createRuntime(ctx, config) {
       const entry = ctx.fiber.entry
       if (editor !== undefined && entry !== undefined) {
         await editor.edit(entry, current => ({ ...(current ?? {}), githubToken: '' }))
+        configMigration = { ...configMigration, status: 'ok' }
+      } else {
+        configMigration = { ...configMigration, status: 'unavailable', editor: editor !== undefined, entry: entry !== undefined }
       }
     } catch (error) {
+      configMigration = { ...configMigration, status: 'error', message: String(error?.message ?? error) }
       ctx.logger.warn(`workspace-calendar: config token migration failed: ${String(error)}`)
     }
   }
