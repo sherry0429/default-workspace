@@ -66,10 +66,23 @@ function git(cwd, args, options = {}) {
   return run('git', args, { cwd, ...options })
 }
 
+/** Resolve the repository root containing a workspace directory. */
+async function repositoryRoot(directory) {
+  const result = await git(directory, ['rev-parse', '--show-toplevel'])
+  return result.ok && result.out !== '' ? result.out : directory
+}
+
 /** Throw a readable error when a Git command fails. */
 function gitOrThrow(result, context) {
   if (!result.ok) throw new Error(`${context}: ${result.err || result.out || 'git failed'}`)
   return result.out
+}
+
+/** Compare two paths on the current platform. */
+function samePath(left, right) {
+  const a = path.resolve(left)
+  const b = path.resolve(right)
+  return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
 }
 
 /** Slug suitable for repository and directory names. */
@@ -516,6 +529,19 @@ function createRuntime(ctx, config) {
     }
     try {
       const hasGit = await git(directory, ['rev-parse', '--git-dir'])
+      if (hasGit.ok) {
+        const root = await repositoryRoot(directory)
+        if (!samePath(root, directory)) {
+          const rootName = slugify(path.basename(root))
+          if (rootName !== '' && record.repoName !== rootName) {
+            await withState(st => {
+              const current = st.workspaces[id]
+              if (current !== undefined) current.repoName = rootName
+            })
+            record.repoName = rootName
+          }
+        }
+      }
       if (!hasGit.ok) {
         const empty = await isDirectoryEmpty(directory)
         const cloned = empty ? await cloneIfAvailable(directory, record) : false
@@ -657,13 +683,22 @@ function createRuntime(ctx, config) {
       const commit = await git(directory, ['commit', '--allow-empty', '-m', 'Initial commit'])
       if (!commit.ok) throw new Error(`git commit failed: ${commit.err}`)
     }
+    const root = await repositoryRoot(directory)
+    const relative = path.relative(root, directory)
+    const nested = relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative)
+    const inWorktree = target => nested ? path.join(target, relative) : target
+    const ensureTarget = async target => {
+      const resolved = inWorktree(target)
+      if (nested) await fs.mkdir(resolved, { recursive: true })
+      return resolved
+    }
     const worktrees = await git(directory, ['worktree', 'list', '--porcelain'])
     if (worktrees.ok) {
       const entries = parseWorktrees(worktrees.out)
       const existing = entries.find(entry => entry.branch === branch)
       if (existing !== undefined) {
-        task.worktreePath = existing.path
-        return existing.path
+        task.worktreePath = await ensureTarget(existing.path)
+        return task.worktreePath
       }
     }
     const current = await git(directory, ['rev-parse', '--abbrev-ref', 'HEAD'])
@@ -671,7 +706,7 @@ function createRuntime(ctx, config) {
       task.worktreePath = directory
       return directory
     }
-    const pool = path.join(workRoot, 'worktrees', slugify(record.repoName || record.title))
+    const pool = path.join(workRoot, 'worktrees', slugify(path.basename(root)))
     await fs.mkdir(pool, { recursive: true })
     let target = path.join(pool, slugify(branch))
     if (existsSync(target)) {
@@ -688,14 +723,14 @@ function createRuntime(ctx, config) {
         const entries = retry.ok ? parseWorktrees(retry.out) : []
         const existing = entries.find(entry => entry.branch === branch)
         if (existing !== undefined) {
-          task.worktreePath = existing.path
-          return existing.path
+          task.worktreePath = await ensureTarget(existing.path)
+          return task.worktreePath
         }
       }
       throw new Error(`git worktree add failed: ${added.err}`)
     }
-    task.worktreePath = target
-    return target
+    task.worktreePath = await ensureTarget(target)
+    return task.worktreePath
   }
 
   /** Ensure a task's worktree, updating state. */
