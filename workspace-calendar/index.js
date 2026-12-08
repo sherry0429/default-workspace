@@ -283,6 +283,7 @@ function createRuntime(ctx, config) {
         remoteUrl: null,
         gitStatus: 'pending',
         gitError: null,
+        docsReady: false,
         tasks: {},
       }
       st.workspaces[id] = record
@@ -582,6 +583,67 @@ function createRuntime(ctx, config) {
     }
   }
 
+  /** Generate and commit README.md and AGENTS.md once per workspace repository. */
+  async function ensureWorkspaceDocs(directory, workspace, record) {
+    const root = await repositoryRoot(directory)
+    const readmePath = path.join(root, 'README.md')
+    const agentsPath = path.join(root, 'AGENTS.md')
+    const hasReadme = existsSync(readmePath)
+    const hasAgents = existsSync(agentsPath)
+    if (hasReadme && hasAgents) return false
+    const title = workspace.title || path.basename(directory)
+    const createdAt = workspace.createdAt || new Date().toISOString()
+    const remote = record.remoteUrl || 'not configured'
+    if (!hasReadme) {
+      await fs.writeFile(readmePath, [
+        `# ${title}`,
+        '',
+        `${title} is a DeepSeek Harness workspace managed as a Git repository by the workspace calendar plugin.`,
+        '',
+        `- Created: ${createdAt}`,
+        `- Workspace path: ${directory}`,
+        `- Remote: ${remote}`,
+        '',
+        '## Tasks and branches',
+        '',
+        'This workspace is one Git repository. Each task is a separate Git branch; multiple tasks may share a branch. The plugin creates a worktree for a task when its agent starts, when it is opened in VS Code, or when it is explicitly opened.',
+        '',
+        '## Calendar',
+        '',
+        'The workspace calendar panel shows this workspace from its creation time to its archive time, or to the configured default lifetime when no archive time exists. Open the panel from the left navigation to browse workspaces and tasks.',
+        '',
+        '## Notes',
+        '',
+        'This file is generated once by the plugin. Edit it freely; the plugin will not overwrite an existing file.',
+        '',
+      ].join('\n'), 'utf8')
+    }
+    if (!hasAgents) {
+      await fs.writeFile(agentsPath, [
+        `# Agent instructions for ${title}`,
+        '',
+        'This workspace is one Git repository. Tasks are Git branches, not separate repositories.',
+        '',
+        '- Work on the branch assigned to the task by the workspace calendar plugin. Do not switch branches or create a new repository unless the task requires it.',
+        "- Use the task's worktree as the working directory. Keep changes scoped to the workspace.",
+        '- Do not rewrite README.md or AGENTS.md unless the task requires it; the plugin generates them once.',
+        '- Keep the repository history readable: commit coherent changes with descriptive messages.',
+        "- The workspace calendar panel lists tasks and their branches; use it to open a task's conversation or VS Code worktree.",
+        '',
+        'This file is generated once by the plugin. Edit it freely; the plugin will not overwrite an existing file.',
+        '',
+      ].join('\n'), 'utf8')
+    }
+    await ensureIdentity(root)
+    const added = await git(root, ['add', 'README.md', 'AGENTS.md'])
+    if (!added.ok) throw new Error(`git add workspace docs failed: ${added.err}`)
+    const commit = await git(root, ['commit', '-m', 'Add workspace README and AGENTS.md'])
+    if (!commit.ok && !/nothing to commit|no changes added/i.test(commit.err)) {
+      throw new Error(`git commit workspace docs failed: ${commit.err}`)
+    }
+    return true
+  }
+
   /** Ensure one workspace has a Git repository and a remote. */
   async function ensureWorkspaceRepository(workspaceId) {
     const workspace = ctx.workspaceRegistry.get(workspaceId)
@@ -621,39 +683,39 @@ function createRuntime(ctx, config) {
         const empty = await isDirectoryEmpty(directory)
         const cloned = empty ? await cloneIfAvailable(directory, record) : false
         if (!cloned) {
-          const branch = await initializeRepository(directory)
+          await initializeRepository(directory)
           if (githubToken !== '') {
             const repository = await ensureGithubRepository(record)
             await setOrigin(directory, repository.cloneUrl)
             record.remoteUrl = repository.cloneUrl
             record.repoName = repository.name
-            if (autoPush) {
-              const pushed = await pushBranch(directory, branch, githubToken)
-              if (!pushed.ok) ctx.logger.warn(`workspace-calendar: initial push failed: ${pushed.error}`)
-            }
           }
         }
       }
       const remote = await remoteUrl(directory)
+      let remoteCreated = false
       if (remote === undefined && githubToken !== '') {
         const repository = await ensureGithubRepository(record)
         await setOrigin(directory, repository.cloneUrl)
         record.remoteUrl = repository.cloneUrl
         record.repoName = repository.name
-        const branchResult = await git(directory, ['branch', '--show-current'])
-        const branch = branchResult.ok && branchResult.out !== '' ? branchResult.out : 'main'
-        if (autoPush) {
-          const pushed = await pushBranch(directory, branch, githubToken)
-          if (!pushed.ok) ctx.logger.warn(`workspace-calendar: initial push failed: ${pushed.error}`)
-        }
+        remoteCreated = repository.created === true
       } else if (remote !== undefined) {
         record.remoteUrl = remote
+      }
+      const docsChanged = await ensureWorkspaceDocs(directory, workspace, record)
+      if ((remoteCreated || docsChanged) && autoPush && githubToken !== '' && record.remoteUrl !== null) {
+        const branchResult = await git(directory, ['branch', '--show-current'])
+        const branch = branchResult.ok && branchResult.out !== '' ? branchResult.out : 'main'
+        const pushed = await pushBranch(directory, branch, githubToken)
+        if (!pushed.ok) ctx.logger.warn(`workspace-calendar: docs push failed: ${pushed.error}`)
       }
       await withState(st => {
         const current = st.workspaces[id]
         if (current !== undefined) {
           current.gitStatus = 'ok'
           current.gitError = null
+          current.docsReady = true
           if (record.remoteUrl !== undefined && record.remoteUrl !== null) current.remoteUrl = record.remoteUrl
           if (record.repoName !== undefined && record.repoName !== null) current.repoName = record.repoName
         }
@@ -719,7 +781,7 @@ function createRuntime(ctx, config) {
       for (const workspace of workspaces) {
         const record = state.workspaces[String(workspace.id)]
         if (record === undefined) continue
-        const needs = record.gitStatus === 'pending' || record.gitStatus === 'error' || record.gitStatus === 'missing-path'
+        const needs = record.gitStatus === 'pending' || record.gitStatus === 'error' || record.gitStatus === 'missing-path' || record.docsReady !== true
         if (!needs) continue
         const last = ensureAttempts.get(String(workspace.id)) ?? 0
         if (Date.now() - last >= 60_000) scheduleEnsure(workspace.id)
@@ -767,18 +829,27 @@ function createRuntime(ctx, config) {
       if (nested) await fs.mkdir(resolved, { recursive: true })
       return resolved
     }
+    const ensureDocs = async target => {
+      try {
+        await ensureWorkspaceDocs(target, workspace, record)
+      } catch (error) {
+        ctx.logger.warn(`workspace-calendar: workspace docs failed for ${target}: ${String(error)}`)
+      }
+    }
     const worktrees = await git(directory, ['worktree', 'list', '--porcelain'])
     if (worktrees.ok) {
       const entries = parseWorktrees(worktrees.out)
       const existing = entries.find(entry => entry.branch === branch)
       if (existing !== undefined) {
         task.worktreePath = await ensureTarget(existing.path)
+        await ensureDocs(existing.path)
         return task.worktreePath
       }
     }
     const current = await git(directory, ['rev-parse', '--abbrev-ref', 'HEAD'])
     if (current.ok && current.out === branch) {
       task.worktreePath = directory
+      await ensureDocs(directory)
       return directory
     }
     const pool = path.join(workRoot, 'worktrees', slugify(path.basename(root)))
@@ -799,12 +870,14 @@ function createRuntime(ctx, config) {
         const existing = entries.find(entry => entry.branch === branch)
         if (existing !== undefined) {
           task.worktreePath = await ensureTarget(existing.path)
+          await ensureDocs(existing.path)
           return task.worktreePath
         }
       }
       throw new Error(`git worktree add failed: ${added.err}`)
     }
     task.worktreePath = await ensureTarget(target)
+    await ensureDocs(target)
     return task.worktreePath
   }
 
