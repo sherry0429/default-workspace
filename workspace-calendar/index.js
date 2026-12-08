@@ -26,6 +26,8 @@ const MAX_BUFFER = 16 * 1024 * 1024
 export const Config = z.object({
   /** Base directory for branch worktrees. Cloned repositories are placed in the workspace's registered directory. Empty uses `$DSH_HOME/workspace-calendar`. */
   workRoot: z.string().default(''),
+  /** HTTP(S) proxy for git operations, e.g. `http://127.0.0.1:7897`. Empty uses direct access. */
+  proxy: z.string().default(''),
   /** GitHub token used to create repositories and push. Empty falls back to GITHUB_TOKEN or GH_TOKEN. */
   githubToken: z.string().default(''),
   /** GitHub account or organization that owns new repositories. Empty uses the token's user. */
@@ -46,11 +48,18 @@ export const inject = ['webServer', 'workspaceRegistry', 'sessionPersistence', '
 /** Run a child process and capture bounded output. */
 async function run(command, args, options = {}) {
   try {
+    const { env: extraEnv, ...rest } = options
     const { stdout, stderr } = await execFileAsync(command, args, {
       windowsHide: true,
       maxBuffer: MAX_BUFFER,
       timeout: GIT_TIMEOUT_MS,
-      ...options,
+      env: {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: '0',
+        GCM_INTERACTIVE: 'never',
+        ...(extraEnv ?? {}),
+      },
+      ...rest,
     })
     return { ok: true, out: String(stdout ?? '').trim(), err: String(stderr ?? '').trim() }
   } catch (error) {
@@ -63,9 +72,15 @@ async function run(command, args, options = {}) {
   }
 }
 
-/** Run Git in a directory. */
+/** Active HTTP(S) proxy for git child processes, set by the plugin runtime. */
+let activeProxy = ''
+
+/** Run Git in a directory, applying the configured proxy when present. */
 function git(cwd, args, options = {}) {
-  return run('git', args, { cwd, ...options })
+  const prefix = activeProxy === ''
+    ? []
+    : ['-c', `http.proxy=${activeProxy}`, '-c', `https.proxy=${activeProxy}`]
+  return run('git', [...prefix, ...args], { cwd, ...options })
 }
 
 /** Resolve the repository root containing a workspace directory. */
@@ -115,6 +130,7 @@ function normalizeConfigPatch(input) {
     throw new Error('configuration update must be an object')
   }
   if (typeof input.workRoot === 'string') patch.workRoot = input.workRoot.trim()
+  if (typeof input.proxy === 'string') patch.proxy = input.proxy.trim()
   if (typeof input.githubToken === 'string') patch.githubToken = input.githubToken.trim()
   if (typeof input.githubOwner === 'string') patch.githubOwner = input.githubOwner.trim()
   if (typeof input.githubPrivate === 'boolean') patch.githubPrivate = input.githubPrivate
@@ -188,6 +204,8 @@ function createRuntime(ctx, config) {
   const workRoot = path.resolve(config.workRoot && config.workRoot.trim() !== ''
     ? config.workRoot
     : path.join(dshHome, 'workspace-calendar'))
+  const proxy = (config.proxy || '').trim()
+  activeProxy = proxy
   const stateFile = path.join(dshHome, 'workspace-calendar', 'state.json')
   const githubToken = (config.githubToken || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim()
   const githubOwner = (config.githubOwner || '').trim()
@@ -201,6 +219,7 @@ function createRuntime(ctx, config) {
   let tickRunning = false
   let stopped = false
   let clientError = null
+  let githubTokenLogin = ''
   const ensureInFlight = new Set()
   const ensureAttempts = new Map()
   const vscodeCache = { at: 0, value: false }
@@ -365,6 +384,7 @@ function createRuntime(ctx, config) {
       throw new Error(`GitHub user lookup failed (${user.status})`)
     }
     const tokenLogin = user.body.login
+    githubTokenLogin = tokenLogin
     const owner = githubOwner || tokenLogin
     if (owner.toLowerCase() === tokenLogin.toLowerCase()) {
       return { owner, tokenLogin, organization: false, canCreate: true }
@@ -375,6 +395,13 @@ function createRuntime(ctx, config) {
     }
     const organization = info.body.type === 'Organization'
     return { owner, tokenLogin, organization, canCreate: organization }
+  }
+
+  /** Git HTTPS auth header. GitHub's git endpoint expects Basic user:token. */
+  function gitAuthHeader() {
+    const user = githubOwner || githubTokenLogin
+    if (user === '') return `Authorization: Bearer ${githubToken}`
+    return `Authorization: Basic ${Buffer.from(`${user}:${githubToken}`).toString('base64')}`
   }
 
   /** Find or create a GitHub repository for one workspace. */
@@ -514,9 +541,13 @@ function createRuntime(ctx, config) {
     if (!/github\.com/i.test(remote)) return { ok: true, skipped: true }
     const args = ['push', '-u', 'origin', branch]
     if (token !== '') {
-      const result = await git(directory, ['-c', `http.extraheader=Authorization: Bearer ${token}`, ...args])
+      if (githubTokenLogin === '' && githubOwner === '') {
+        try { await githubOwnerInfo() } catch { /* fall back to Bearer */ }
+      }
+      const auth = gitAuthHeader()
+      const result = await git(directory, ['-c', auth, ...args])
       if (result.ok) return { ok: true }
-      const fallback = await git(directory, ['-c', `http.extraheader=Authorization: Bearer ${token}`, 'push', '-u', 'origin', 'HEAD'])
+      const fallback = await git(directory, ['-c', auth, 'push', '-u', 'origin', 'HEAD'])
       if (fallback.ok) return { ok: true }
       return { ok: false, error: fallback.err || result.err }
     }
@@ -536,7 +567,7 @@ function createRuntime(ctx, config) {
         if (!repo.ok || repo.body === undefined) continue
         const cloneUrl = String(repo.body.clone_url)
         const clone = await git(directory, [
-          '-c', `http.extraheader=Authorization: Bearer ${githubToken}`,
+          '-c', gitAuthHeader(),
           'clone', '--origin', 'origin', cloneUrl, '.',
         ])
         if (!clone.ok) continue
@@ -1012,6 +1043,7 @@ function createRuntime(ctx, config) {
       now: new Date().toISOString(),
       config: {
         workRoot,
+        proxy,
         defaultArchiveDays,
         githubConfigured: githubToken !== '',
         githubOwner,
@@ -1028,6 +1060,7 @@ function createRuntime(ctx, config) {
   function publicConfig() {
     return {
       workRoot: config.workRoot ?? '',
+      proxy,
       githubToken,
       githubOwner,
       githubPrivate: config.githubPrivate !== false,

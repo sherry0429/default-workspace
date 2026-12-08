@@ -16,6 +16,7 @@ Open **Plugins → Installed plugins → Git 工作区日历 → Configure** (th
 | Field | Meaning |
 | --- | --- |
 | `workRoot` | Base directory for branch worktrees. Cloned repositories are placed in the workspace's registered directory. Empty uses `$DSH_HOME/workspace-calendar`. |
+| `proxy` | HTTP(S) proxy for git operations, e.g. `http://127.0.0.1:7897`. Empty uses direct access. GitHub API requests use direct access. |
 | `githubToken` | GitHub token used to create repositories and push. Empty falls back to `GITHUB_TOKEN` or `GH_TOKEN`. |
 | `githubOwner` | GitHub account or organization that owns new repositories. Empty uses the token's user. An organization owner requires a token with permission to create repositories there. |
 | `githubPrivate` | Whether newly created GitHub repositories are private. Defaults to `true`; existing Git remotes are never changed. |
