@@ -113,6 +113,16 @@ function slugify(input) {
   return value || 'workspace'
 }
 
+/** Readable branch slug that keeps Unicode letters and numbers. */
+function branchSlug(input) {
+  return String(input ?? '')
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}_.-]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+}
+
 /** Branch name generated for a task. */
 function generatedBranch(sessionId) {
   const raw = String(sessionId)
@@ -131,7 +141,7 @@ function normalizeConfigPatch(input) {
   }
   if (typeof input.workRoot === 'string') patch.workRoot = input.workRoot.trim()
   if (typeof input.proxy === 'string') patch.proxy = input.proxy.trim()
-  if (typeof input.githubToken === 'string') patch.githubToken = input.githubToken.trim()
+  // githubToken is handled separately through the credential store.
   if (typeof input.githubOwner === 'string') patch.githubOwner = input.githubOwner.trim()
   if (typeof input.githubPrivate === 'boolean') patch.githubPrivate = input.githubPrivate
   if (typeof input.autoPush === 'boolean') patch.autoPush = input.autoPush
@@ -207,7 +217,6 @@ function createRuntime(ctx, config) {
   const proxy = (config.proxy || '').trim()
   activeProxy = proxy
   const stateFile = path.join(dshHome, 'workspace-calendar', 'state.json')
-  const githubToken = (config.githubToken || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim()
   const githubOwner = (config.githubOwner || '').trim()
   const defaultArchiveDays = Number.isFinite(config.defaultArchiveDays) ? config.defaultArchiveDays : 90
   const autoPush = config.autoPush !== false
@@ -311,10 +320,14 @@ function createRuntime(ctx, config) {
           : new Date().toISOString(),
         archivedAt: null,
         error: null,
+        goal: '',
+        autoBranch: true,
       }
       record.tasks[id] = task
     }
     if (task.branch === undefined || task.branch === null || task.branch === '') task.branch = generatedBranch(id)
+    if (task.goal === undefined || task.goal === null) task.goal = ''
+    if (task.autoBranch === undefined || task.autoBranch === null) task.autoBranch = true
     if (header !== undefined && header !== null && (task.createdAt === undefined || task.createdAt === null)) {
       task.createdAt = new Date(header.createdAt).toISOString()
     }
@@ -352,10 +365,27 @@ function createRuntime(ctx, config) {
     }
   }
 
+  /** Resolve the GitHub token from the credential store, then config/env fallbacks. */
+  async function resolveGithubToken() {
+    const credentials = ctx.get('credentials')
+    if (credentials !== undefined) {
+      try {
+        const record = await credentials.readRecord('workspace-calendar/github-token')
+        if (record !== undefined && record.kind === 'api-key' && typeof record.key === 'string' && record.key !== '') {
+          return record.key
+        }
+      } catch (error) {
+        ctx.logger.warn(`workspace-calendar: credential read failed: ${String(error)}`)
+      }
+    }
+    return (config.githubToken || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim()
+  }
+
   /** GitHub REST request. */
   async function githubRequest(pathname, init = {}) {
-    if (githubToken === '') {
-      const error = new Error('GitHub token is not configured; set githubToken or GITHUB_TOKEN')
+    const token = await resolveGithubToken()
+    if (token === '') {
+      const error = new Error('GitHub token is not configured; set it in the plugin configuration or GITHUB_TOKEN')
       error.code = 'github-not-configured'
       throw error
     }
@@ -363,7 +393,7 @@ function createRuntime(ctx, config) {
       ...init,
       headers: {
         accept: 'application/vnd.github+json',
-        authorization: `Bearer ${githubToken}`,
+        authorization: `Bearer ${token}`,
         'user-agent': 'dsh-workspace-calendar',
         ...(init.headers ?? {}),
       },
@@ -399,10 +429,10 @@ function createRuntime(ctx, config) {
   }
 
   /** Git HTTPS auth header. GitHub's git endpoint expects Basic user:token. */
-  function gitAuthHeader() {
+  function gitAuthHeader(token) {
     const user = githubOwner || githubTokenLogin
-    if (user === '') return `Authorization: Bearer ${githubToken}`
-    return `Authorization: Basic ${Buffer.from(`${user}:${githubToken}`).toString('base64')}`
+    if (user === '') return `Authorization: Bearer ${token}`
+    return `Authorization: Basic ${Buffer.from(`${user}:${token}`).toString('base64')}`
   }
 
   /** Find or create a GitHub repository for one workspace. */
@@ -545,7 +575,7 @@ function createRuntime(ctx, config) {
       if (githubTokenLogin === '' && githubOwner === '') {
         try { await githubOwnerInfo() } catch { /* fall back to Bearer */ }
       }
-      const auth = `http.extraheader=${gitAuthHeader()}`
+      const auth = `http.extraheader=${gitAuthHeader(token)}`
       const result = await git(directory, ['-c', auth, ...args])
       if (result.ok) return { ok: true }
       const fallback = await git(directory, ['-c', auth, 'push', '-u', 'origin', 'HEAD'])
@@ -558,7 +588,8 @@ function createRuntime(ctx, config) {
 
   /** Clone a matching GitHub repository into an empty workspace directory. */
   async function cloneIfAvailable(directory, record) {
-    if (githubToken === '') return false
+    const token = await resolveGithubToken()
+    if (token === '') return false
     try {
       const { owner } = await githubOwnerInfo()
       const baseName = slugify(record.repoName || record.title)
@@ -568,7 +599,7 @@ function createRuntime(ctx, config) {
         if (!repo.ok || repo.body === undefined) continue
         const cloneUrl = String(repo.body.clone_url)
         const clone = await git(directory, [
-          '-c', `http.extraheader=${gitAuthHeader()}`,
+          '-c', `http.extraheader=${gitAuthHeader(token)}`,
           'clone', '--origin', 'origin', cloneUrl, '.',
         ])
         if (!clone.ok) continue
@@ -584,25 +615,47 @@ function createRuntime(ctx, config) {
   }
 
   /** Generate and commit README.md and AGENTS.md once per workspace repository. */
-  async function ensureWorkspaceDocs(directory, workspace, record) {
+  async function ensureWorkspaceDocs(directory, workspace, record, goal = '') {
     const root = await repositoryRoot(directory)
     const readmePath = path.join(root, 'README.md')
     const agentsPath = path.join(root, 'AGENTS.md')
+    const title = workspace.title || path.basename(directory)
+    const createdAt = workspace.createdAt || new Date().toISOString()
+    const remote = record.remoteUrl || 'not configured'
+    const about = [
+      '## About this project',
+      '',
+      `${title} is a DeepSeek Harness workspace managed as a Git repository by the workspace calendar plugin. Each task is a branch; the plugin provides a calendar for browsing workspace lifetimes and tasks.`,
+      '',
+    ].join('\n')
+    const goalSection = [
+      '## Branch goal',
+      '',
+      goal || '',
+      '',
+    ].join('\n')
     const hasReadme = existsSync(readmePath)
     const hasAgents = existsSync(agentsPath)
     let readmeChanged = false
     if (hasReadme) {
       const current = await fs.readFile(readmePath, 'utf8')
-      const withoutPath = current.replace(/^- Workspace path: .*$/m, '').replace(/\n{3,}/g, '\n\n')
-      if (withoutPath !== current) {
-        await fs.writeFile(readmePath, withoutPath, 'utf8')
+      let next = current.replace(/^- Workspace path: .*$/m, '').replace(/\n{3,}/g, '\n\n')
+      if (!/^## About this project$/m.test(next)) {
+        next = /^## Tasks and branches$/m.test(next)
+          ? next.replace(/^## Tasks and branches$/m, `${about}\n## Tasks and branches`)
+          : `${next.trimEnd()}\n\n${about}`
+      }
+      if (!/^## Branch goal$/m.test(next)) {
+        next = /^## Tasks and branches$/m.test(next)
+          ? next.replace(/^## Tasks and branches$/m, `${goalSection}\n## Tasks and branches`)
+          : `${next.trimEnd()}\n\n${goalSection}`
+      }
+      if (next !== current) {
+        await fs.writeFile(readmePath, next, 'utf8')
         readmeChanged = true
       }
     }
     if (hasReadme && hasAgents && !readmeChanged) return false
-    const title = workspace.title || path.basename(directory)
-    const createdAt = workspace.createdAt || new Date().toISOString()
-    const remote = record.remoteUrl || 'not configured'
     if (!hasReadme) {
       await fs.writeFile(readmePath, [
         `# ${title}`,
@@ -612,6 +665,8 @@ function createRuntime(ctx, config) {
         `- Created: ${createdAt}`,
         `- Remote: ${remote}`,
         '',
+        about,
+        goalSection,
         '## Tasks and branches',
         '',
         'This workspace is one Git repository. Each task is a separate Git branch; multiple tasks may share a branch. The plugin creates a worktree for a task when its agent starts, when it is opened in VS Code, or when it is explicitly opened.',
@@ -687,12 +742,13 @@ function createRuntime(ctx, config) {
           }
         }
       }
+      const token = await resolveGithubToken()
       if (!hasGit.ok) {
         const empty = await isDirectoryEmpty(directory)
         const cloned = empty ? await cloneIfAvailable(directory, record) : false
         if (!cloned) {
           await initializeRepository(directory)
-          if (githubToken !== '') {
+          if (token !== '') {
             const repository = await ensureGithubRepository(record)
             await setOrigin(directory, repository.cloneUrl)
             record.remoteUrl = repository.cloneUrl
@@ -702,7 +758,7 @@ function createRuntime(ctx, config) {
       }
       const remote = await remoteUrl(directory)
       let remoteCreated = false
-      if (remote === undefined && githubToken !== '') {
+      if (remote === undefined && token !== '') {
         const repository = await ensureGithubRepository(record)
         await setOrigin(directory, repository.cloneUrl)
         record.remoteUrl = repository.cloneUrl
@@ -712,10 +768,10 @@ function createRuntime(ctx, config) {
         record.remoteUrl = remote
       }
       const docsChanged = await ensureWorkspaceDocs(directory, workspace, record)
-      if ((remoteCreated || docsChanged) && autoPush && githubToken !== '' && record.remoteUrl !== null) {
+      if ((remoteCreated || docsChanged) && autoPush && token !== '' && record.remoteUrl !== null) {
         const branchResult = await git(directory, ['branch', '--show-current'])
         const branch = branchResult.ok && branchResult.out !== '' ? branchResult.out : 'main'
-        const pushed = await pushBranch(directory, branch, githubToken)
+        const pushed = await pushBranch(directory, branch, token)
         if (!pushed.ok) ctx.logger.warn(`workspace-calendar: docs push failed: ${pushed.error}`)
       }
       await withState(st => {
@@ -752,6 +808,74 @@ function createRuntime(ctx, config) {
       .finally(() => { ensureInFlight.delete(id) })
   }
 
+  /** Rename generated task branches to readable slugs from live session titles. */
+  async function autoNameTaskBranches(workspaces) {
+    const agents = ctx.get('agents')
+    const sessionTitle = ctx.get('sessionTitle')
+    if (agents === undefined || sessionTitle === undefined) return
+    for (const workspace of workspaces) {
+      const record = state.workspaces[String(workspace.id)]
+      if (record === undefined) continue
+      for (const [sessionId, task] of Object.entries(record.tasks ?? {})) {
+        if (task.autoBranch === false) continue
+        if (task.branch !== generatedBranch(sessionId)) continue
+        const agent = agents.get(sessionId)
+        if (agent === undefined) continue
+        let title
+        try { title = sessionTitle.get(agent.session)?.title } catch { title = undefined }
+        if (typeof title !== 'string' || title === '') continue
+        await withState(st => {
+          const current = st.workspaces[String(workspace.id)]?.tasks?.[sessionId]
+          if (current !== undefined) current.goal = title
+        })
+        const slug = branchSlug(title)
+        if (slug === '') continue
+        const target = `task-${slug}`
+        if (target === task.branch) {
+          await withState(st => {
+            const current = st.workspaces[String(workspace.id)]?.tasks?.[sessionId]
+            if (current !== undefined) current.autoBranch = false
+          })
+          continue
+        }
+        const branches = await listBranches(workspace.path)
+        if (branches.includes(target)) {
+          await withState(st => {
+            const current = st.workspaces[String(workspace.id)]?.tasks?.[sessionId]
+            if (current !== undefined) {
+              current.branch = target
+              current.worktreePath = null
+              current.autoBranch = false
+            }
+          })
+          continue
+        }
+        const renamed = await git(workspace.path, ['branch', '-m', task.branch, target])
+        if (!renamed.ok) {
+          ctx.logger.warn(`workspace-calendar: branch rename failed for ${sessionId}: ${renamed.err}`)
+          continue
+        }
+        await withState(st => {
+          const current = st.workspaces[String(workspace.id)]?.tasks?.[sessionId]
+          if (current !== undefined) {
+            current.branch = target
+            current.autoBranch = false
+          }
+        })
+        const token = await resolveGithubToken()
+        if (token !== '' && autoPush) {
+          const pushed = await pushBranch(workspace.path, target, token)
+          if (!pushed.ok) ctx.logger.warn(`workspace-calendar: readable branch push failed: ${pushed.error}`)
+          const remote = await remoteUrl(workspace.path)
+          if (remote !== undefined && /github\.com/i.test(remote)) {
+            const auth = `http.extraheader=${gitAuthHeader(token)}`
+            await git(workspace.path, ['-c', auth, 'push', 'origin', '--delete', task.branch])
+          }
+        }
+      }
+    }
+  }
+
   /** Poll workspaces and sessions, assigning branches and archive times. */
   async function tick() {
     if (stopped || tickRunning) return
@@ -786,6 +910,7 @@ function createRuntime(ctx, config) {
           }
         }
       })
+      await autoNameTaskBranches(workspaces)
       for (const workspace of workspaces) {
         const record = state.workspaces[String(workspace.id)]
         if (record === undefined) continue
@@ -839,7 +964,7 @@ function createRuntime(ctx, config) {
     }
     const ensureDocs = async target => {
       try {
-        await ensureWorkspaceDocs(target, workspace, record)
+        await ensureWorkspaceDocs(target, workspace, record, task.goal || '')
       } catch (error) {
         ctx.logger.warn(`workspace-calendar: workspace docs failed for ${target}: ${String(error)}`)
       }
@@ -944,6 +1069,7 @@ function createRuntime(ctx, config) {
         target.branch = trimmed
         target.worktreePath = null
         target.error = null
+        target.autoBranch = false
       }
     })
     const worktree = await ensureTaskWorktree(workspace.id, sessionId)
@@ -1037,9 +1163,10 @@ function createRuntime(ctx, config) {
     const record = state.workspaces[String(workspace.id)]
     if (record === undefined) throw new Error('workspace is not initialized')
     const branches = await listBranches(workspace.path)
+    const token = await resolveGithubToken()
     const results = []
     for (const branch of branches) {
-      results.push({ branch, ...(await pushBranch(workspace.path, branch, githubToken)) })
+      results.push({ branch, ...(await pushBranch(workspace.path, branch, token)) })
     }
     return { workspaceId: String(workspace.id), branches: results }
   }
@@ -1068,10 +1195,34 @@ function createRuntime(ctx, config) {
       }
     })
     let pushed
-    if (autoPush && githubToken !== '') {
+    const token = await resolveGithubToken()
+    if (autoPush && token !== '') {
       try { pushed = await syncWorkspace(workspaceId) } catch (error) { pushed = { error: String(error) } }
     }
     return { workspaceId: String(workspace.id), archivedAt: now, failures, pushed }
+  }
+
+  /** Restore every archived task of a workspace and clear its archive time. */
+  async function unarchiveWorkspace(workspaceId) {
+    await ensureStateLoaded()
+    const workspace = ctx.workspaceRegistry.get(workspaceId)
+    if (workspace === undefined) throw new Error(`unknown workspace: ${workspaceId}`)
+    const failures = []
+    for (const sessionId of workspace.sessionIds) {
+      try {
+        await ctx.workspaceRegistry.unarchiveSession(sessionId)
+      } catch (error) {
+        failures.push({ sessionId: String(sessionId), error: String(error) })
+      }
+    }
+    await withState(st => {
+      const record = st.workspaces[String(workspace.id)]
+      if (record !== undefined) {
+        record.archivedAt = null
+        for (const task of Object.values(record.tasks ?? {})) task.archivedAt = null
+      }
+    })
+    return { workspaceId: String(workspace.id), archivedAt: null, failures }
   }
 
   /** Build the Client-facing state. */
@@ -1119,6 +1270,7 @@ function createRuntime(ctx, config) {
         tasks,
       }
     }))
+    const token = await resolveGithubToken()
     return {
       ok: true,
       now: new Date().toISOString(),
@@ -1126,7 +1278,7 @@ function createRuntime(ctx, config) {
         workRoot,
         proxy,
         defaultArchiveDays,
-        githubConfigured: githubToken !== '',
+        githubConfigured: token !== '',
         githubOwner,
         githubPrivate: config.githubPrivate !== false,
         autoPush,
@@ -1138,25 +1290,35 @@ function createRuntime(ctx, config) {
   }
 
   /** Current resolved configuration, safe to show in the config form. */
-  function publicConfig() {
+  async function publicConfig() {
+    const credentials = ctx.get('credentials')
+    let githubTokenSet = false
+    if (credentials !== undefined) {
+      try {
+        const info = await credentials.describeRecord('workspace-calendar/github-token')
+        githubTokenSet = info?.configured === true
+      } catch { /* the fallback below still answers */ }
+    }
+    if (!githubTokenSet) githubTokenSet = (await resolveGithubToken()) !== ''
     return {
       workRoot: config.workRoot ?? '',
       proxy,
-      githubToken,
       githubOwner,
       githubPrivate: config.githubPrivate !== false,
       defaultArchiveDays,
       autoPush,
       vscodeCommand,
+      githubTokenSet,
     }
   }
 
-  /** Read or update the plugin configuration. */
+  /** Read or update the plugin configuration. The token lives in the credential store. */
   async function handleConfig(req, res) {
     try {
       if (req.method === 'GET') {
+        const config = await publicConfig()
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-        res.end(JSON.stringify({ ok: true, config: publicConfig(), githubConfigured: githubToken !== '' }))
+        res.end(JSON.stringify({ ok: true, config, githubConfigured: config.githubTokenSet }))
         return
       }
       if (req.method !== 'POST') {
@@ -1167,20 +1329,84 @@ function createRuntime(ctx, config) {
       const chunks = []
       for await (const chunk of req) chunks.push(chunk)
       const input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
-      const patch = normalizeConfigPatch(input)
-      const editor = ctx.get('configEditor')
-      const entry = ctx.fiber.entry
-      if (editor === undefined || entry === undefined) {
-        throw new Error('Configuration cannot be saved in this profile')
+      const credentials = ctx.get('credentials')
+      const newToken = typeof input.githubToken === 'string' ? input.githubToken.trim() : ''
+      if (newToken !== '' && credentials !== undefined) {
+        await credentials.modifyRecord('workspace-calendar/github-token', async () => ({ kind: 'api-key', key: newToken }))
       }
-      await editor.edit(entry, current => ({ ...(current ?? {}), ...patch }))
-      const next = { ...publicConfig(), ...patch }
+      if (input.clearGithubToken === true && credentials !== undefined) {
+        await credentials.deleteRecord('workspace-calendar/github-token')
+      }
+      const patch = normalizeConfigPatch(input)
+      if (Object.keys(patch).length > 0) {
+        const editor = ctx.get('configEditor')
+        const entry = ctx.fiber.entry
+        if (editor === undefined || entry === undefined) {
+          throw new Error('Configuration cannot be saved in this profile')
+        }
+        await editor.edit(entry, current => ({ ...(current ?? {}), ...patch }))
+      }
+      const config = await publicConfig()
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
-      res.end(JSON.stringify({
-        ok: true,
-        config: next,
-        githubConfigured: String(next.githubToken ?? '').trim() !== '',
-      }))
+      res.end(JSON.stringify({ ok: true, config, githubConfigured: config.githubTokenSet }))
+    } catch (error) {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, error: { message: String(error?.message ?? error) } }))
+    }
+  }
+
+  /** Export the non-secret plugin configuration. */
+  async function handleExport(req, res) {
+    try {
+      const config = await publicConfig()
+      const exported = {
+        version: 1,
+        plugin: '@local/workspace-calendar',
+        exportedAt: new Date().toISOString(),
+        config: {
+          workRoot: config.workRoot,
+          proxy: config.proxy,
+          githubOwner: config.githubOwner,
+          githubPrivate: config.githubPrivate,
+          defaultArchiveDays: config.defaultArchiveDays,
+          autoPush: config.autoPush,
+          vscodeCommand: config.vscodeCommand,
+        },
+      }
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify(exported))
+    } catch (error) {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, error: { message: String(error?.message ?? error) } }))
+    }
+  }
+
+  /** Import the non-secret plugin configuration; the token is never imported. */
+  async function handleImport(req, res) {
+    try {
+      if (req.method !== 'POST') {
+        res.writeHead(405, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: false, error: { message: 'method not allowed' } }))
+        return
+      }
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      const input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
+      const source = input !== null && typeof input === 'object' && input.config !== null && typeof input.config === 'object'
+        ? input.config
+        : input
+      const patch = normalizeConfigPatch(source)
+      if (Object.keys(patch).length > 0) {
+        const editor = ctx.get('configEditor')
+        const entry = ctx.fiber.entry
+        if (editor === undefined || entry === undefined) {
+          throw new Error('Configuration cannot be saved in this profile')
+        }
+        await editor.edit(entry, current => ({ ...(current ?? {}), ...patch }))
+      }
+      const config = await publicConfig()
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: true, config, githubConfigured: config.githubTokenSet }))
     } catch (error) {
       res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify({ ok: false, error: { message: String(error?.message ?? error) } }))
@@ -1247,6 +1473,12 @@ function createRuntime(ctx, config) {
           const result = await archiveWorkspace(workspaceId)
           return json({ ok: true, ...result })
         }
+        case 'restore': {
+          const workspaceId = query.get('workspaceId')
+          if (workspaceId === null) throw new Error('workspaceId is required')
+          const result = await unarchiveWorkspace(workspaceId)
+          return json({ ok: true, ...result })
+        }
         case 'sync': {
           const workspaceId = query.get('workspaceId')
           if (workspaceId === null) throw new Error('workspaceId is required')
@@ -1285,6 +1517,27 @@ function createRuntime(ctx, config) {
     }
   }
 
+  /** Move a legacy plaintext config token into the credential store and clear it. */
+  async function migrateConfigToken() {
+    const credentials = ctx.get('credentials')
+    const configToken = (config.githubToken || '').trim()
+    if (credentials === undefined || configToken === '') return
+    try {
+      const record = await credentials.readRecord('workspace-calendar/github-token')
+      const stored = record !== undefined && record.kind === 'api-key' && typeof record.key === 'string' ? record.key : ''
+      if (stored === '') {
+        await credentials.modifyRecord('workspace-calendar/github-token', async () => ({ kind: 'api-key', key: configToken }))
+      }
+      const editor = ctx.get('configEditor')
+      const entry = ctx.fiber.entry
+      if (editor !== undefined && entry !== undefined) {
+        await editor.edit(entry, current => ({ ...(current ?? {}), githubToken: '' }))
+      }
+    } catch (error) {
+      ctx.logger.warn(`workspace-calendar: config token migration failed: ${String(error)}`)
+    }
+  }
+
   /** Start timers, listeners, and routes. */
   async function start() {
     await ensureStateLoaded()
@@ -1318,7 +1571,7 @@ function createRuntime(ctx, config) {
         }
       })
     }), 'workspace-calendar: unarchive observer')
-    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'sync', 'debug']) {
+    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'restore', 'sync', 'debug']) {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: `${ROUTE_PREFIX}/${action}`,
@@ -1335,6 +1588,20 @@ function createRuntime(ctx, config) {
       path: `${ROUTE_PREFIX}/config`,
       handler: handleConfig,
     }), 'workspace-calendar: config route')
+    ctx.effect(() => ctx.webServer.register({
+      kind: 'exact',
+      path: `${ROUTE_PREFIX}/config/export`,
+      handler: handleExport,
+    }), 'workspace-calendar: config export route')
+    ctx.effect(() => ctx.webServer.register({
+      kind: 'exact',
+      path: `${ROUTE_PREFIX}/config/import`,
+      handler: handleImport,
+    }), 'workspace-calendar: config import route')
+    ctx.effect(() => {
+      const timer = setTimeout(() => { void migrateConfigToken() }, 500)
+      return () => { clearTimeout(timer) }
+    }, 'workspace-calendar: config token migration')
   }
 
   /** Stop the runtime. */

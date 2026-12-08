@@ -42,6 +42,7 @@ window.__ModuleLoader__.load({
       'workspace.rename': '重命名',
       'workspace.delete': '删除',
       'workspace.archive': '归档工作区',
+      'workspace.restore': '恢复工作区',
       'workspace.sync': '同步到远程',
       'workspace.vscode': '在 VS Code 中打开',
       'workspace.newTask': '新建任务',
@@ -69,6 +70,8 @@ window.__ModuleLoader__.load({
       'modal.deleteDesc': '将从工作区列表移除“{name}”。文件夹与会话记录会保留，会话会出现在“未分组”下。',
       'modal.archiveWorkspace': '归档工作区',
       'modal.archiveDesc': '将归档“{name}”的全部任务，并停止仍在运行的工作。',
+      'modal.restoreWorkspace': '恢复工作区',
+      'modal.restoreDesc': '将恢复“{name}”的全部任务，并清除归档时间。',
       'modal.vscodeMissing': '需要先安装 VS Code',
       'modal.vscodeMissingDesc': '未找到 `code` 命令。请先安装 Visual Studio Code，并确保命令行工具可用。',
       'modal.vscodeDownload': '下载 VS Code',
@@ -76,6 +79,8 @@ window.__ModuleLoader__.load({
       'toast.deleted': '工作区已删除',
       'toast.archived': '工作区已归档',
       'toast.archiveFailed': '归档完成，但 {n} 个任务失败',
+      'toast.restored': '工作区已恢复',
+      'toast.restoreFailed': '恢复完成，但 {n} 个任务失败',
       'toast.synced': '已同步 {n} 个分支',
       'toast.syncFailed': '同步失败：{message}',
       'toast.branchUpdated': '分支已更新',
@@ -116,6 +121,14 @@ window.__ModuleLoader__.load({
       'config.vscodeCommand': 'VS Code 命令',
       'config.defaultRoot': '默认目录',
       'config.days': '天',
+      'config.tokenSet': '已保存（留空保持不变）',
+      'config.clearToken': '清除已保存的令牌',
+      'config.export': '导出配置',
+      'config.import': '导入配置',
+      'config.exportFailed': '导出失败',
+      'config.importFailed': '导入失败',
+      'toast.exported': '配置已导出',
+      'toast.imported': '配置已导入',
       'calendar.loading': '正在加载日历…',
       'calendar.error': '日历加载失败：{message}',
       'calendar.retry': '重试',
@@ -133,6 +146,7 @@ window.__ModuleLoader__.load({
       'calendar.drawer.noTasks': '暂无任务',
       'calendar.drawer.openVscode': '在 VS Code 中打开',
       'calendar.drawer.archive': '归档工作区',
+      'calendar.drawer.restore': '恢复工作区',
       'calendar.drawer.sync': '同步',
       'calendar.drawer.branch': '分支',
       'calendar.drawer.openChat': '打开聊天',
@@ -188,6 +202,7 @@ window.__ModuleLoader__.load({
       'workspace.rename': 'Rename',
       'workspace.delete': 'Delete',
       'workspace.archive': 'Archive workspace',
+      'workspace.restore': 'Restore workspace',
       'workspace.sync': 'Sync remote',
       'workspace.vscode': 'Open in VS Code',
       'workspace.newTask': 'New task',
@@ -215,6 +230,8 @@ window.__ModuleLoader__.load({
       'modal.deleteDesc': 'This removes “{name}” from the workspace list. The folder and session logs are kept; its sessions appear under Ungrouped.',
       'modal.archiveWorkspace': 'Archive workspace',
       'modal.archiveDesc': 'This archives every task in “{name}” and stops any work still running.',
+      'modal.restoreWorkspace': 'Restore workspace',
+      'modal.restoreDesc': 'This restores every task in “{name}” and clears its archive time.',
       'modal.vscodeMissing': 'Install VS Code first',
       'modal.vscodeMissingDesc': 'The `code` command was not found. Install Visual Studio Code and make its command-line launcher available.',
       'modal.vscodeDownload': 'Download VS Code',
@@ -222,6 +239,8 @@ window.__ModuleLoader__.load({
       'toast.deleted': 'Workspace deleted',
       'toast.archived': 'Workspace archived',
       'toast.archiveFailed': 'Archived, but {n} tasks failed',
+      'toast.restored': 'Workspace restored',
+      'toast.restoreFailed': 'Restored, but {n} tasks failed',
       'toast.synced': 'Synced {n} branches',
       'toast.syncFailed': 'Sync failed: {message}',
       'toast.branchUpdated': 'Branch updated',
@@ -262,6 +281,14 @@ window.__ModuleLoader__.load({
       'config.vscodeCommand': 'VS Code command',
       'config.defaultRoot': 'default directory',
       'config.days': 'days',
+      'config.tokenSet': 'Saved (leave empty to keep)',
+      'config.clearToken': 'Clear saved token',
+      'config.export': 'Export configuration',
+      'config.import': 'Import configuration',
+      'config.exportFailed': 'Export failed',
+      'config.importFailed': 'Import failed',
+      'toast.exported': 'Configuration exported',
+      'toast.imported': 'Configuration imported',
       'calendar.loading': 'Loading calendar…',
       'calendar.error': 'Calendar failed to load: {message}',
       'calendar.retry': 'Retry',
@@ -279,6 +306,7 @@ window.__ModuleLoader__.load({
       'calendar.drawer.noTasks': 'No tasks yet',
       'calendar.drawer.openVscode': 'Open in VS Code',
       'calendar.drawer.archive': 'Archive workspace',
+      'calendar.drawer.restore': 'Restore workspace',
       'calendar.drawer.sync': 'Sync',
       'calendar.drawer.branch': 'Branch',
       'calendar.drawer.openChat': 'Open chat',
@@ -667,7 +695,7 @@ window.__ModuleLoader__.load({
         wide, expandSidebar, useWorkspaces, useSessions, usePanelInfo, renderSlot, renderFactorySlot,
         useSectionScroller, useDirectoryFlow, t,
         openTask, startSession, createWorkspace, renameWorkspace, deleteWorkspace,
-        archiveWorkspace, syncWorkspace, openVscode, selectCalendar, refresh,
+        archiveWorkspace, restoreWorkspace, syncWorkspace, openVscode, selectCalendar, refresh,
       } = props
       const workspaceSnapshot = useWorkspaces(snapshot => snapshot)
       const sessionList = useSessions(snapshot => snapshot)
@@ -858,8 +886,23 @@ window.__ModuleLoader__.load({
                 h(EditIcon, { size: 14 }), t('workspace.rename')),
               h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); void handleVscode({ workspaceId: workspace.workspaceId }) } },
                 h(VscodeIcon, { size: 14 }), t('workspace.vscode')),
-              h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); openWorkspaceModal('archive', workspace.workspaceId, workspace.title) } },
-                h(ArchiveIcon, { size: 14 }), t('workspace.archive')),
+              archived
+                ? h('button', {
+                  type: 'button', className: 'wc-menu-item', disabled: busy === `restore:${workspace.workspaceId}`,
+                  onClick: () => {
+                    setMenu(null)
+                    void runAction(`restore:${workspace.workspaceId}`, async () => {
+                      try {
+                        const result = await restoreWorkspace(workspace.workspaceId)
+                        if (result.failures?.length > 0) notify(t('toast.restoreFailed', { n: result.failures.length }), 'error')
+                        else notify(t('toast.restored'))
+                        void refresh()
+                      } catch (error) { showError(error) }
+                    })
+                  },
+                }, h(ArchiveIcon, { size: 14 }), t('workspace.restore'))
+                : h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); openWorkspaceModal('archive', workspace.workspaceId, workspace.title) } },
+                  h(ArchiveIcon, { size: 14 }), t('workspace.archive')),
               h('button', {
                 type: 'button', className: 'wc-menu-item', disabled: busy === `sync:${workspace.workspaceId}`,
                 onClick: () => {
@@ -1090,7 +1133,7 @@ window.__ModuleLoader__.load({
     function CalendarPanel(props) {
       const {
         useWorkspaces, useSessions, t,
-        openTask, openVscode, archiveWorkspace, syncWorkspace, refresh, selectCalendar,
+        openTask, openVscode, archiveWorkspace, restoreWorkspace, syncWorkspace, refresh, selectCalendar,
       } = props
       const calendar = useStore(stateStore)
       const selection = useStore(selectionStore)
@@ -1189,14 +1232,15 @@ window.__ModuleLoader__.load({
             h(TextButton, {
               tone: 'default', disabled: busy === 'archive',
               onClick: () => {
+                const archived = selectedHost.archivedAt !== undefined && selectedHost.archivedAt !== null
                 setBusy('archive')
-                void archiveWorkspace(selectedHost.workspaceId).then(result => {
-                  if (result.failures?.length > 0) notify(t('toast.archiveFailed', { n: result.failures.length }), 'error')
-                  else notify(t('toast.archived'))
+                void (archived ? restoreWorkspace(selectedHost.workspaceId) : archiveWorkspace(selectedHost.workspaceId)).then(result => {
+                  if (result.failures?.length > 0) notify(t(archived ? 'toast.restoreFailed' : 'toast.archiveFailed', { n: result.failures.length }), 'error')
+                  else notify(t(archived ? 'toast.restored' : 'toast.archived'))
                   void refresh()
                 }).catch(error => showError(error)).finally(() => setBusy(null))
               },
-            }, h(ArchiveIcon, { size: 14 }), t('calendar.drawer.archive')),
+            }, h(ArchiveIcon, { size: 14 }), t(selectedHost.archivedAt ? 'calendar.drawer.restore' : 'calendar.drawer.archive')),
             h(TextButton, {
               tone: 'default', disabled: busy === 'sync',
               onClick: () => {
@@ -1283,6 +1327,9 @@ window.__ModuleLoader__.load({
     function ConfigForm(props) {
       const { t, loadConfig, saveConfig, view } = props
       const [state, setState] = React.useState({ status: 'loading', values: null, error: null, saving: false, saved: false })
+      const [tokenDraft, setTokenDraft] = React.useState('')
+      const [clearToken, setClearToken] = React.useState(false)
+      const fileRef = React.useRef(null)
       React.useEffect(() => {
         let cancelled = false
         void loadConfig()
@@ -1306,11 +1353,53 @@ window.__ModuleLoader__.load({
       const update = (key, value) => setState(current => ({ ...current, values: { ...current.values, [key]: value }, saved: false }))
       const save = () => {
         setState(current => ({ ...current, saving: true, error: null, saved: false }))
-        void saveConfig(values).then(next => {
+        void saveConfig({ ...values, githubToken: tokenDraft, clearGithubToken: clearToken }).then(next => {
+          setTokenDraft('')
+          setClearToken(false)
           setState({ status: 'ready', values: next, error: null, saving: false, saved: true })
         }).catch(error => {
           setState(current => ({ ...current, saving: false, error: error instanceof Error ? error.message : String(error) }))
         })
+      }
+      const exportConfig = () => {
+        void fetch(`${API}/config/export`, { cache: 'no-store' }).then(async response => {
+          const data = await response.json()
+          if (!response.ok || data?.ok === false) throw new Error(data?.error?.message ?? `HTTP ${response.status}`)
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+          const url = URL.createObjectURL(blob)
+          const link = document.createElement('a')
+          link.href = url
+          link.download = 'workspace-calendar-config.json'
+          document.body.appendChild(link)
+          link.click()
+          link.remove()
+          URL.revokeObjectURL(url)
+          notify(t('toast.exported'))
+        }).catch(error => showError(error, `${t('config.exportFailed')}: `))
+      }
+      const importFile = event => {
+        const file = event.target.files?.[0]
+        event.target.value = ''
+        if (file === undefined) return
+        const reader = new FileReader()
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result ?? '{}'))
+            void fetch(`${API}/config/import`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(parsed),
+            }).then(async response => {
+              const data = await response.json().catch(() => undefined)
+              if (!response.ok || data?.ok === false) throw new Error(data?.error?.message ?? `HTTP ${response.status}`)
+              setState({ status: 'ready', values: data.config, error: null, saving: false, saved: true })
+              notify(t('toast.imported'))
+            }).catch(error => showError(error, `${t('config.importFailed')}: `))
+          } catch (error) {
+            showError(error, `${t('config.importFailed')}: `)
+          }
+        }
+        reader.readAsText(file)
       }
       const textField = (key, label, placeholder, type = 'text') => h('label', { key, className: 'wc-config-row' },
         h('span', { className: 'wc-config-label' }, label),
@@ -1346,13 +1435,29 @@ window.__ModuleLoader__.load({
         textField('workRoot', t('config.workRoot'), t('config.workRootPlaceholder')),
         textField('proxy', t('config.proxy'), t('config.proxyPlaceholder')),
         textField('githubOwner', t('config.githubOwner'), t('config.githubOwnerPlaceholder')),
-        textField('githubToken', t('config.githubToken'), t('config.githubTokenPlaceholder'), 'password'),
+        h('label', { className: 'wc-config-row' },
+          h('span', { className: 'wc-config-label' }, t('config.githubToken')),
+          h('input', {
+            className: 'wc-input',
+            type: 'password',
+            value: tokenDraft,
+            placeholder: values.githubTokenSet ? t('config.tokenSet') : t('config.githubTokenPlaceholder'),
+            onChange: event => setTokenDraft(event.target.value),
+          }),
+          h('label', { className: 'wc-config-check' },
+            h('input', { type: 'checkbox', checked: clearToken, onChange: event => setClearToken(event.target.checked) }),
+            h('span', null, t('config.clearToken')),
+          ),
+        ),
         checkField('githubPrivate', t('config.githubPrivate')),
         numberField('defaultArchiveDays', t('config.defaultArchiveDays')),
         checkField('autoPush', t('config.autoPush')),
         textField('vscodeCommand', t('config.vscodeCommand'), 'code'),
         h('div', { className: 'wc-config-actions' },
           h(TextButton, { tone: 'primary', disabled: state.saving, onClick: save }, state.saving ? t('config.saving') : t('config.save')),
+          h(TextButton, { onClick: exportConfig }, t('config.export')),
+          h(TextButton, { onClick: () => fileRef.current?.click() }, t('config.import')),
+          h('input', { ref: fileRef, type: 'file', accept: 'application/json,.json', style: { display: 'none' }, onChange: importFile }),
           state.saved ? h('span', { className: 'wc-config-saved' }, t('config.saved')) : null,
         ),
         state.error ? h('div', { className: 'wc-config-error' }, `${t('config.error')}: ${state.error}`) : null,
@@ -1582,6 +1687,7 @@ window.__ModuleLoader__.load({
         }
         const assignBranch = async (sessionId, branch) => api('branch', { sessionId, branch })
         const archiveWorkspace = async workspaceId => api('archive', { workspaceId })
+        const restoreWorkspace = async workspaceId => api('restore', { workspaceId })
         const syncWorkspace = async workspaceId => api('sync', { workspaceId })
         const loadConfig = async () => {
           const result = await api('config')
@@ -1619,6 +1725,7 @@ window.__ModuleLoader__.load({
           renameWorkspace: (workspaceId, title) => ctx.workspaces.rename(workspaceId, title),
           deleteWorkspace: workspaceId => ctx.workspaces.delete(workspaceId),
           archiveWorkspace,
+          restoreWorkspace,
           syncWorkspace,
           openVscode,
           selectCalendar,
@@ -1666,6 +1773,7 @@ window.__ModuleLoader__.load({
             openTask,
             openVscode,
             archiveWorkspace,
+            restoreWorkspace,
             syncWorkspace,
             assignBranch,
             refresh,
