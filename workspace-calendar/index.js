@@ -28,6 +28,7 @@ const GIT_TIMEOUT_MS = 120_000
 const MAX_BUFFER = 16 * 1024 * 1024
 const MARKER_FILE = '.dsh-cloud.json'
 const MARKER_TOKEN = 'dsh-cloud-workspace'
+const PUSH_NOTE_TOKEN = 'dsh-git-push-note'
 const PENDING_TTL_MS = 15 * 60_000
 const GIT_INFO_TTL_MS = 15_000
 const REPO_CACHE_TTL_MS = 120_000
@@ -237,6 +238,19 @@ function markerPayload(workspace, record) {
   }
 }
 
+/** Guidance appended to every generated AGENTS.md about pushes and credentials. */
+const AGENTS_PUSH_NOTE = [
+  '## Git push and credentials',
+  '',
+  "- The plugin's GitHub token lives in the DSH credential store, not in the system Git credential manager.",
+  '- Prefer the plugin sync action (GIT map or workspace menu → 同步) or let the plugin push; it applies the token as a transient HTTP header.',
+  '- A raw `git push`, `git fetch`, or `git ls-remote` in a shell uses the system Git credential helper and may pop a GitHub login dialog or fail with "could not read Username". That does not mean the plugin token is missing.',
+  '- If a manual push is required, configure Git credentials or use the plugin sync action instead.',
+  '',
+  `<!-- ${PUSH_NOTE_TOKEN} -->`,
+  '',
+].join('\n')
+
 /** Parse `git worktree list --porcelain`. */
 function parseWorktrees(output) {
   const entries = []
@@ -329,6 +343,10 @@ function createRuntime(ctx, config) {
           record.originChecked = false
           recordsChanged = true
         }
+        if (record.pushNoteReady === undefined) {
+          record.pushNoteReady = false
+          recordsChanged = true
+        }
       }
       if (state.version !== STATE_VERSION) {
         // Legacy records were created by the pre-cloud plugin, which managed
@@ -410,6 +428,7 @@ function createRuntime(ctx, config) {
         docsReady: false,
         markerReady: false,
         originChecked: false,
+        pushNoteReady: false,
         color: assignWorkspaceColor(st),
         tasks: {},
       }
@@ -862,14 +881,23 @@ function createRuntime(ctx, config) {
         '',
         agentsCloudNote,
         '',
+        AGENTS_PUSH_NOTE,
+        '',
         'This file is generated once by the plugin. Edit it freely; the plugin will not overwrite an existing file.',
         '',
       ].join('\n'), 'utf8')
       changed = true
     } else if (record.managed === true) {
       const current = await fs.readFile(agentsPath, 'utf8')
-      if (!current.includes(agentsCloudNote)) {
-        await fs.writeFile(agentsPath, `${current.trimEnd()}\n\n${agentsCloudNote}\n`, 'utf8')
+      let next = current
+      if (!next.includes(agentsCloudNote)) {
+        next = `${next.trimEnd()}\n\n${agentsCloudNote}\n`
+      }
+      if (!next.includes(PUSH_NOTE_TOKEN)) {
+        next = `${next.trimEnd()}\n\n${AGENTS_PUSH_NOTE}\n`
+      }
+      if (next !== current) {
+        await fs.writeFile(agentsPath, next, 'utf8')
         changed = true
       }
     }
@@ -884,7 +912,10 @@ function createRuntime(ctx, config) {
       await fs.rm(markerPath, { force: true })
       changed = true
     }
-    if (!changed) return false
+    if (!changed) {
+      if (record.managed === true) record.pushNoteReady = true
+      return false
+    }
     await ensureIdentity(root)
     const paths = ['README.md', 'AGENTS.md']
     if (existsSync(markerPath)) paths.push(MARKER_FILE)
@@ -894,6 +925,7 @@ function createRuntime(ctx, config) {
     if (!commit.ok && !/nothing to commit|no changes added/i.test(commit.err)) {
       throw new Error(`git commit workspace docs failed: ${commit.err}`)
     }
+    if (record.managed === true) record.pushNoteReady = true
     return true
   }
 
@@ -1064,6 +1096,7 @@ function createRuntime(ctx, config) {
           current.docsReady = true
           current.markerReady = true
           current.originChecked = record.originChecked === true
+          current.pushNoteReady = record.pushNoteReady === true
           current.managed = true
           if (record.remoteUrl !== undefined && record.remoteUrl !== null) current.remoteUrl = record.remoteUrl
           if (record.remoteHost !== undefined && record.remoteHost !== null) current.remoteHost = record.remoteHost
@@ -1488,7 +1521,7 @@ function createRuntime(ctx, config) {
       for (const workspace of workspaces) {
         const record = state.workspaces[String(workspace.id)]
         if (record === undefined || record.managed !== true) continue
-        const needs = record.gitStatus === 'pending' || record.gitStatus === 'error' || record.gitStatus === 'missing-path' || record.docsReady !== true || record.markerReady !== true || record.originChecked !== true
+        const needs = record.gitStatus === 'pending' || record.gitStatus === 'error' || record.gitStatus === 'missing-path' || record.docsReady !== true || record.markerReady !== true || record.originChecked !== true || record.pushNoteReady !== true
         if (!needs) continue
         const last = ensureAttempts.get(String(workspace.id)) ?? 0
         if (Date.now() - last >= 60_000) scheduleEnsure(workspace.id)

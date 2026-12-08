@@ -65,6 +65,10 @@ Open **Plugins → Installed plugins → 云·大肥鱼工作区 → Configure**
 | `autoPush` | Push the repository after archive, promotion, or an explicit sync. Defaults to `true`. |
 | `vscodeCommand` | Command used to launch VS Code. Defaults to `code`. |
 
+## Pushes and credentials
+
+The plugin stores its GitHub token in the DSH credential store and applies it to its own git pushes as a transient HTTP header. A raw `git push`, `git fetch`, or `git ls-remote` run in a shell uses the system Git credential helper instead, so it may open a GitHub login dialog or fail with `could not read Username`. That does not mean the plugin token is missing. Prefer the plugin's **同步** action (GIT map or workspace menu) or let the plugin push; configure Git credentials only when a manual push is required.
+
 ## Limitations
 
 - Existing Git repositories with a remote are never re-created or re-pointed; only a repository without any remote receives a GitHub remote.
