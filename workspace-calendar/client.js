@@ -989,6 +989,36 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function FixedHint({ tip, className, label, children }) {
+      const [position, setPosition] = React.useState(null)
+      const ref = React.useRef(null)
+      const show = () => {
+        if (tip === undefined || tip === null || tip === '') return
+        const rect = ref.current?.getBoundingClientRect()
+        if (rect === undefined) return
+        const width = Math.max(120, Math.min(260, window.innerWidth - 24))
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 12))
+        setPosition({ left, top: rect.bottom + 6, width })
+      }
+      const hide = () => setPosition(null)
+      return h(React.Fragment, null,
+        h('div', {
+          ref,
+          className,
+          'aria-label': label,
+          onMouseEnter: show,
+          onMouseLeave: hide,
+        }, children),
+        position === null ? null : h(Portal, null,
+          h('div', {
+            className: 'wc-hint-bubble wc-hint-fixed',
+            role: 'tooltip',
+            style: { left: `${position.left}px`, top: `${position.top}px`, width: `${position.width}px` },
+          }, tip),
+        ),
+      )
+    }
+
     function Modal({ open, title, description, children, footer, onClose }) {
       React.useEffect(() => {
         if (!open) return
@@ -2560,14 +2590,14 @@ window.__ModuleLoader__.load({
       })
       const linkCandidates = workspaces.filter(item => item.hasGit !== true || item.remoteUrl === null || item.remoteUrl === undefined)
 
-      const summaryCard = (key, value, tone, tip) => h('div', {
+      const summaryCard = (key, value, tone, tip) => h(FixedHint, {
         key,
-        className: `wc-gitmap-card wc-gitmap-card-${tone} ${tip ? 'wc-hint' : ''}`,
-        'aria-label': t(`gitmap.summary.${key}`),
+        tip,
+        className: `wc-gitmap-card wc-gitmap-card-${tone}`,
+        label: t(`gitmap.summary.${key}`),
       },
         h('div', { className: 'wc-gitmap-card-value' }, String(value ?? 0)),
         h('div', { className: 'wc-gitmap-card-label' }, t(`gitmap.summary.${key}`)),
-        tip ? h('span', { className: 'wc-hint-bubble', role: 'tooltip' }, tip) : null,
       )
 
       const workspaceRow = item => {
@@ -3039,6 +3069,7 @@ window.__ModuleLoader__.load({
       .wc-hint:hover .wc-hint-bubble, .wc-hint:focus-within .wc-hint-bubble { opacity: 1; visibility: visible; }
       .wc-hint-right .wc-hint-bubble { left: auto; right: 0; }
       .wc-hint-up .wc-hint-bubble { top: auto; bottom: calc(100% + 6px); }
+      .wc-hint-fixed { position: fixed; top: auto; left: auto; opacity: 1; visibility: visible; }
       .wc-tasks { margin: 0 0 2px 18px; border-left: 1px solid var(--dsw-alias-border-l1); padding-left: 4px; }
       .wc-task { display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 4px; border-radius: 5px; cursor: pointer; position: relative; }
       .wc-task:hover { background: var(--dsw-alias-bg-layer-2); }
@@ -3250,7 +3281,6 @@ window.__ModuleLoader__.load({
       .wc-gitmap-card-orphan .wc-gitmap-card-value { color: var(--dsw-alias-state-warn-primary); }
       .wc-gitmap-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
       .wc-gitmap-search { width: 220px; margin-top: 0; }
-      .wc-gitmap-card.wc-hint { display: block; }
       .wc-gitmap-searchbar { display: flex; align-items: center; gap: 8px; }
       .wc-gitmap-repo-search { flex: 1 1 auto; width: auto; min-width: 200px; margin-top: 0; }
       .wc-gitmap-search-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
