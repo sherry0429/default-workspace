@@ -3,7 +3,7 @@
 default-workspace is a DeepSeek Harness workspace managed as a Git repository by the workspace calendar plugin.
 
 - Created: 2026-11-05T06:50:02.326Z
-- Workspace path: C:/Users/pantianyou/.dsh/workspace-calendar/worktrees/default-workspace/task-e2fd060d-ea9
+
 - Remote: https://github.com/sherry0429/default-workspace.git
 
 ## Tasks and branches
