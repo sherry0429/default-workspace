@@ -76,7 +76,7 @@ window.__ModuleLoader__.load({
       'modal.restoreWorkspace': '恢复工作区',
       'modal.restoreDesc': '将恢复“{name}”的全部任务，并清除归档时间。',
       'modal.vscodeMissing': '需要先安装 VS Code',
-      'modal.vscodeMissingDesc': '未找到 `code` 命令。请先安装 Visual Studio Code，并确保命令行工具可用。',
+      'modal.vscodeMissingDesc': '未找到可用的 VS Code 启动方式。请先安装 Visual Studio Code；macOS 上可在 VS Code 命令面板执行“Shell Command: Install ‘code’ command in PATH”，或把 VS Code 安装到“应用程序”目录。',
       'modal.vscodeDownload': '下载 VS Code',
       'toast.renamed': '工作区已重命名',
       'toast.deleted': '工作区已删除',
@@ -261,7 +261,7 @@ window.__ModuleLoader__.load({
       'toast.linkFailed': '关联失败：{message}',
       'toast.gitmapRefreshed': 'GIT地图已刷新',
       'gitmap.title': 'GIT地图',
-      'gitmap.subtitle': '查看工作区与云端仓库的关联状态；找回已删除工作区的仓库记录。',
+      'gitmap.subtitle': '查看工作区与云端仓库的关联状态；搜索已有仓库并关联或找回为工作区。',
       'gitmap.refresh': '刷新',
       'gitmap.loading': '正在加载 GIT地图…',
       'gitmap.error': 'GIT地图加载失败：{message}',
@@ -280,7 +280,8 @@ window.__ModuleLoader__.load({
       'gitmap.filter.gitlab': 'GitLab',
       'gitmap.filter.local': '本地 Git',
       'gitmap.filter.none': '未同步',
-      'gitmap.filter.managed': '云·大肥鱼',
+      'gitmap.filter.managed': '大肥鱼工作区',
+      'gitmap.filter.label': '筛选工作区',
       'gitmap.workspace.managed': '云·大肥鱼',
       'gitmap.workspace.regular': '普通工作区',
       'gitmap.workspace.github': 'GitHub 云端',
@@ -291,31 +292,50 @@ window.__ModuleLoader__.load({
       'gitmap.workspace.missing': '目录缺失',
       'gitmap.workspace.tasks': '{n} 个任务',
       'gitmap.workspace.promote': '转为云工作区',
+      'gitmap.workspace.promoteTip': '转为云工作区：初始化 Git、写入云标记，并按需创建或关联云端仓库。',
+      'gitmap.workspace.promoting': '转化中…',
       'gitmap.workspace.demote': '还原',
+      'gitmap.workspace.demoting': '还原中…',
       'gitmap.workspace.sync': '同步',
+      'gitmap.workspace.syncing': '同步中…',
       'gitmap.workspace.openRepo': '打开仓库',
       'gitmap.workspace.link': '关联仓库',
+      'gitmap.workspace.linking': '关联中…',
       'gitmap.workspace.recover': '找回',
       'gitmap.repo.plugin': '插件创建',
+      'gitmap.repo.pluginTip': '插件创建仓库：由本插件创建并写入云标记的云端仓库。',
       'gitmap.repo.adopted': '插件接管',
       'gitmap.repo.private': '私有',
       'gitmap.repo.linked': '已关联：{name}',
       'gitmap.repo.orphan': '未关联',
+      'gitmap.repo.orphanTip': '未关联仓库：该云端仓库目前没有对应的本地工作区，可以关联到现有工作区，或找回为新工作区。',
       'gitmap.repo.previous': '原工作区：{name}',
       'gitmap.repo.open': '打开',
-      'gitmap.repo.link': '关联到工作区',
+      'gitmap.repo.link': '关联为工作区',
+      'gitmap.repo.linkTip': '关联为工作区：把这个仓库关联到一个已存在的工作区目录，不会新建工作区。',
       'gitmap.repo.recover': '找回为工作区',
+      'gitmap.repo.recoverTip': '找回为工作区：用这个仓库新建一个云·大肥鱼工作区，并拉取仓库内容。',
       'gitmap.repo.updated': '更新于 {time}',
       'gitmap.repo.noRepos': '暂无 GitHub 仓库',
-      'gitmap.repo.noToken': '未配置 GitHub 令牌，无法读取仓库列表',
-      'gitmap.repo.error': '仓库列表加载失败：{message}',
-      'gitmap.link.title': '关联到工作区',
+      'gitmap.repo.noToken': '未配置 GitHub 令牌，无法搜索仓库',
+      'gitmap.repo.error': '仓库搜索失败：{message}',
+      'gitmap.repo.catalogError': '仓库统计加载失败：{message}',
+      'gitmap.repo.searchPlaceholder': '搜索 GitHub 仓库（名称或 owner/name）',
+      'gitmap.repo.searchHint': '输入关键字搜索已存在的 GitHub 仓库；找到后可关联为工作区，或找回为新的工作区。',
+      'gitmap.repo.searchEmpty': '没有找到匹配的仓库。',
+      'gitmap.repo.searchError': '仓库搜索失败：{message}',
+      'gitmap.repo.searchLoading': '正在搜索…',
+      'gitmap.tab.search': '查找云端仓库',
+      'gitmap.summary.pluginReposTip': '插件创建仓库：本插件创建过的云端仓库数量。',
+      'gitmap.summary.orphanReposTip': '待找回仓库：工作区已删除、但云端仓库仍可找回的数量。',
+      'gitmap.link.title': '关联为工作区',
       'gitmap.link.desc': '选择要关联“{repo}”的工作区。目录为空或没有远程仓库的工作区最适合。',
       'gitmap.link.empty': '没有可关联的工作区',
       'gitmap.link.confirm': '关联',
       'gitmap.link.newCloud': '新建云·大肥鱼工作区',
       'gitmap.addCloud': '添加云·大肥鱼工作区',
       'gitmap.openVscode': 'VS Code',
+      'modal.promoting': '正在转化…',
     }
 
     const en = {
@@ -371,7 +391,7 @@ window.__ModuleLoader__.load({
       'modal.restoreWorkspace': 'Restore workspace',
       'modal.restoreDesc': 'This restores every task in “{name}” and clears its archive time.',
       'modal.vscodeMissing': 'Install VS Code first',
-      'modal.vscodeMissingDesc': 'The `code` command was not found. Install Visual Studio Code and make its command-line launcher available.',
+      'modal.vscodeMissingDesc': 'No working VS Code launcher was found. Install Visual Studio Code; on macOS, run “Shell Command: Install ‘code’ command in PATH” from its Command Palette, or install VS Code into the Applications folder.',
       'modal.vscodeDownload': 'Download VS Code',
       'toast.renamed': 'Workspace renamed',
       'toast.deleted': 'Workspace deleted',
@@ -556,7 +576,7 @@ window.__ModuleLoader__.load({
       'toast.linkFailed': 'Link failed: {message}',
       'toast.gitmapRefreshed': 'GIT map refreshed',
       'gitmap.title': 'GIT map',
-      'gitmap.subtitle': 'Inspect workspace-to-cloud-repository status and recover repositories left by deleted workspaces.',
+      'gitmap.subtitle': 'Inspect workspace-to-cloud-repository status; search existing repositories to link or recover them as workspaces.',
       'gitmap.refresh': 'Refresh',
       'gitmap.loading': 'Loading GIT map…',
       'gitmap.error': 'GIT map failed to load: {message}',
@@ -576,6 +596,7 @@ window.__ModuleLoader__.load({
       'gitmap.filter.local': 'Local Git',
       'gitmap.filter.none': 'Not synced',
       'gitmap.filter.managed': 'Cloud workspace',
+      'gitmap.filter.label': 'Filter workspaces',
       'gitmap.workspace.managed': 'Cloud workspace',
       'gitmap.workspace.regular': 'Regular workspace',
       'gitmap.workspace.github': 'GitHub cloud',
@@ -586,31 +607,50 @@ window.__ModuleLoader__.load({
       'gitmap.workspace.missing': 'Directory missing',
       'gitmap.workspace.tasks': '{n} tasks',
       'gitmap.workspace.promote': 'Make cloud',
+      'gitmap.workspace.promoteTip': 'Make cloud: initialize Git, write the cloud marker, and create or link a cloud repository as needed.',
+      'gitmap.workspace.promoting': 'Converting…',
       'gitmap.workspace.demote': 'Revert',
+      'gitmap.workspace.demoting': 'Reverting…',
       'gitmap.workspace.sync': 'Sync',
+      'gitmap.workspace.syncing': 'Syncing…',
       'gitmap.workspace.openRepo': 'Open repo',
       'gitmap.workspace.link': 'Link repo',
+      'gitmap.workspace.linking': 'Linking…',
       'gitmap.workspace.recover': 'Recover',
       'gitmap.repo.plugin': 'Plugin-created',
+      'gitmap.repo.pluginTip': 'Plugin-created repository: a cloud repository created by this plugin and carrying its cloud marker.',
       'gitmap.repo.adopted': 'Plugin-adopted',
       'gitmap.repo.private': 'Private',
       'gitmap.repo.linked': 'Linked: {name}',
       'gitmap.repo.orphan': 'Unlinked',
+      'gitmap.repo.orphanTip': 'Unlinked repository: no local workspace currently points at this cloud repository; link it to an existing workspace or recover it as a new workspace.',
       'gitmap.repo.previous': 'Previous workspace: {name}',
       'gitmap.repo.open': 'Open',
-      'gitmap.repo.link': 'Link to workspace',
+      'gitmap.repo.link': 'Link as workspace',
+      'gitmap.repo.linkTip': 'Link as workspace: attach this repository to an existing workspace directory without creating a new workspace.',
       'gitmap.repo.recover': 'Recover as workspace',
+      'gitmap.repo.recoverTip': 'Recover as workspace: create a new cloud workspace from this repository and pull its contents.',
       'gitmap.repo.updated': 'Updated {time}',
       'gitmap.repo.noRepos': 'No GitHub repositories',
-      'gitmap.repo.noToken': 'No GitHub token configured; repository listing is unavailable',
-      'gitmap.repo.error': 'Repository listing failed: {message}',
-      'gitmap.link.title': 'Link to workspace',
+      'gitmap.repo.noToken': 'No GitHub token configured; repository search is unavailable',
+      'gitmap.repo.error': 'Repository search failed: {message}',
+      'gitmap.repo.catalogError': 'Repository counts failed to load: {message}',
+      'gitmap.repo.searchPlaceholder': 'Search GitHub repositories (name or owner/name)',
+      'gitmap.repo.searchHint': 'Type a keyword to search existing GitHub repositories; link a match as a workspace or recover it as a new workspace.',
+      'gitmap.repo.searchEmpty': 'No matching repositories.',
+      'gitmap.repo.searchError': 'Repository search failed: {message}',
+      'gitmap.repo.searchLoading': 'Searching…',
+      'gitmap.tab.search': 'Find cloud repositories',
+      'gitmap.summary.pluginReposTip': 'Plugin-created repositories: cloud repositories created by this plugin.',
+      'gitmap.summary.orphanReposTip': 'Recoverable repositories: cloud repositories whose workspace was deleted and that can still be recovered.',
+      'gitmap.link.title': 'Link as workspace',
       'gitmap.link.desc': 'Choose a workspace to link “{repo}”. Empty workspaces or workspaces without a remote are best.',
       'gitmap.link.empty': 'No workspace available',
       'gitmap.link.confirm': 'Link',
       'gitmap.link.newCloud': 'New cloud workspace',
       'gitmap.addCloud': 'Add cloud workspace',
       'gitmap.openVscode': 'VS Code',
+      'modal.promoting': 'Converting…',
     }
 
     /* ------------------------------------------------------------------ */
@@ -913,13 +953,32 @@ window.__ModuleLoader__.load({
       }, children)
     }
 
-    function TextButton({ children, onClick, tone = 'default', disabled = false, className = '' }) {
+    function TextButton({ children, onClick, tone = 'default', disabled = false, className = '', title }) {
       return h('button', {
         type: 'button',
         className: `wc-btn wc-btn-${tone} ${className}`,
+        title,
         disabled,
         onClick: event => { event.stopPropagation(); onClick?.(event) },
       }, children)
+    }
+
+    function Spinner({ size = 14 }) {
+      const dimension = `${size}px`
+      return h('span', {
+        className: 'wc-spinner',
+        role: 'status',
+        'aria-hidden': true,
+        style: { width: dimension, height: dimension, borderWidth: size <= 12 ? '1.5px' : '2px' },
+      })
+    }
+
+    function Hint({ text, children, align = 'left', up = false }) {
+      if (text === undefined || text === null || text === '') return children
+      return h('span', { className: `wc-hint wc-hint-${align} ${up ? 'wc-hint-up' : ''}` },
+        children,
+        h('span', { className: 'wc-hint-bubble', role: 'tooltip' }, text),
+      )
     }
 
     function Modal({ open, title, description, children, footer, onClose }) {
@@ -1347,7 +1406,9 @@ window.__ModuleLoader__.load({
               ? h(TextButton, { tone: 'primary', disabled: working || selectedRepo === null, onClick: () => { setStep('inspect') } }, t('flow.next'))
               : step === 'manual'
                 ? h(TextButton, { tone: 'primary', disabled: working || manualUrl.trim() === '', onClick: () => { setChoice('manual'); setStep('inspect') } }, t('flow.next'))
-                : h(TextButton, { tone: 'primary', disabled: working, onClick: () => { void confirm() } }, working ? t('flow.preparing') : t('flow.confirm')),
+                : h(TextButton, { tone: 'primary', disabled: working, onClick: () => { void confirm() } },
+                  working ? h(Spinner, { size: 12 }) : null,
+                  working ? t('flow.preparing') : t('flow.confirm')),
       )
 
       return h(Portal, null,
@@ -1363,7 +1424,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'wc-modal-body' },
               body,
               error ? h('div', { className: 'wc-flow-error' }, error) : null,
-              working ? h('div', { className: 'wc-flow-note' }, standalone ? t('flow.creating') : t('flow.preparing')) : null,
+              working ? h('div', { className: 'wc-flow-working' }, h(Spinner, { size: 16 }), h('span', null, standalone ? t('flow.creating') : t('flow.preparing'))) : null,
             ),
             h('div', { className: 'wc-modal-foot' }, footer),
           ),
@@ -1444,7 +1505,9 @@ window.__ModuleLoader__.load({
             ),
             h('div', { className: 'wc-modal-foot' },
               h(TextButton, { onClick: onClose, disabled: busy }, t('modal.cancel')),
-              h(TextButton, { tone: 'primary', disabled: !canConfirm, onClick: confirm }, busy ? t('modal.linkRepoBusy') : t('modal.linkRepoConfirm')),
+              h(TextButton, { tone: 'primary', disabled: !canConfirm, onClick: confirm },
+                busy ? h(Spinner, { size: 12 }) : null,
+                busy ? t('modal.linkRepoBusy') : t('modal.linkRepoConfirm')),
             ),
           ),
         ),
@@ -1908,21 +1971,27 @@ window.__ModuleLoader__.load({
                 tone: 'primary',
                 disabled: busy === `promote:${modal?.workspaceId}`,
                 onClick: () => { void runPromote(modal.workspaceId, { create: false, localOnly: false, origin: 'adopted', repoUrl: modalRemote }) },
-              }, t('modal.promoteAdopt'))
+              },
+                busy === `promote:${modal?.workspaceId}` ? h(Spinner, { size: 12 }) : null,
+                busy === `promote:${modal?.workspaceId}` ? t('modal.promoting') : t('modal.promoteAdopt'))
               : null,
             !modalRemote && calendar.data?.config?.githubConfigured
               ? h(TextButton, {
                 tone: 'primary',
                 disabled: busy === `promote:${modal?.workspaceId}`,
                 onClick: () => { void runPromote(modal.workspaceId, { create: true, origin: 'created' }) },
-              }, t('modal.promoteCreate'))
+              },
+                busy === `promote:${modal?.workspaceId}` ? h(Spinner, { size: 12 }) : null,
+                busy === `promote:${modal?.workspaceId}` ? t('modal.promoting') : t('modal.promoteCreate'))
               : null,
             !modalRemote
               ? h(TextButton, {
                 tone: calendar.data?.config?.githubConfigured ? 'default' : 'primary',
                 disabled: busy === `promote:${modal?.workspaceId}`,
                 onClick: () => { void runPromote(modal.workspaceId, { create: false, localOnly: true, origin: 'adopted' }) },
-              }, t('modal.promoteLocal'))
+              },
+                busy === `promote:${modal?.workspaceId}` ? h(Spinner, { size: 12 }) : null,
+                busy === `promote:${modal?.workspaceId}` ? t('modal.promoting') : t('modal.promoteLocal'))
               : null,
           ),
         }, !modalRemote && !calendar.data?.config?.githubConfigured ? h('div', { className: 'wc-modal-note' }, t('modal.promoteNoToken')) : null),
@@ -2279,8 +2348,10 @@ window.__ModuleLoader__.load({
     function GitMapPanelInner(props) {
       const { t, useWorkspaces, useSessions, openVscode, startSession, pickDirectory, createWorkspace } = props
       const [state, setState] = React.useState({ status: 'loading', data: null, error: null })
-      const [filter, setFilter] = React.useState('all')
+      const [filter, setFilter] = React.useState('managed')
       const [query, setQuery] = React.useState('')
+      const [repoQuery, setRepoQuery] = React.useState('')
+      const [repoResults, setRepoResults] = React.useState({ status: 'idle', items: [], error: null })
       const [busy, setBusy] = React.useState(null)
       const [linkTarget, setLinkTarget] = React.useState(null)
       const [linkRepos, setLinkRepos] = React.useState({ loading: false, items: [], error: null })
@@ -2304,6 +2375,26 @@ window.__ModuleLoader__.load({
         const timer = setInterval(() => { void load() }, 60_000)
         return () => clearInterval(timer)
       }, [load])
+
+      React.useEffect(() => {
+        const value = repoQuery.trim()
+        if (value === '') {
+          setRepoResults({ status: 'idle', items: [], error: null })
+          return undefined
+        }
+        let cancelled = false
+        const timer = setTimeout(() => {
+          setRepoResults(current => ({ status: 'loading', items: current.items, error: null }))
+          void api('search', { q: value }).then(result => {
+            if (cancelled) return
+            setRepoResults({ status: 'ready', items: result?.repos ?? [], error: result?.error ?? null })
+          }).catch(error => {
+            if (cancelled) return
+            setRepoResults({ status: 'ready', items: [], error: error instanceof Error ? error.message : String(error) })
+          })
+        }, 450)
+        return () => { cancelled = true; clearTimeout(timer) }
+      }, [repoQuery])
 
       const prepareIntent = input => api('prepare', {
         path: input.path,
@@ -2400,7 +2491,6 @@ window.__ModuleLoader__.load({
 
       const data = state.data
       const workspaces = data?.workspaces ?? []
-      const repos = data?.repos ?? []
       const summary = data?.summary ?? {}
       const normalizedQuery = query.trim().toLowerCase()
       const workspaceMatches = item => {
@@ -2414,16 +2504,16 @@ window.__ModuleLoader__.load({
         if (filter === 'managed') return item.managed === true
         return status === filter
       })
-      const repoMatches = repo => {
-        if (normalizedQuery === '') return true
-        return `${repo.fullName} ${repo.workspaceTitle ?? ''} ${repo.previousWorkspaceTitle ?? ''}`.toLowerCase().includes(normalizedQuery)
-      }
-      const filteredRepos = repos.filter(repo => repoMatches(repo))
       const linkCandidates = workspaces.filter(item => item.hasGit !== true || item.remoteUrl === null || item.remoteUrl === undefined)
 
-      const summaryCard = (key, value, tone) => h('div', { key, className: `wc-gitmap-card wc-gitmap-card-${tone}` },
+      const summaryCard = (key, value, tone, tip) => h('div', {
+        key,
+        className: `wc-gitmap-card wc-gitmap-card-${tone} ${tip ? 'wc-hint' : ''}`,
+        'aria-label': t(`gitmap.summary.${key}`),
+      },
         h('div', { className: 'wc-gitmap-card-value' }, String(value ?? 0)),
         h('div', { className: 'wc-gitmap-card-label' }, t(`gitmap.summary.${key}`)),
+        tip ? h('span', { className: 'wc-hint-bubble', role: 'tooltip' }, tip) : null,
       )
 
       const workspaceRow = item => {
@@ -2449,21 +2539,31 @@ window.__ModuleLoader__.load({
           ),
           h('div', { className: 'wc-gitmap-row-actions' },
             managed
-              ? h(TextButton, { tone: 'default', disabled: busy === `sync:${item.workspaceId}`, onClick: () => { void sync(item.workspaceId) } }, h(SyncIcon, { size: 14 }), t('gitmap.workspace.sync'))
+              ? h(TextButton, {
+                tone: 'default',
+                title: t('gitmap.workspace.sync'),
+                disabled: busy === `sync:${item.workspaceId}`,
+                onClick: () => { void sync(item.workspaceId) },
+              }, busy === `sync:${item.workspaceId}` ? h(Spinner, { size: 12 }) : h(SyncIcon, { size: 14 }), busy === `sync:${item.workspaceId}` ? t('gitmap.workspace.syncing') : t('gitmap.workspace.sync'))
               : h(TextButton, {
                 tone: 'primary',
+                title: t('gitmap.workspace.promoteTip'),
                 disabled: busy === `promote:${item.workspaceId}`,
                 onClick: () => {
                   if (item.remoteUrl) void promote(item.workspaceId, { create: false, origin: 'adopted', repoUrl: item.remoteUrl })
                   else if (data?.config?.githubConfigured) void promote(item.workspaceId, { create: true, origin: 'created' })
                   else void promote(item.workspaceId, { create: false, localOnly: true, origin: 'adopted' })
                 },
-              }, h(CloudIcon, { size: 14 }), t('gitmap.workspace.promote')),
+              }, busy === `promote:${item.workspaceId}` ? h(Spinner, { size: 12 }) : h(CloudIcon, { size: 14 }), busy === `promote:${item.workspaceId}` ? t('gitmap.workspace.promoting') : t('gitmap.workspace.promote')),
             managed
-              ? h(TextButton, { tone: 'default', disabled: busy === `demote:${item.workspaceId}`, onClick: () => setConfirm({ workspaceId: item.workspaceId, title: item.title }) }, h(CloudIcon, { size: 14 }), t('gitmap.workspace.demote'))
+              ? h(TextButton, {
+                tone: 'default',
+                disabled: busy === `demote:${item.workspaceId}`,
+                onClick: () => setConfirm({ workspaceId: item.workspaceId, title: item.title }),
+              }, busy === `demote:${item.workspaceId}` ? h(Spinner, { size: 12 }) : h(CloudIcon, { size: 14 }), busy === `demote:${item.workspaceId}` ? t('gitmap.workspace.demoting') : t('gitmap.workspace.demote'))
               : null,
             item.hasGit !== true || !item.remoteUrl
-              ? h(TextButton, { tone: 'default', onClick: () => openLink(item) }, h(LinkIcon, { size: 14 }), t('gitmap.workspace.link'))
+              ? h(TextButton, { tone: 'default', title: t('gitmap.repo.linkTip'), onClick: () => openLink(item) }, h(LinkIcon, { size: 14 }), t('gitmap.workspace.link'))
               : null,
             repoUrl ? h(TextButton, { tone: 'default', onClick: () => window.open(repoUrl, '_blank', 'noopener,noreferrer') }, h(ExternalIcon, { size: 14 }), t('gitmap.workspace.openRepo')) : null,
             h(TextButton, { tone: 'default', onClick: () => { void openVscode({ workspaceId: item.workspaceId }).then(() => notify(t('toast.vscodeOpened'))).catch(error => { if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message }); else showError(error, `${t('toast.vscodeFailed')}: `) }) } }, h(VscodeIcon, { size: 14 }), t('gitmap.openVscode')),
@@ -2476,11 +2576,15 @@ window.__ModuleLoader__.load({
           h('div', { className: 'wc-gitmap-row-title' },
             repo.fullName,
             repo.private ? h('span', { className: 'wc-badge wc-badge-archived' }, t('gitmap.repo.private')) : null,
-            repo.createdByPlugin ? h('span', { className: 'wc-badge wc-badge-cloud' }, t('gitmap.repo.plugin')) : null,
+            repo.createdByPlugin
+              ? h(Hint, { text: t('gitmap.repo.pluginTip') }, h('span', { className: 'wc-badge wc-badge-cloud' }, t('gitmap.repo.plugin')))
+              : null,
             repo.markerOrigin === 'adopted' ? h('span', { className: 'wc-badge wc-badge-regular' }, t('gitmap.repo.adopted')) : null,
           ),
           h('div', { className: 'wc-gitmap-row-sub' },
-            repo.workspaceTitle ? t('gitmap.repo.linked', { name: repo.workspaceTitle }) : t('gitmap.repo.orphan'),
+            repo.workspaceTitle
+              ? t('gitmap.repo.linked', { name: repo.workspaceTitle })
+              : h(Hint, { text: t('gitmap.repo.orphanTip') }, h('span', { className: 'wc-gitmap-orphan' }, t('gitmap.repo.orphan'))),
             repo.previousWorkspaceTitle && !repo.workspaceTitle ? ` · ${t('gitmap.repo.previous', { name: repo.previousWorkspaceTitle })}` : '',
           ),
           h('div', { className: 'wc-gitmap-row-meta' },
@@ -2490,10 +2594,12 @@ window.__ModuleLoader__.load({
         h('div', { className: 'wc-gitmap-row-actions' },
           h(TextButton, { tone: 'default', onClick: () => window.open(repo.htmlUrl, '_blank', 'noopener,noreferrer') }, h(ExternalIcon, { size: 14 }), t('gitmap.repo.open')),
           repo.orphan
-            ? h(TextButton, { tone: 'primary', onClick: () => setRepoLink(repo) }, h(LinkIcon, { size: 14 }), t('gitmap.repo.link'))
+            ? h(Hint, { text: t('gitmap.repo.linkTip'), align: 'right', up: true },
+              h(TextButton, { tone: 'primary', onClick: () => setRepoLink(repo) }, h(LinkIcon, { size: 14 }), t('gitmap.repo.link')))
             : null,
           repo.orphan
-            ? h(TextButton, { tone: 'default', onClick: () => setFlow({ open: true, presetRepo: repo }) }, h(RecoverIcon, { size: 14 }), t('gitmap.repo.recover'))
+            ? h(Hint, { text: t('gitmap.repo.recoverTip'), align: 'right', up: true },
+              h(TextButton, { tone: 'default', onClick: () => setFlow({ open: true, presetRepo: repo }) }, h(RecoverIcon, { size: 14 }), t('gitmap.repo.recover')))
             : null,
         ),
       )
@@ -2519,12 +2625,12 @@ window.__ModuleLoader__.load({
           summaryCard('gitlab', summary.gitlabCloud, 'gitlab'),
           summaryCard('local', summary.localGit, 'local'),
           summaryCard('none', summary.noGit, 'none'),
-          summaryCard('pluginRepos', summary.pluginRepos, 'plugin'),
-          summaryCard('orphanRepos', summary.orphanRepos, 'orphan'),
+          summaryCard('pluginRepos', summary.pluginRepos, 'plugin', t('gitmap.summary.pluginReposTip')),
+          summaryCard('orphanRepos', summary.orphanRepos, 'orphan', t('gitmap.summary.orphanReposTip')),
         ),
         h('div', { className: 'wc-gitmap-toolbar' },
-          h('div', { className: 'wc-calendar-filter', role: 'group', 'aria-label': t('gitmap.filter.all') },
-            ['all', 'github', 'gitlab', 'local', 'none'].map(value => h('button', {
+          h('div', { className: 'wc-calendar-filter', role: 'group', 'aria-label': t('gitmap.filter.label') },
+            ['managed', 'github', 'gitlab', 'local', 'none', 'all'].map(value => h('button', {
               key: value, type: 'button',
               className: `wc-filter-btn ${filter === value ? 'wc-filter-btn-active' : ''}`,
               onClick: () => setFilter(value),
@@ -2538,7 +2644,7 @@ window.__ModuleLoader__.load({
             onChange: event => setQuery(event.target.value),
           }),
         ),
-        data?.reposError ? h('div', { className: 'wc-banner' }, data.reposError === 'GitHub token is not configured' ? t('gitmap.repo.noToken') : t('gitmap.repo.error', { message: data.reposError })) : null,
+        data?.reposError ? h('div', { className: 'wc-banner' }, data.reposError === 'GitHub token is not configured' ? t('gitmap.repo.noToken') : t('gitmap.repo.catalogError', { message: data.reposError })) : null,
         h('div', { className: 'wc-gitmap-scroll' },
           h('div', { className: 'wc-gitmap-section' },
             h('div', { className: 'wc-gitmap-section-title' }, t('gitmap.tab.workspaces')),
@@ -2547,10 +2653,34 @@ window.__ModuleLoader__.load({
               : filteredWorkspaces.map(workspaceRow),
           ),
           h('div', { className: 'wc-gitmap-section' },
-            h('div', { className: 'wc-gitmap-section-title' }, t('gitmap.tab.repos')),
-            filteredRepos.length === 0
-              ? h('div', { className: 'wc-timeline-empty' }, data?.config?.githubConfigured ? t('gitmap.repo.noRepos') : t('gitmap.repo.noToken'))
-              : filteredRepos.map(repoRow),
+            h('div', { className: 'wc-gitmap-section-title' }, t('gitmap.tab.search')),
+            h('div', { className: 'wc-gitmap-searchbar' },
+              h('input', {
+                className: 'wc-search wc-gitmap-repo-search',
+                type: 'search',
+                value: repoQuery,
+                placeholder: t('gitmap.repo.searchPlaceholder'),
+                disabled: data?.config?.githubConfigured !== true,
+                onChange: event => setRepoQuery(event.target.value),
+              }),
+              repoResults.status === 'loading'
+                ? h('span', { className: 'wc-gitmap-search-status' }, h(Spinner, { size: 14 }), t('gitmap.repo.searchLoading'))
+                : null,
+            ),
+            data?.config?.githubConfigured !== true
+              ? h('div', { className: 'wc-gitmap-hint' }, t('gitmap.repo.noToken'))
+              : repoResults.status === 'idle'
+                ? h('div', { className: 'wc-gitmap-hint' }, t('gitmap.repo.searchHint'))
+                : null,
+            repoResults.error
+              ? h('div', { className: 'wc-banner wc-banner-error' }, t('gitmap.repo.searchError', { message: repoResults.error }))
+              : null,
+            repoResults.status === 'ready' && repoResults.error === null && repoResults.items.length === 0
+              ? h('div', { className: 'wc-gitmap-hint' }, t('gitmap.repo.searchEmpty'))
+              : null,
+            repoResults.items.length > 0
+              ? h('div', { className: 'wc-gitmap-results' }, repoResults.items.map(repoRow))
+              : null,
           ),
         ),
         h(Modal, {
@@ -2560,7 +2690,9 @@ window.__ModuleLoader__.load({
           onClose: () => setConfirm(null),
           footer: h(React.Fragment, null,
             h(TextButton, { onClick: () => setConfirm(null) }, t('modal.cancel')),
-            h(TextButton, { tone: 'danger', disabled: busy === `demote:${confirm?.workspaceId}`, onClick: () => { void demote(confirm.workspaceId) } }, t('modal.confirm')),
+            h(TextButton, { tone: 'danger', disabled: busy === `demote:${confirm?.workspaceId}`, onClick: () => { void demote(confirm.workspaceId) } },
+              busy === `demote:${confirm?.workspaceId}` ? h(Spinner, { size: 12 }) : null,
+              busy === `demote:${confirm?.workspaceId}` ? t('gitmap.workspace.demoting') : t('modal.confirm')),
           ),
         }),
         h(Modal, {
@@ -2574,7 +2706,8 @@ window.__ModuleLoader__.load({
               tone: 'primary',
               disabled: repoLinkWorkspace === null || busy === `link:${repoLinkWorkspace?.workspaceId}`,
               onClick: () => { if (repoLinkWorkspace !== null) void link(repoLinkWorkspace.workspaceId, repoLink) },
-            }, busy === `link:${repoLinkWorkspace?.workspaceId}` ? t('modal.linkRepoBusy') : t('gitmap.link.confirm')),
+            }, busy === `link:${repoLinkWorkspace?.workspaceId}` ? h(Spinner, { size: 12 }) : null,
+              busy === `link:${repoLinkWorkspace?.workspaceId}` ? t('modal.linkRepoBusy') : t('gitmap.link.confirm')),
           ),
         }, linkCandidates.length === 0
           ? h('div', { className: 'wc-flow-note' }, t('gitmap.link.empty'))
@@ -2837,6 +2970,13 @@ window.__ModuleLoader__.load({
       .wc-btn-primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); }
       .wc-btn-primary:hover { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); filter: brightness(1.05); }
       .wc-btn-danger { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
+      .wc-spinner { display: inline-block; flex: 0 0 auto; border-style: solid; border-color: currentColor; border-top-color: transparent; border-radius: 50%; animation: wc-spin .7s linear infinite; box-sizing: border-box; vertical-align: middle; }
+      @keyframes wc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      .wc-hint { position: relative; display: inline-flex; align-items: center; }
+      .wc-hint-bubble { position: absolute; top: calc(100% + 6px); left: 0; z-index: 80; width: max-content; max-width: 260px; padding: 7px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); font-size: 11px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0,0,0,.18); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s, visibility .12s; white-space: normal; text-align: left; }
+      .wc-hint:hover .wc-hint-bubble, .wc-hint:focus-within .wc-hint-bubble { opacity: 1; visibility: visible; }
+      .wc-hint-right .wc-hint-bubble { left: auto; right: 0; }
+      .wc-hint-up .wc-hint-bubble { top: auto; bottom: calc(100% + 6px); }
       .wc-tasks { margin: 0 0 2px 18px; border-left: 1px solid var(--dsw-alias-border-l1); padding-left: 4px; }
       .wc-task { display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 4px; border-radius: 5px; cursor: pointer; position: relative; }
       .wc-task:hover { background: var(--dsw-alias-bg-layer-2); }
@@ -3014,6 +3154,7 @@ window.__ModuleLoader__.load({
       .wc-flow-option-desc { font-size: 10px; color: var(--dsw-alias-label-secondary); word-break: break-all; }
       .wc-flow-note { font-size: 11px; color: var(--dsw-alias-label-secondary); }
       .wc-flow-error { font-size: 11px; color: var(--dsw-alias-state-error-primary); }
+      .wc-flow-working { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); font-size: 11px; color: var(--dsw-alias-label-secondary); }
       .wc-flow-inspect { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
       .wc-flow-kv { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; }
       .wc-flow-kv > span:first-child { color: var(--dsw-alias-label-secondary); flex: 0 0 auto; }
@@ -3042,6 +3183,12 @@ window.__ModuleLoader__.load({
       .wc-gitmap-card-orphan .wc-gitmap-card-value { color: var(--dsw-alias-state-warn-primary); }
       .wc-gitmap-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
       .wc-gitmap-search { width: 220px; margin-top: 0; }
+      .wc-gitmap-card.wc-hint { display: block; }
+      .wc-gitmap-searchbar { display: flex; align-items: center; gap: 8px; }
+      .wc-gitmap-repo-search { flex: 1 1 auto; width: auto; min-width: 200px; margin-top: 0; }
+      .wc-gitmap-search-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+      .wc-gitmap-hint { padding: 4px 0; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap-orphan { color: var(--dsw-alias-state-warn-primary); }
       .wc-gitmap-scroll { flex: 1; overflow: auto; min-height: 0; padding-bottom: 18px; }
       .wc-gitmap-section { margin-bottom: 16px; }
       .wc-gitmap-section-title { margin: 4px 0 8px; font-size: 13px; font-weight: 650; }

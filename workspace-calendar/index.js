@@ -309,9 +309,10 @@ function createRuntime(ctx, config) {
   let configMigration = null
   const ensureInFlight = new Set()
   const ensureAttempts = new Map()
-  const vscodeCache = { at: 0, value: false }
+  const vscodeCache = { at: 0, value: null }
   const gitInfoCache = new Map()
   const repoCache = new Map()
+  const searchCache = new Map()
 
   async function ensureStateLoaded() {
     if (state !== undefined) return state
@@ -1448,6 +1449,94 @@ function createRuntime(ctx, config) {
     return repos
   }
 
+  /** Index local workspaces by the cloud repository they point at. */
+  async function workspaceRepoIndex() {
+    const map = new Map()
+    for (const workspace of ctx.workspaceRegistry.list()) {
+      const id = String(workspace.id)
+      const record = state.workspaces[id]
+      const managed = record?.managed === true
+      const gitInfo = await workspaceGitInfo(workspace.path)
+      const repoFullName = managed ? (record?.repoFullName ?? gitInfo.repoFullName) : gitInfo.repoFullName
+      if (typeof repoFullName === 'string' && repoFullName !== '') {
+        map.set(repoFullName, {
+          workspaceId: id,
+          title: workspace.title,
+          createdByPlugin: managed ? record?.createdByPlugin === true : false,
+        })
+      }
+    }
+    return map
+  }
+
+  /** Search GitHub repositories under the configured owner and annotate local links. */
+  async function searchGithubRepos(rawQuery, owner, organization) {
+    const query = rawQuery.trim()
+    if (query === '') return []
+    const cacheKey = `${owner}:${organization}:${query.toLowerCase()}`
+    const cached = searchCache.get(cacheKey)
+    if (cached !== undefined && Date.now() - cached.at < 30_000) return cached.repos
+    const qualifier = query.includes('/')
+      ? `repo:${query}`
+      : `${query} ${organization ? `org:${owner}` : `user:${owner}`}`
+    const response = await githubRequest(`/search/repositories?q=${encodeURIComponent(qualifier)}&per_page=30&sort=updated&order=desc`)
+    if (!response.ok || response.body === undefined || !Array.isArray(response.body.items)) {
+      throw new Error(`GitHub repository search failed (${response.status})`)
+    }
+    const known = await workspaceRepoIndex()
+    const knownFullNames = new Set(known.keys())
+    const repos = []
+    const raw = response.body.items
+    for (let index = 0; index < raw.length; index += 4) {
+      const slice = raw.slice(index, index + 4)
+      await Promise.all(slice.map(async repo => {
+        const fullName = String(repo.full_name ?? `${repo.owner?.login ?? owner}/${repo.name}`)
+        const description = typeof repo.description === 'string' ? repo.description : ''
+        const local = known.get(fullName)
+        // The plugin writes a recognizable description when it creates a
+        // repository, so only those results need the marker check.
+        const candidate = local !== undefined || /DeepSeek Harness workspace|云·大肥鱼工作区/i.test(description)
+        let marker
+        if (candidate && typeof repo.size === 'number' && repo.size > 0) {
+          try { marker = await detectRepoMarker(repo.owner?.login ?? owner, repo.name) } catch { marker = undefined }
+        }
+        repos.push({
+          name: String(repo.name),
+          fullName,
+          owner: String(repo.owner?.login ?? owner),
+          description,
+          private: repo.private === true,
+          htmlUrl: String(repo.html_url ?? ''),
+          cloneUrl: String(repo.clone_url ?? ''),
+          defaultBranch: typeof repo.default_branch === 'string' ? repo.default_branch : null,
+          updatedAt: typeof repo.updated_at === 'string' ? repo.updated_at : null,
+          pushedAt: typeof repo.pushed_at === 'string' ? repo.pushed_at : null,
+          createdByPlugin: marker?.origin === 'created' || marker?.source === 'agents.md' || local?.createdByPlugin === true,
+          markerOrigin: marker?.origin ?? (local?.createdByPlugin === true ? 'created' : null),
+          markerSource: marker?.source ?? null,
+          markerWorkspaceId: marker?.workspaceId ?? null,
+          markerWorkspaceTitle: marker?.workspaceTitle ?? null,
+          workspaceId: local?.workspaceId ?? null,
+          workspaceTitle: local?.title ?? null,
+          previousWorkspaceTitle: null,
+          orphan: local === undefined,
+        })
+      }))
+    }
+    const previous = new Map()
+    for (const record of Object.values(state.workspaces)) {
+      if (ctx.workspaceRegistry.get(record.workspaceId) === undefined && typeof record.repoFullName === 'string') {
+        previous.set(record.repoFullName, record.title)
+      }
+    }
+    for (const repo of repos) {
+      repo.previousWorkspaceTitle = previous.get(repo.fullName) ?? null
+    }
+    repos.sort((left, right) => String(right.pushedAt ?? right.updatedAt ?? '').localeCompare(String(left.pushedAt ?? left.updatedAt ?? '')))
+    searchCache.set(cacheKey, { at: Date.now(), repos })
+    return repos
+  }
+
   /** Poll workspaces and sessions, assigning branches and archive times. */
   async function tick() {
     if (stopped || tickRunning) return
@@ -1708,35 +1797,82 @@ function createRuntime(ctx, config) {
       list.push('code.cmd', 'code.exe', 'code')
       return [...new Set(list)]
     }
+    if (process.platform === 'darwin') {
+      const list = [base, 'code']
+      const names = ['Visual Studio Code', 'Visual Studio Code - Insiders', 'VSCodium']
+      for (const name of names) {
+        list.push(`/Applications/${name}.app/Contents/Resources/app/bin/code`)
+        list.push(path.join(os.homedir(), 'Applications', `${name}.app`, 'Contents', 'Resources', 'app', 'bin', 'code'))
+      }
+      return [...new Set(list)]
+    }
     return [...new Set([base, 'code'])]
   }
 
-  /** Check whether VS Code is installed. */
-  async function checkVscode() {
+  /** macOS app bundles that can open a folder in VS Code without the `code` shell command. */
+  function macVscodeApps() {
+    return [
+      { name: 'Visual Studio Code', bundleId: 'com.microsoft.VSCode' },
+      { name: 'Visual Studio Code - Insiders', bundleId: 'com.microsoft.VSCodeInsiders' },
+      { name: 'VSCodium', bundleId: 'com.vscodium' },
+    ]
+  }
+
+  /** Resolve a launch strategy: a `code`-like binary, or macOS `open -a`. */
+  async function resolveVscode() {
     if (Date.now() - vscodeCache.at < 60_000) return vscodeCache.value
-    let installed = false
+    let resolved = null
     for (const command of vscodeCandidates()) {
       const result = await run(command, ['--version'], {
         timeout: 5_000,
         shell: process.platform === 'win32' || /\.(cmd|bat)$/i.test(command),
       })
-      if (result.ok) { installed = true; break }
+      if (result.ok) { resolved = { kind: 'binary', command }; break }
+    }
+    if (resolved === null && process.platform === 'darwin') {
+      for (const app of macVscodeApps()) {
+        if (existsSync(`/Applications/${app.name}.app`) || existsSync(path.join(os.homedir(), 'Applications', `${app.name}.app`))) {
+          resolved = { kind: 'open', app: app.name }
+          break
+        }
+      }
+      if (resolved === null) {
+        // LaunchServices can find an app installed outside the usual folders.
+        for (const app of macVscodeApps()) {
+          const found = await run('/usr/bin/mdfind', [`kMDItemCFBundleIdentifier == '${app.bundleId}'`], { timeout: 5_000 })
+          if (found.ok && found.out !== '') {
+            resolved = { kind: 'open', app: app.name }
+            break
+          }
+        }
+      }
     }
     vscodeCache.at = Date.now()
-    vscodeCache.value = installed
-    return installed
+    vscodeCache.value = resolved
+    return resolved
+  }
+
+  /** Check whether VS Code is installed. */
+  async function checkVscode() {
+    return (await resolveVscode()) !== null
   }
 
   /** Launch VS Code on a directory. */
   async function openVscode(target) {
-    if (!(await checkVscode())) {
-      const error = new Error('VS Code is not installed or the `code` command is unavailable. Install Visual Studio Code first.')
+    const resolved = await resolveVscode()
+    if (resolved === null) {
+      const error = new Error('VS Code is not installed or could not be found. Install Visual Studio Code, or set the VS Code command in the plugin configuration. On macOS you can also run “Shell Command: Install ‘code’ command in PATH” from the VS Code Command Palette.')
       error.code = 'vscode-not-installed'
       throw error
     }
-    const command = process.platform === 'win32' && !/\.(cmd|exe|bat)$/i.test(vscodeCommand)
-      ? `${vscodeCommand}.cmd`
-      : vscodeCommand
+    if (resolved.kind === 'open') {
+      const child = spawn('open', ['-a', resolved.app, target], { detached: true, stdio: 'ignore' })
+      child.unref()
+      return target
+    }
+    const command = process.platform === 'win32' && !/\.(cmd|exe|bat)$/i.test(resolved.command)
+      ? `${resolved.command}.cmd`
+      : resolved.command
     const child = spawn(command, ['--reuse-window', target], {
       detached: true,
       stdio: 'ignore',
@@ -1999,38 +2135,29 @@ function createRuntime(ctx, config) {
       orphanRepos: 0,
       linkedRepos: 0,
     }
-    let repos = []
     let reposError = null
     const token = await resolveGithubToken()
     if (token !== '') {
       try {
+        // Keep the cached catalog for the summary counts, but the Client no
+        // longer renders it; repository rows come from the search endpoint.
         const { owner, organization } = await githubOwnerInfo()
         const knownFullNames = new Set()
         for (const item of items) if (typeof item.repoFullName === 'string' && item.repoFullName !== '') knownFullNames.add(item.repoFullName)
         for (const record of Object.values(state.workspaces)) if (typeof record.repoFullName === 'string' && record.repoFullName !== '') knownFullNames.add(record.repoFullName)
-        repos = await listGithubRepos(owner, organization, refresh, knownFullNames)
+        const repos = await listGithubRepos(owner, organization, refresh, knownFullNames)
         const byFullName = new Map()
         for (const item of items) if (typeof item.repoFullName === 'string' && item.repoFullName !== '') byFullName.set(item.repoFullName, item)
-        const previous = new Map()
-        for (const record of Object.values(state.workspaces)) {
-          if (ctx.workspaceRegistry.get(record.workspaceId) === undefined && typeof record.repoFullName === 'string') {
-            previous.set(record.repoFullName, record.title)
-          }
-        }
         for (const repo of repos) {
           const linked = byFullName.get(repo.fullName)
           repo.workspaceId = linked?.workspaceId ?? null
-          repo.workspaceTitle = linked?.title ?? null
-          repo.previousWorkspaceTitle = previous.get(repo.fullName) ?? null
-          repo.orphan = linked === undefined
           if (linked?.createdByPlugin === true) {
             repo.createdByPlugin = true
             if (repo.markerOrigin === null) repo.markerOrigin = 'created'
-            if (repo.markerSource === null) repo.markerSource = 'workspace'
           }
         }
         summary.pluginRepos = repos.filter(repo => repo.createdByPlugin).length
-        summary.orphanRepos = repos.filter(repo => repo.orphan && (repo.createdByPlugin || repo.markerOrigin !== null)).length
+        summary.orphanRepos = repos.filter(repo => repo.workspaceId === null && (repo.createdByPlugin || repo.markerOrigin !== null)).length
         summary.linkedRepos = repos.filter(repo => repo.workspaceId !== null).length
       } catch (error) {
         reposError = String(error?.message ?? error)
@@ -2049,7 +2176,7 @@ function createRuntime(ctx, config) {
       },
       summary,
       workspaces: items,
-      repos,
+      repos: [],
       reposError,
     }
   }
@@ -2233,6 +2360,20 @@ function createRuntime(ctx, config) {
           return json(await gitmapPayload(query.get('refresh') === '1'))
         case 'repos':
           return json(await reposPayload(query.get('refresh') === '1'))
+        case 'search': {
+          const q = query.get('q') ?? ''
+          const token = await resolveGithubToken()
+          if (token === '') {
+            return json({ ok: true, configured: false, owner: githubOwner, repos: [], error: 'GitHub token is not configured' })
+          }
+          try {
+            const { owner, organization } = await githubOwnerInfo()
+            const repos = await searchGithubRepos(q, owner, organization)
+            return json({ ok: true, configured: true, owner, repos, error: null })
+          } catch (error) {
+            return json({ ok: true, configured: true, owner: githubOwner, repos: [], error: String(error?.message ?? error) })
+          }
+        }
         case 'inspect': {
           const target = query.get('path')
           if (target === null) throw new Error('path is required')
@@ -2432,7 +2573,7 @@ function createRuntime(ctx, config) {
         }
       })
     }), 'workspace-calendar: unarchive observer')
-    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'restore', 'sync', 'debug', 'gitmap', 'repos', 'inspect', 'prepare', 'promote', 'demote', 'link']) {
+    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'restore', 'sync', 'debug', 'gitmap', 'repos', 'search', 'inspect', 'prepare', 'promote', 'demote', 'link']) {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: `${ROUTE_PREFIX}/${action}`,

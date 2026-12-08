@@ -6,11 +6,11 @@ This bundle turns selected DeepSeek Harness workspaces into cloud workspaces, ke
 
 - **Enhanced workspace browser** in the left sidebar: creation time beside each name, expandable task lists, branch chips, VS Code buttons, cloud/regular badges, and workspace actions.
 - **Calendar panel** (`日历` in the sidebar panel list): a month timeline of every cloud workspace, from its creation time to its archive time. Workspaces without an archive time use the configured default lifetime (90 days by default). Clicking a workspace opens a task drawer; clicking a task opens its conversation. Regular workspaces are not tracked.
-- **GIT map panel** (`GIT地图` in the sidebar panel list): classifies every workspace as GitHub cloud, GitLab cloud, other cloud, local Git only, or not cloud-synced; lists the GitHub repositories under the configured owner, marks repositories created or adopted by this plugin (`.dsh-cloud.json` marker or the generated `AGENTS.md`), and shows which workspace each repository belongs to. Repositories left behind by a deleted workspace appear as recoverable entries.
+- **GIT map panel** (`GIT地图` in the sidebar panel list): classifies every workspace as GitHub cloud, GitLab cloud, other cloud, local Git only, or not cloud-synced, and filters them by cloud workspace by default. Instead of listing every GitHub repository, it offers a search field for repositories under the configured owner; a matching repository can be linked to an existing workspace or recovered as a new workspace. Repositories created or adopted by this plugin (`.dsh-cloud.json` marker or the generated `AGENTS.md`) are marked, and repositories left behind by a deleted workspace appear as recoverable entries.
 - **Cloud workspace creation**: the add-workspace interaction first asks for a regular or a cloud workspace. For a cloud workspace it checks the picked folder, links an existing cloud repository when the folder has no `.git`, creates a new repository when requested, and initializes or adopts Git accordingly.
 - **Host Git automation**: a cloud workspace is initialized as a Git repository (or adopts an existing one), receives generated `README.md`/`AGENTS.md`, and carries a `.dsh-cloud.json` marker. A brand-new repository is created on GitHub when a token is configured; existing remotes (GitHub, GitLab, or any other Git host) are respected. Each task gets a branch name and, when it is opened, a worktree under the plugin working directory.
 - **Conversion and reversion**: a regular workspace can be converted to a cloud workspace, and a cloud workspace can be reverted. Reverting stops calendar tracking, removes the cloud marker and generated cloud sections, removes `origin`, and deletes the GitHub repository when this plugin created it. The local Git repository remains.
-- **VS Code integration**: the task button opens the task's branch worktree in VS Code. If the `code` command is missing, the UI explains that VS Code must be installed first.
+- **VS Code integration**: the task button opens the task's branch worktree in VS Code. It first tries the configured command and `code`, then, on macOS, the app bundle's `code` binary and finally `open -a` so an installed app works without the shell command. If no launcher is found, the UI explains how to install VS Code or its shell command.
 
 ## Workspace types
 
@@ -43,7 +43,7 @@ Every managed repository receives `.dsh-cloud.json`:
 
 Deleting a workspace registration does not delete its cloud repository. To continue from that history:
 
-1. Open **GIT地图**, find the repository under **GitHub 仓库** (it is marked as unlinked), and choose **找回为工作区**.
+1. Open **GIT地图**, search for the repository under **查找云端仓库** (it is marked as unlinked), and choose **找回为工作区**.
 2. Pick an empty folder (or a folder with local files).
 3. The plugin clones the repository into an empty folder; for a non-empty folder it initializes Git, fetches the remote, and checks out the tracked branch, overwriting conflicting files.
 4. The new workspace is registered as a cloud workspace and linked to the repository.
@@ -75,5 +75,5 @@ The plugin stores its GitHub token in the DSH credential store and applies it to
 - GitHub repository creation and deletion require a token with the matching permission. Without a token the local repository is still initialized, and the remote can be created later.
 - A new computer should register an empty directory for the workspace; the plugin then clones the matching remote into it when the remote is known. Missing original paths are reported rather than silently rewritten.
 - Branch worktrees are created when a task's agent starts, when its VS Code button is used, or when it is explicitly opened. Archived tasks keep their branch metadata.
-- GitHub repository listing and marker detection use the GitHub REST API and are cached for two minutes. A large account may take a few seconds on the first GIT map load.
+- GitHub repository search and marker detection use the GitHub REST API and are cached for 30 seconds. The GIT map only loads search results on demand, so a large account does not slow down its initial load.
 - GitLab repositories are detected from the local remote and can be linked by URL; their repository list is not enumerated because no GitLab token is configured by this plugin.
