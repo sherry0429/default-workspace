@@ -1,6 +1,0 @@
-@deepseek-ai/dsh-client-ui-slots	Cannot find module '@deepseek-ai/dsh-client-ui-slots/package.json'
-Require stack:
-- C:\Users\pantianyou\Documents\deepseek-harness\default-workspace\.dsh-tmp\resolve2.js
-@deepseek-ai/dsh-client-store	Cannot find module '@deepseek-ai/dsh-client-store/package.json'
-Require stack:
-- C:\Users\pantianyou\Documents\deepseek-harness\default-workspace\.dsh-tmp\resolve2.js

@@ -1,54 +1,30 @@
-# 云·大肥鱼工作区
+# dafeiyu-workspace
 
-这是由 DeepSeek Harness 的 `workspace-calendar`（云·大肥鱼工作区）插件管理的云工作区仓库。插件把工作区当作 Git 仓库、把任务当作分支，并提供日历和 GIT地图来管理本地与云端仓库的关系。
+dafeiyu-workspace is a 云·大肥鱼工作区 (cloud workspace) managed as a Git repository by the workspace-calendar plugin.
+
+- Created: 2026-12-08T13:43:08.810Z
+- Remote: https://github.com/sherry0429/default-workspace.git
 
 ## About this project
 
-云·大肥鱼工作区插件用于把 DeepSeek Harness 工作区与 Git/云端仓库连接起来：
-
-- 将选定的工作区初始化为 Git 仓库，或接管已有仓库；
-- 为每个任务分配分支，并在需要时创建 worktree；
-- 在日历中展示云工作区的生命周期；
-- 在 GIT地图中展示工作区的 GitHub/GitLab/本地 Git 状态，以及插件创建或接管的仓库；
-- 支持工作区删除后的仓库找回。
-
-只有显式创建的“云·大肥鱼工作区”才会启用这些能力。通过普通方式创建的工作区不会被初始化 Git、不会写入 `AGENTS.md`，也不会进入日历。
-
-## 原理
-
-- 一个工作区对应一个 Git 仓库，任务对应分支，任务运行时使用独立 worktree。
-- 云工作区仓库会写入 `.dsh-cloud.json` 标记，记录插件、工作区 ID、标题和来源（`created` 表示由插件创建，`adopted` 表示接管已有仓库）。
-- 插件同时兼容旧仓库：如果仓库中没有 `.dsh-cloud.json`，会通过 `AGENTS.md` 中的插件标记识别。
-- 插件只处理被标记为云工作区的工作区；普通工作区的目录、Git 状态和会话不受影响。
-- 删除工作区注册不会删除目录、会话或云端仓库；之后可以在 GIT地图中把仓库“找回”到新工作区。
-- 还原为普通工作区会取消云能力：停止日历追踪，移除 `.dsh-cloud.json` 和 `origin`；由插件创建的 GitHub 仓库会被删除，本地 `.git` 会保留。
+dafeiyu-workspace is a 云·大肥鱼工作区 (cloud workspace) managed as a Git repository by the workspace-calendar plugin. Each task is a branch; the plugin provides a calendar for browsing workspace lifetimes and a GIT map for cloud-repository status.
 
 ## Branch goal
 
-当前分支的任务目标由会话标题自动记录；分支名由插件自动生成，无需手动选择。
 
-## 如何使用
 
-1. 在新建会话或侧栏的“添加工作区”中选择“云·大肥鱼工作区”。
-2. 选择目录。若目录没有 `.git`，可以选择：
-   - 关联一个已有云端仓库（GitHub 仓库列表或手动输入仓库地址）；
-   - 创建新的云端仓库；
-   - 仅启用本地 Git。
-3. 若目录已有 `.git` 和远程仓库，插件会直接接管并写入云标记。
-4. 在插件配置中填写 GitHub 令牌、账号/组织、代理、默认归档天数、是否私有、是否自动推送、workRoot 和 VS Code 命令。
-5. 在侧栏打开“日历”查看云工作区生命周期；打开“GIT地图”查看云端同步状态、插件创建的仓库，并进行转化、还原、同步、关联和找回。
-6. 在任务行使用 VS Code 按钮打开任务 worktree。
+## Tasks and branches
+
+This workspace is one Git repository. Each task is a separate Git branch; multiple tasks may share a branch. The plugin creates a worktree for a task when its agent starts, when it is opened in VS Code, or when it is explicitly opened.
+
+## Calendar
+
+The workspace calendar panel shows this workspace from its creation time to its archive time, or to the configured default lifetime when no archive time exists. Open the panel from the left navigation to browse workspaces and tasks.
 
 ## Cloud workspace
 
-本仓库是云·大肥鱼工作区，由 `workspace-calendar` 插件管理。插件会在日历中追踪它，并按照配置把仓库同步到云端远程。`.dsh-cloud.json` 是插件写入的云工作区标记。
+This workspace is a 云·大肥鱼工作区 managed by the workspace-calendar plugin. The plugin tracks it in the calendar and keeps its repository synchronized with the configured cloud remote. The `.dsh-cloud.json` marker identifies repositories created or adopted by the plugin.
 
-## 注意事项
+## Notes
 
-- **不要将公司代码上传到 GitHub。** 新建 GitHub 仓库默认私有；也可以在配置中关闭自动创建，或让工作区使用 GitLab/其他远程。插件不会改写已有远程。
-- **不要泄漏 authkey。** GitHub 令牌保存在 DSH 的凭据存储中，不会写入仓库；导出的配置也不包含令牌。不要把 `.env`、密钥文件提交到仓库，必要时加入 `.gitignore`。
-- **推送请优先使用插件的“同步”。** 插件推送使用 DSH 凭据库中的 GitHub Token；在 shell 中直接执行 `git push` / `git fetch` / `git ls-remote` 会走系统 Git 凭据，可能弹出 GitHub 登录框或报 `could not read Username`，这不代表插件 Token 失效。优先使用 GIT地图或工作区菜单的“同步”，或让插件自动推送。
-- **谨慎保管导入/导出文件。** 导出的配置包含 workRoot、代理、GitHub 账号、私有设置、归档天数和 VS Code 命令等非机密信息，但可能暴露本机路径或代理地址；请按需分享。
-- 找回仓库到非空目录时，插件会执行 `git init`、`fetch` 和 `checkout`；与仓库同名但内容不同的本地文件可能被覆盖，操作前请备份。
-- 归档工作区只会归档会话，不会删除仓库；删除工作区注册也不会删除目录、会话或云端仓库。
-- 推送大文件可能被 GitHub 拒绝（超过 100 MB）；此时仓库仍保留在本地，可改用 Git LFS 或 GitLab。
+This file is generated once by the plugin. Edit it freely; the plugin will not overwrite an existing file.
