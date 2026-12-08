@@ -39,7 +39,7 @@ export const Config = z.object({
 })
 
 /** Required Host services. */
-export const inject = ['webServer', 'workspaceRegistry', 'sessionPersistence']
+export const inject = ['webServer', 'workspaceRegistry', 'sessionPersistence', 'configEditor']
 
 /** Run a child process and capture bounded output. */
 async function run(command, args, options = {}) {
@@ -104,6 +104,27 @@ function generatedBranch(sessionId) {
     .slice(0, 12)
     .toLowerCase()
   return `task/${raw || randomUUID().slice(0, 8)}`
+}
+
+/** Validate a partial plugin configuration update. */
+function normalizeConfigPatch(input) {
+  const patch = {}
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    throw new Error('configuration update must be an object')
+  }
+  if (typeof input.workRoot === 'string') patch.workRoot = input.workRoot.trim()
+  if (typeof input.githubToken === 'string') patch.githubToken = input.githubToken.trim()
+  if (typeof input.githubPrivate === 'boolean') patch.githubPrivate = input.githubPrivate
+  if (typeof input.autoPush === 'boolean') patch.autoPush = input.autoPush
+  if (typeof input.vscodeCommand === 'string') patch.vscodeCommand = input.vscodeCommand.trim() || 'code'
+  if (input.defaultArchiveDays !== undefined) {
+    const days = Number(input.defaultArchiveDays)
+    if (!Number.isFinite(days)) throw new Error('defaultArchiveDays must be a number')
+    const rounded = Math.round(days)
+    if (rounded < 1 || rounded > 3650) throw new Error('defaultArchiveDays must be between 1 and 3650')
+    patch.defaultArchiveDays = rounded
+  }
+  return patch
 }
 
 /** ISO date string plus days. */
@@ -979,6 +1000,54 @@ function createRuntime(ctx, config) {
     }
   }
 
+  /** Current resolved configuration, safe to show in the config form. */
+  function publicConfig() {
+    return {
+      workRoot: config.workRoot ?? '',
+      githubToken,
+      githubPrivate: config.githubPrivate !== false,
+      defaultArchiveDays,
+      autoPush,
+      vscodeCommand,
+    }
+  }
+
+  /** Read or update the plugin configuration. */
+  async function handleConfig(req, res) {
+    try {
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: true, config: publicConfig(), githubConfigured: githubToken !== '' }))
+        return
+      }
+      if (req.method !== 'POST') {
+        res.writeHead(405, { 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: false, error: { message: 'method not allowed' } }))
+        return
+      }
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      const input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
+      const patch = normalizeConfigPatch(input)
+      const editor = ctx.get('configEditor')
+      const entry = ctx.fiber.entry
+      if (editor === undefined || entry === undefined) {
+        throw new Error('Configuration cannot be saved in this profile')
+      }
+      await editor.edit(entry, current => ({ ...(current ?? {}), ...patch }))
+      const next = { ...publicConfig(), ...patch }
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({
+        ok: true,
+        config: next,
+        githubConfigured: String(next.githubToken ?? '').trim() !== '',
+      }))
+    } catch (error) {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ ok: false, error: { message: String(error?.message ?? error) } }))
+    }
+  }
+
   /** Read one Client diagnostic body. */
   async function handleClientError(req, res) {
     const chunks = []
@@ -1122,6 +1191,11 @@ function createRuntime(ctx, config) {
       path: `${ROUTE_PREFIX}/client-error`,
       handler: handleClientError,
     }), 'workspace-calendar: client-error route')
+    ctx.effect(() => ctx.webServer.register({
+      kind: 'exact',
+      path: `${ROUTE_PREFIX}/config`,
+      handler: handleConfig,
+    }), 'workspace-calendar: config route')
   }
 
   /** Stop the runtime. */

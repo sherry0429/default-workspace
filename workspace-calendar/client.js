@@ -96,6 +96,22 @@ window.__ModuleLoader__.load({
       'calendar.legend.default': '未归档按默认时长显示',
       'calendar.githubConfigured': 'GitHub：已配置',
       'calendar.githubTokenMissing': 'GitHub：缺少令牌',
+      'config.title': '插件配置',
+      'config.loading': '正在读取配置…',
+      'config.error': '配置错误',
+      'config.save': '保存',
+      'config.saving': '保存中…',
+      'config.saved': '已保存',
+      'config.workRoot': '工作目录',
+      'config.workRootPlaceholder': '留空使用默认目录',
+      'config.githubToken': 'GitHub 令牌',
+      'config.githubTokenPlaceholder': '留空则使用 GITHUB_TOKEN / GH_TOKEN',
+      'config.githubPrivate': '新建仓库默认私有',
+      'config.defaultArchiveDays': '默认归档天数',
+      'config.autoPush': '归档后自动推送',
+      'config.vscodeCommand': 'VS Code 命令',
+      'config.defaultRoot': '默认目录',
+      'config.days': '天',
       'calendar.loading': '正在加载日历…',
       'calendar.error': '日历加载失败：{message}',
       'calendar.retry': '重试',
@@ -222,6 +238,22 @@ window.__ModuleLoader__.load({
       'calendar.legend.default': 'Unarchived bars use the default lifetime',
       'calendar.githubConfigured': 'GitHub: configured',
       'calendar.githubTokenMissing': 'GitHub: token missing',
+      'config.title': 'Plugin configuration',
+      'config.loading': 'Loading configuration…',
+      'config.error': 'Configuration error',
+      'config.save': 'Save',
+      'config.saving': 'Saving…',
+      'config.saved': 'Saved',
+      'config.workRoot': 'Working directory',
+      'config.workRootPlaceholder': 'Leave empty for the default directory',
+      'config.githubToken': 'GitHub token',
+      'config.githubTokenPlaceholder': 'Empty falls back to GITHUB_TOKEN / GH_TOKEN',
+      'config.githubPrivate': 'New repositories are private',
+      'config.defaultArchiveDays': 'Default archive days',
+      'config.autoPush': 'Push after archive',
+      'config.vscodeCommand': 'VS Code command',
+      'config.defaultRoot': 'default directory',
+      'config.days': 'days',
       'calendar.loading': 'Loading calendar…',
       'calendar.error': 'Calendar failed to load: {message}',
       'calendar.retry': 'Retry',
@@ -1229,6 +1261,87 @@ window.__ModuleLoader__.load({
     }
 
     /* ------------------------------------------------------------------ */
+    /* Plugin configuration form                                          */
+    /* ------------------------------------------------------------------ */
+
+    function ConfigForm(props) {
+      const { t, loadConfig, saveConfig, view } = props
+      const [state, setState] = React.useState({ status: 'loading', values: null, error: null, saving: false, saved: false })
+      React.useEffect(() => {
+        let cancelled = false
+        void loadConfig()
+          .then(config => {
+            if (!cancelled) setState({ status: 'ready', values: config, error: null, saving: false, saved: false })
+          })
+          .catch(error => {
+            if (!cancelled) setState({ status: 'error', values: null, error: error instanceof Error ? error.message : String(error), saving: false, saved: false })
+          })
+        return () => { cancelled = true }
+      }, [])
+      const values = state.values
+      if (view === 'summary') {
+        return h('span', { className: 'wc-config-summary' },
+          values === null
+            ? t('config.loading')
+            : `${values.defaultArchiveDays ?? 90} ${t('config.days')} · ${values.workRoot || t('config.defaultRoot')}`)
+      }
+      if (state.status === 'loading') return h('div', { className: 'wc-config' }, t('config.loading'))
+      if (state.status === 'error') return h('div', { className: 'wc-config wc-config-error' }, `${t('config.error')}: ${state.error}`)
+      const update = (key, value) => setState(current => ({ ...current, values: { ...current.values, [key]: value }, saved: false }))
+      const save = () => {
+        setState(current => ({ ...current, saving: true, error: null, saved: false }))
+        void saveConfig(values).then(next => {
+          setState({ status: 'ready', values: next, error: null, saving: false, saved: true })
+        }).catch(error => {
+          setState(current => ({ ...current, saving: false, error: error instanceof Error ? error.message : String(error) }))
+        })
+      }
+      const textField = (key, label, placeholder, type = 'text') => h('label', { key, className: 'wc-config-row' },
+        h('span', { className: 'wc-config-label' }, label),
+        h('input', {
+          className: 'wc-input',
+          type,
+          value: values[key] ?? '',
+          placeholder,
+          onChange: event => update(key, event.target.value),
+        }),
+      )
+      const numberField = (key, label) => h('label', { key, className: 'wc-config-row' },
+        h('span', { className: 'wc-config-label' }, label),
+        h('input', {
+          className: 'wc-input',
+          type: 'number',
+          min: 1,
+          max: 3650,
+          value: values[key] ?? 90,
+          onChange: event => update(key, event.target.value === '' ? '' : Number(event.target.value)),
+        }),
+      )
+      const checkField = (key, label) => h('label', { key, className: 'wc-config-check' },
+        h('input', {
+          type: 'checkbox',
+          checked: Boolean(values[key]),
+          onChange: event => update(key, event.target.checked),
+        }),
+        h('span', null, label),
+      )
+      return h('div', { className: 'wc-config' },
+        h('div', { className: 'wc-config-title' }, t('config.title')),
+        textField('workRoot', t('config.workRoot'), t('config.workRootPlaceholder')),
+        textField('githubToken', t('config.githubToken'), t('config.githubTokenPlaceholder'), 'password'),
+        checkField('githubPrivate', t('config.githubPrivate')),
+        numberField('defaultArchiveDays', t('config.defaultArchiveDays')),
+        checkField('autoPush', t('config.autoPush')),
+        textField('vscodeCommand', t('config.vscodeCommand'), 'code'),
+        h('div', { className: 'wc-config-actions' },
+          h(TextButton, { tone: 'primary', disabled: state.saving, onClick: save }, state.saving ? t('config.saving') : t('config.save')),
+          state.saved ? h('span', { className: 'wc-config-saved' }, t('config.saved')) : null,
+        ),
+        state.error ? h('div', { className: 'wc-config-error' }, `${t('config.error')}: ${state.error}`) : null,
+      )
+    }
+
+    /* ------------------------------------------------------------------ */
     /* Slot components                                                    */
     /* ------------------------------------------------------------------ */
 
@@ -1395,6 +1508,15 @@ window.__ModuleLoader__.load({
       .wc-drawer-task-error { margin-top: 6px; font-size: 10px; color: var(--dsw-alias-state-error-primary); }
       .wc-error { color: var(--dsw-alias-state-error-primary); }
       .wc-link { border: 0; background: transparent; color: var(--dsw-alias-brand-primary); cursor: pointer; font-size: inherit; padding: 0; }
+      .wc-config { display: flex; flex-direction: column; gap: 10px; font-size: 12px; color: var(--dsw-alias-label-primary); }
+      .wc-config-summary { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .wc-config-title { font-weight: 600; }
+      .wc-config-row { display: flex; flex-direction: column; gap: 4px; }
+      .wc-config-label { color: var(--dsw-alias-label-secondary); font-size: 11px; }
+      .wc-config-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+      .wc-config-actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+      .wc-config-saved { color: var(--dsw-alias-state-success-primary); font-size: 11px; }
+      .wc-config-error { color: var(--dsw-alias-state-error-primary); font-size: 11px; }
       @media (max-width: 900px) {
         .wc-workspace-created, .wc-workspace-count { display: none; }
         .wc-task-time { display: none; }
@@ -1443,6 +1565,25 @@ window.__ModuleLoader__.load({
         const assignBranch = async (sessionId, branch) => api('branch', { sessionId, branch })
         const archiveWorkspace = async workspaceId => api('archive', { workspaceId })
         const syncWorkspace = async workspaceId => api('sync', { workspaceId })
+        const loadConfig = async () => {
+          const result = await api('config')
+          return result.config
+        }
+        const saveConfig = async values => {
+          const response = await fetch(`${API}/config`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(values),
+          })
+          let body
+          try { body = await response.json() } catch { body = undefined }
+          if (!response.ok || body?.ok === false) {
+            const error = new Error(body?.error?.message ?? `HTTP ${response.status}`)
+            error.code = body?.error?.code ?? `http-${response.status}`
+            throw error
+          }
+          return body.config
+        }
         const selectCalendar = workspaceId => {
           if (workspaceId !== undefined && workspaceId !== null) selectionStore.set({ workspaceId })
           ctx.layout.selectPanel(PANEL_ID)
@@ -1513,6 +1654,15 @@ window.__ModuleLoader__.load({
             selectCalendar,
           }),
         }, CalendarPanel))
+
+        // The Plugin Manager renders plugins.row.config only for rows whose
+        // bundle registers a component for the exact `<package>#<row>` key.
+        ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
+          name: 'plugins.row.config',
+          key: '@local/workspace-calendar#workspace-calendar',
+          locale: NS,
+          inject: () => ({ loadConfig, saveConfig }),
+        }, ConfigForm))
 
         startPolling()
         ctx.effect(() => () => { stopPolling() }, 'workspace-calendar: polling')
