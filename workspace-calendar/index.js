@@ -1345,7 +1345,7 @@ function createRuntime(ctx, config) {
         if (editor === undefined || entry === undefined) {
           throw new Error('Configuration cannot be saved in this profile')
         }
-        await editor.edit(entry, current => ({ ...(current ?? {}), ...patch }))
+        await editor.edit(entry, current => ({ ...(current ?? {}), ...patch, githubToken: '' }))
       }
       const config = await publicConfig()
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
@@ -1403,7 +1403,7 @@ function createRuntime(ctx, config) {
         if (editor === undefined || entry === undefined) {
           throw new Error('Configuration cannot be saved in this profile')
         }
-        await editor.edit(entry, current => ({ ...(current ?? {}), ...patch }))
+        await editor.edit(entry, current => ({ ...(current ?? {}), ...patch, githubToken: '' }))
       }
       const config = await publicConfig()
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
@@ -1534,8 +1534,20 @@ function createRuntime(ctx, config) {
       const editor = ctx.get('configEditor')
       const entry = ctx.fiber.entry
       if (editor !== undefined && entry !== undefined) {
-        await editor.edit(entry, current => ({ ...(current ?? {}), githubToken: '' }))
-        configMigration = { ...configMigration, status: 'ok' }
+        let cleared = false
+        let attempts = 0
+        for (let attempt = 0; attempt < 6; attempt += 1) {
+          attempts = attempt + 1
+          try {
+            await editor.edit(entry, current => ({ ...(current ?? {}), githubToken: '' }))
+            cleared = true
+            break
+          } catch (error) {
+            if (!/HMR transactions cannot be nested/i.test(String(error)) || attempt === 5) throw error
+            await new Promise(resolve => setTimeout(resolve, 1500))
+          }
+        }
+        configMigration = { ...configMigration, status: cleared ? 'ok' : 'pending', attempts }
       } else {
         configMigration = { ...configMigration, status: 'unavailable', editor: editor !== undefined, entry: entry !== undefined }
       }
