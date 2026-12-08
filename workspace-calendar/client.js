@@ -81,6 +81,8 @@ window.__ModuleLoader__.load({
       'toast.archiveFailed': '归档完成，但 {n} 个任务失败',
       'toast.restored': '工作区已恢复',
       'toast.restoreFailed': '恢复完成，但 {n} 个任务失败',
+      'toast.taskArchived': '任务已归档',
+      'toast.taskRestored': '任务已恢复',
       'toast.synced': '已同步 {n} 个分支',
       'toast.syncFailed': '同步失败：{message}',
       'toast.branchUpdated': '分支已更新',
@@ -99,6 +101,11 @@ window.__ModuleLoader__.load({
       'calendar.legend.created': '创建',
       'calendar.legend.archived': '归档',
       'calendar.legend.default': '未归档按默认时长显示',
+      'calendar.legend.unarchived': '未归档',
+      'calendar.filter.label': '过滤',
+      'calendar.filter.unarchived': '未归档',
+      'calendar.filter.archived': '已归档',
+      'calendar.filter.all': '全部',
       'calendar.githubConfigured': 'GitHub：已配置',
       'calendar.githubTokenMissing': 'GitHub：缺少令牌',
       'config.title': '插件配置',
@@ -145,6 +152,9 @@ window.__ModuleLoader__.load({
       'calendar.drawer.tasks': '任务',
       'calendar.drawer.noTasks': '暂无任务',
       'calendar.drawer.openVscode': '在 VS Code 中打开',
+      'calendar.drawer.newTask': '新建任务',
+      'calendar.drawer.archiveTask': '归档任务',
+      'calendar.drawer.restoreTask': '恢复任务',
       'calendar.drawer.archive': '归档工作区',
       'calendar.drawer.restore': '恢复工作区',
       'calendar.drawer.sync': '同步',
@@ -241,6 +251,8 @@ window.__ModuleLoader__.load({
       'toast.archiveFailed': 'Archived, but {n} tasks failed',
       'toast.restored': 'Workspace restored',
       'toast.restoreFailed': 'Restored, but {n} tasks failed',
+      'toast.taskArchived': 'Task archived',
+      'toast.taskRestored': 'Task restored',
       'toast.synced': 'Synced {n} branches',
       'toast.syncFailed': 'Sync failed: {message}',
       'toast.branchUpdated': 'Branch updated',
@@ -259,6 +271,11 @@ window.__ModuleLoader__.load({
       'calendar.legend.created': 'Created',
       'calendar.legend.archived': 'Archived',
       'calendar.legend.default': 'Unarchived bars use the default lifetime',
+      'calendar.legend.unarchived': 'Unarchived',
+      'calendar.filter.label': 'Filter',
+      'calendar.filter.unarchived': 'Unarchived',
+      'calendar.filter.archived': 'Archived',
+      'calendar.filter.all': 'All',
       'calendar.githubConfigured': 'GitHub: configured',
       'calendar.githubTokenMissing': 'GitHub: token missing',
       'config.title': 'Plugin configuration',
@@ -305,6 +322,9 @@ window.__ModuleLoader__.load({
       'calendar.drawer.tasks': 'Tasks',
       'calendar.drawer.noTasks': 'No tasks yet',
       'calendar.drawer.openVscode': 'Open in VS Code',
+      'calendar.drawer.newTask': 'New task',
+      'calendar.drawer.archiveTask': 'Archive task',
+      'calendar.drawer.restoreTask': 'Restore task',
       'calendar.drawer.archive': 'Archive workspace',
       'calendar.drawer.restore': 'Restore workspace',
       'calendar.drawer.sync': 'Sync',
@@ -1090,7 +1110,7 @@ window.__ModuleLoader__.load({
     /* Calendar panel                                                     */
     /* ------------------------------------------------------------------ */
 
-    function TaskCard({ t, session, task, onOpen, onVscode, onBranch }) {
+    function TaskCard({ t, session, task, onOpen, onVscode, onBranch, onArchive, onRestore }) {
       const [draft, setDraft] = React.useState(task.branch ?? '')
       React.useEffect(() => { setDraft(task.branch ?? '') }, [task.branch])
       const title = session?.displayTitle || session?.title || t('task.untitled')
@@ -1125,6 +1145,9 @@ window.__ModuleLoader__.load({
         h('div', { className: 'wc-drawer-task-actions' },
           h(TextButton, { tone: 'primary', onClick: () => onOpen(task.sessionId, task.archived) }, t('calendar.drawer.openChat')),
           h(TextButton, { tone: 'default', onClick: () => onVscode({ sessionId: task.sessionId }) }, h(VscodeIcon, { size: 14 }), t('calendar.drawer.vscode')),
+          task.archived
+            ? h(TextButton, { tone: 'default', onClick: () => onRestore(task.sessionId) }, h(ArchiveIcon, { size: 14 }), t('calendar.drawer.restoreTask'))
+            : h(TextButton, { tone: 'default', onClick: () => onArchive(task.sessionId) }, h(ArchiveIcon, { size: 14 }), t('calendar.drawer.archiveTask')),
         ),
         task.error ? h('div', { className: 'wc-drawer-task-error' }, task.error) : null,
       )
@@ -1134,24 +1157,23 @@ window.__ModuleLoader__.load({
       const {
         useWorkspaces, useSessions, t,
         openTask, openVscode, archiveWorkspace, restoreWorkspace, syncWorkspace, refresh, selectCalendar,
+        startSession, archiveTask, restoreTask, assignBranch,
       } = props
       const calendar = useStore(stateStore)
       const selection = useStore(selectionStore)
       const workspaceSnapshot = useWorkspaces(snapshot => snapshot)
       const sessionList = useSessions(snapshot => snapshot)
       const [month, setMonth] = React.useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1) })
+      const [filter, setFilter] = React.useState('unarchived')
       const [busy, setBusy] = React.useState(null)
-      const [toast, setToast] = React.useState(null)
       const hostById = React.useMemo(() => {
         const map = new Map()
         for (const item of calendar.data?.workspaces ?? []) map.set(item.workspaceId, item)
         return map
       }, [calendar.data])
-      const days = daysInMonth(month.getFullYear(), month.getMonth())
       const dayNames = [t('calendar.weekday.sun'), t('calendar.weekday.mon'), t('calendar.weekday.tue'), t('calendar.weekday.wed'), t('calendar.weekday.thu'), t('calendar.weekday.fri'), t('calendar.weekday.sat')]
       const now = new Date()
       const selectedHost = selection.workspaceId === null ? undefined : hostById.get(selection.workspaceId)
-      const selectedWorkspace = selection.workspaceId === null ? undefined : workspaceSnapshot.items.find(item => item.workspaceId === selection.workspaceId)
       React.useEffect(() => {
         if (selection.workspaceId !== null && calendar.data !== null && selectedHost === undefined) {
           selectionStore.set({ workspaceId: null })
@@ -1159,55 +1181,38 @@ window.__ModuleLoader__.load({
       }, [selection.workspaceId, calendar.data, selectedHost])
       React.useEffect(() => { void refresh() }, [])
       const monthLabel = `${month.getFullYear()}-${pad2(month.getMonth() + 1)}`
-      const rows = []
-      let outside = 0
-      for (const workspace of workspaceSnapshot.items) {
+      const filtered = workspaceSnapshot.items.filter(workspace => {
         const host = hostById.get(workspace.workspaceId)
-        const created = new Date(host?.createdAt ?? workspace.createdAt)
-        const end = new Date(host?.archivedAt ?? host?.defaultArchiveAt ?? new Date(created.getTime() + 90 * 86_400_000).toISOString())
-        if (Number.isNaN(created.getTime()) || Number.isNaN(end.getTime())) continue
-        const monthStart = new Date(month.getFullYear(), month.getMonth(), 1)
-        const monthEnd = new Date(month.getFullYear(), month.getMonth(), days, 23, 59, 59)
-        if (end < monthStart || created > monthEnd) { outside += 1; continue }
-        const startIndex = created < monthStart ? 0 : created.getDate() - 1
-        const endIndex = end > monthEnd ? days - 1 : end.getDate() - 1
-        const left = (startIndex / days) * 100
-        const width = ((endIndex - startIndex + 1) / days) * 100
-        const archived = host?.archivedAt !== undefined && host?.archivedAt !== null
-        const title = workspace.title
-        rows.push(h('div', { key: workspace.workspaceId, className: 'wc-timeline-row' },
-          h('button', {
-            type: 'button', className: 'wc-timeline-label',
-            onClick: () => selectionStore.set({ workspaceId: workspace.workspaceId }),
-          },
-            h('span', { className: 'wc-timeline-label-title' }, title),
-            h('span', { className: 'wc-timeline-label-sub' },
-              t('workspace.created', { time: formatDate(created) }),
-              ' · ',
-              archived ? t('calendar.drawer.archivedAt', { time: formatDate(end) }) : t('calendar.legend.default'),
-            ),
-          ),
-          h('div', { className: 'wc-timeline-days' },
-            Array.from({ length: days }, (_, index) => {
-              const date = new Date(month.getFullYear(), month.getMonth(), index + 1)
-              const weekend = date.getDay() === 0 || date.getDay() === 6
-              return h('div', {
-                key: index,
-                className: `wc-day ${weekend ? 'wc-day-weekend' : ''} ${sameDay(date, now) ? 'wc-day-today' : ''}`,
-              }, h('span', { className: 'wc-day-number' }, index + 1))
-            }),
-            h('button', {
-              type: 'button',
-              className: `wc-bar ${archived ? 'wc-bar-archived' : 'wc-bar-active'} ${created < monthStart ? 'wc-bar-clipped-left' : ''} ${end > monthEnd ? 'wc-bar-clipped-right' : ''}`,
-              style: { left: `${left}%`, width: `${width}%` },
-              title: `${title} · ${formatDate(created)} → ${formatDate(end)}`,
-              onClick: () => selectionStore.set({ workspaceId: workspace.workspaceId }),
-            },
-              h('span', { className: 'wc-bar-label' }, title),
-              h('span', { className: 'wc-bar-count' }, String(host?.tasks?.length ?? workspace.sessionIds.length)),
-            ),
-          ),
-        ))
+        if (host === undefined) return false
+        const archived = host.archivedAt !== undefined && host.archivedAt !== null
+        if (filter === 'unarchived') return !archived
+        if (filter === 'archived') return archived
+        return true
+      })
+      const days = daysInMonth(month.getFullYear(), month.getMonth())
+      const firstDay = new Date(month.getFullYear(), month.getMonth(), 1).getDay()
+      const cells = []
+      for (let index = 0; index < firstDay; index += 1) cells.push(null)
+      for (let day = 1; day <= days; day += 1) cells.push(new Date(month.getFullYear(), month.getMonth(), day))
+      while (cells.length % 7 !== 0) cells.push(null)
+      const weeks = []
+      for (let index = 0; index < cells.length; index += 7) weeks.push(cells.slice(index, index + 7))
+      const dayWorkspaces = day => {
+        const start = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime()
+        const end = start + 86_400_000
+        return filtered.filter(workspace => {
+          const host = hostById.get(workspace.workspaceId)
+          if (host === undefined) return false
+          const created = new Date(host.createdAt).getTime()
+          const finish = new Date(host.archivedAt ?? host.defaultArchiveAt).getTime()
+          if (Number.isNaN(created) || Number.isNaN(finish)) return false
+          return created < end && finish >= start
+        })
+      }
+      const chipColor = id => {
+        let hash = 0
+        for (let index = 0; index < id.length; index += 1) hash = (hash * 31 + id.charCodeAt(index)) >>> 0
+        return hash % 6
       }
       const drawer = selectedHost !== undefined ? h('div', { className: 'wc-drawer-backdrop', onClick: () => selectionStore.set({ workspaceId: null }) },
         h('aside', { className: 'wc-drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('calendar.drawer.title'), onClick: event => event.stopPropagation() },
@@ -1228,7 +1233,8 @@ window.__ModuleLoader__.load({
             selectedHost.repo?.error ? h('div', { className: 'wc-banner wc-banner-error' }, t('calendar.drawer.repoError', { message: selectedHost.repo.error })) : null,
           ),
           h('div', { className: 'wc-drawer-actions' },
-            h(TextButton, { tone: 'primary', onClick: () => { void openVscode({ workspaceId: selectedHost.workspaceId }).then(() => notify(t('toast.vscodeOpened'))).catch(error => { if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message }); else showError(error, `${t('toast.vscodeFailed')}: `) }) } }, h(VscodeIcon, { size: 14 }), t('calendar.drawer.openVscode')),
+            h(TextButton, { tone: 'primary', onClick: () => { startSession(selectedHost.workspaceId); void refresh() } }, h(PlusIcon, { size: 14 }), t('calendar.drawer.newTask')),
+            h(TextButton, { tone: 'default', onClick: () => { void openVscode({ workspaceId: selectedHost.workspaceId }).then(() => notify(t('toast.vscodeOpened'))).catch(error => { if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message }); else showError(error, `${t('toast.vscodeFailed')}: `) }) } }, h(VscodeIcon, { size: 14 }), t('calendar.drawer.openVscode')),
             h(TextButton, {
               tone: 'default', disabled: busy === 'archive',
               onClick: () => {
@@ -1264,8 +1270,10 @@ window.__ModuleLoader__.load({
                 onOpen: openTask,
                 onVscode: params => { void openVscode(params).then(() => notify(t('toast.vscodeOpened'))).catch(error => { if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message }); else showError(error, `${t('toast.vscodeFailed')}: `) }) },
                 onBranch: (sessionId, branch) => {
-                  void props.assignBranch(sessionId, branch).then(() => { notify(t('toast.branchUpdated')); void refresh() }).catch(error => showError(error, `${t('toast.branchFailed')}: `))
+                  void assignBranch(sessionId, branch).then(() => { notify(t('toast.branchUpdated')); void refresh() }).catch(error => showError(error, `${t('toast.branchFailed')}: `))
                 },
+                onArchive: sessionId => { void archiveTask(sessionId).then(() => { notify(t('toast.taskArchived')); void refresh() }).catch(error => showError(error)) },
+                onRestore: sessionId => { void restoreTask(sessionId).then(() => { notify(t('toast.taskRestored')); void refresh() }).catch(error => showError(error)) },
               })),
           ),
         ),
@@ -1277,6 +1285,13 @@ window.__ModuleLoader__.load({
             h('div', { className: 'wc-calendar-sub' }, t('calendar.subtitle')),
           ),
           h('div', { className: 'wc-calendar-controls' },
+            h('div', { className: 'wc-calendar-filter', role: 'group', 'aria-label': t('calendar.filter.label') },
+              ['unarchived', 'archived', 'all'].map(value => h('button', {
+                key: value, type: 'button',
+                className: `wc-filter-btn ${filter === value ? 'wc-filter-btn-active' : ''}`,
+                onClick: () => setFilter(value),
+              }, t(`calendar.filter.${value}`))),
+            ),
             h(IconButton, { label: t('calendar.prev'), onClick: () => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1)) }, h(ChevronIcon, { size: 16, direction: 'left' })),
             h('div', { className: 'wc-calendar-month' }, monthLabel),
             h(IconButton, { label: t('calendar.next'), onClick: () => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1)) }, h(ChevronIcon, { size: 16, direction: 'right' })),
@@ -1285,7 +1300,7 @@ window.__ModuleLoader__.load({
           ),
         ),
         h('div', { className: 'wc-calendar-legend' },
-          h('span', { className: 'wc-legend wc-legend-active' }, t('calendar.legend.created')),
+          h('span', { className: 'wc-legend wc-legend-active' }, t('calendar.legend.unarchived')),
           h('span', { className: 'wc-legend wc-legend-archived' }, t('calendar.legend.archived')),
           h('span', { className: 'wc-legend-note' }, t('calendar.legend.default')),
           calendar.data?.config?.workRoot ? h('span', { className: 'wc-legend-note' }, `workRoot: ${calendar.data.config.workRoot}`) : null,
@@ -1297,21 +1312,42 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'wc-link', onClick: () => { void refresh() } }, t('calendar.retry')),
         ) : null,
         h('div', { className: 'wc-calendar-scroll' },
-          h('div', { className: 'wc-timeline', style: { minWidth: `${220 + days * 34}px` } },
-            h('div', { className: 'wc-timeline-header' },
-              h('div', { className: 'wc-timeline-header-label' }, t('browser.title')),
-              h('div', { className: 'wc-timeline-days' },
-                Array.from({ length: days }, (_, index) => {
-                  const date = new Date(month.getFullYear(), month.getMonth(), index + 1)
-                  const weekend = date.getDay() === 0 || date.getDay() === 6
-                  return h('div', { key: index, className: `wc-day-head ${weekend ? 'wc-day-head-weekend' : ''}` }, dayNames[date.getDay()])
-                }),
-              ),
+          h('div', { className: 'wc-month-grid' },
+            h('div', { className: 'wc-month-weekdays' },
+              dayNames.map((name, index) => h('div', { key: index, className: 'wc-month-weekday' }, name)),
             ),
-            rows.length === 0
-              ? h('div', { className: 'wc-timeline-empty' }, t('calendar.noWorkspaces'))
-              : rows,
-            outside > 0 ? h('div', { className: 'wc-timeline-outside' }, t('calendar.outside', { n: outside })) : null,
+            weeks.map((week, weekIndex) => h('div', { key: weekIndex, className: 'wc-month-week' },
+              week.map((day, dayIndex) => {
+                if (day === null) return h('div', { key: dayIndex, className: 'wc-month-day wc-month-day-empty' })
+                const items = dayWorkspaces(day)
+                const weekend = day.getDay() === 0 || day.getDay() === 6
+                const today = sameDay(day, now)
+                return h('div', { key: dayIndex, className: `wc-month-day ${weekend ? 'wc-month-day-weekend' : ''} ${today ? 'wc-month-day-today' : ''}` },
+                  h('div', { className: 'wc-month-day-head' },
+                    h('span', { className: 'wc-month-day-number' }, String(day.getDate())),
+                  ),
+                  h('div', { className: 'wc-month-day-items' },
+                    items.slice(0, 6).map(workspace => {
+                      const host = hostById.get(workspace.workspaceId)
+                      const archived = host.archivedAt !== undefined && host.archivedAt !== null
+                      return h('button', {
+                        key: workspace.workspaceId,
+                        type: 'button',
+                        className: `wc-cal-chip ${archived ? 'wc-cal-chip-archived' : ''}`,
+                        title: workspace.title,
+                        onClick: () => selectionStore.set({ workspaceId: workspace.workspaceId }),
+                      },
+                        h('span', { className: `wc-cal-dot wc-cal-dot-${chipColor(workspace.workspaceId)}` }),
+                        h('span', { className: 'wc-cal-chip-title' }, workspace.title),
+                        h('span', { className: 'wc-cal-chip-count' }, String(host.tasks?.length ?? workspace.sessionIds.length)),
+                      )
+                    }),
+                    items.length > 6 ? h('div', { className: 'wc-cal-more' }, `+${items.length - 6}`) : null,
+                  ),
+                )
+              }),
+            )),
+            filtered.length === 0 ? h('div', { className: 'wc-timeline-empty' }, t('calendar.noWorkspaces')) : null,
           ),
         ),
         drawer,
@@ -1581,6 +1617,34 @@ window.__ModuleLoader__.load({
       .wc-legend-archived::before { background: var(--dsw-alias-state-idle-primary); }
       .wc-legend-note { color: var(--dsw-alias-label-secondary); }
       .wc-calendar-scroll { flex: 1; overflow: auto; min-height: 0; padding-bottom: 18px; }
+      .wc-month-grid { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; overflow: hidden; background: var(--dsw-alias-bg-layer-1); min-width: 760px; }
+      .wc-month-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--dsw-alias-bg-layer-2); border-bottom: 1px solid var(--dsw-alias-border-l1); }
+      .wc-month-weekday { padding: 8px 10px; text-align: center; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+      .wc-month-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+      .wc-month-day { min-height: 118px; padding: 6px; border-right: 1px solid var(--dsw-alias-border-l1); border-bottom: 1px solid var(--dsw-alias-border-l1); display: flex; flex-direction: column; gap: 4px; }
+      .wc-month-day:nth-child(7n) { border-right: 0; }
+      .wc-month-day-empty { background: var(--dsw-alias-bg-layer-2); opacity: .55; }
+      .wc-month-day-weekend { background: color-mix(in srgb, var(--dsw-alias-label-secondary) 4%, transparent); }
+      .wc-month-day-today { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent); }
+      .wc-month-day-head { display: flex; align-items: center; justify-content: space-between; }
+      .wc-month-day-number { font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+      .wc-month-day-items { display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+      .wc-cal-chip { display: flex; align-items: center; gap: 5px; width: 100%; padding: 3px 5px; border: 0; border-radius: 5px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-size: 10px; text-align: left; cursor: pointer; }
+      .wc-cal-chip:hover { background: var(--dsw-alias-interactive-bg-hover, var(--dsw-alias-bg-layer-2)); }
+      .wc-cal-chip-archived { opacity: .6; }
+      .wc-cal-dot { width: 6px; height: 6px; border-radius: 999px; flex: 0 0 auto; }
+      .wc-cal-dot-0 { background: #4f46e5; }
+      .wc-cal-dot-1 { background: #0ea5e9; }
+      .wc-cal-dot-2 { background: #10b981; }
+      .wc-cal-dot-3 { background: #f59e0b; }
+      .wc-cal-dot-4 { background: #ef4444; }
+      .wc-cal-dot-5 { background: #8b5cf6; }
+      .wc-cal-chip-title { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .wc-cal-chip-count { flex: 0 0 auto; opacity: .6; font-size: 9px; }
+      .wc-cal-more { font-size: 9px; color: var(--dsw-alias-label-secondary); }
+      .wc-calendar-filter { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 7px; background: var(--dsw-alias-bg-layer-1); }
+      .wc-filter-btn { border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 11px; padding: 4px 9px; border-radius: 5px; cursor: pointer; }
+      .wc-filter-btn-active { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-weight: 600; }
       .wc-timeline { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; overflow: hidden; background: var(--dsw-alias-bg-layer-1); }
       .wc-timeline-header { display: flex; align-items: stretch; background: var(--dsw-alias-bg-layer-2); border-bottom: 1px solid var(--dsw-alias-border-l1); }
       .wc-timeline-header-label { width: 220px; flex: 0 0 220px; padding: 8px 10px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); position: sticky; left: 0; background: var(--dsw-alias-bg-layer-2); z-index: 2; }
@@ -1778,6 +1842,9 @@ window.__ModuleLoader__.load({
             assignBranch,
             refresh,
             selectCalendar,
+            startSession: workspaceId => { ctx.uiWorkspace.startSession(workspaceId) },
+            archiveTask: async sessionId => { await ctx.workspaces.archiveSession(sessionId, { stopActivity: true }) },
+            restoreTask: async sessionId => { await ctx.workspaces.unarchiveSession(sessionId) },
           }),
         }, CalendarPanel))
 
