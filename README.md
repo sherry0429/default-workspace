@@ -6,6 +6,14 @@ default-workspace is a DeepSeek Harness workspace managed as a Git repository by
 
 - Remote: https://github.com/sherry0429/default-workspace.git
 
+## About this project
+
+default-workspace is a DeepSeek Harness workspace managed as a Git repository by the workspace calendar plugin. Each task is a branch; the plugin provides a calendar for browsing workspace lifetimes and tasks.
+
+## Branch goal
+
+工作区Git与日历插件
+
 ## Tasks and branches
 
 This workspace is one Git repository. Each task is a separate Git branch; multiple tasks may share a branch. The plugin creates a worktree for a task when its agent starts, when it is opened in VS Code, or when it is explicitly opened.
