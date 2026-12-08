@@ -1720,6 +1720,7 @@ window.__ModuleLoader__.load({
         const summary = sessionList.byId[sessionId]
         const title = summary?.displayTitle || summary?.title || t('task.untitled')
         const archived = archivedSet.has(sessionId)
+        const updatedAt = summary?.updatedAt ?? hostTask?.updatedAt ?? hostTask?.createdAt ?? null
         const status = sessionStatus?.get(sessionId)
         const running = status?.running === true || (status?.running === undefined && summary?.running === true)
         const completedUnread = status?.completionUnread === true
@@ -1743,7 +1744,10 @@ window.__ModuleLoader__.load({
         },
           h('span', { className: 'wc-task-leading' }, leading),
           h('span', { className: 'wc-task-title' }, title),
-          h('span', { className: 'wc-task-trailing' }, renderSlotSafe('sidebar.session.row.trailing', { sessionId })),
+          h('span', { className: 'wc-task-trailing' },
+            updatedAt ? h('span', { className: 'wc-task-time' }, formatDateTime(updatedAt)) : null,
+            renderSlotSafe('sidebar.session.row.trailing', { sessionId }),
+          ),
           h('span', { className: 'wc-task-actions', onClick: event => { event.stopPropagation() } },
             renderFactorySlot('contextMenu.button', {
               target: { kind: 'session', value: { sessionId, displayTitle: title } },
@@ -1776,12 +1780,25 @@ window.__ModuleLoader__.load({
       const renderWorkspace = workspace => {
         const host = hostById.get(workspace.workspaceId)
         const expandedHere = expanded[workspace.workspaceId] ?? false
-        const tasks = host?.tasks ?? workspace.sessionIds.map(sessionId => ({
+        const rawTasks = host?.tasks ?? workspace.sessionIds.map(sessionId => ({
           sessionId,
           createdAt: null,
           branch: null,
           archived: archivedSet.has(sessionId),
         }))
+        // Running tasks stay pinned at the top; the rest follow the latest
+        // activity time, matching the shipped browser instead of creation time.
+        const tasks = rawTasks.map(task => {
+          const summary = sessionList.byId[task.sessionId]
+          const status = sessionStatus?.get(task.sessionId)
+          const running = status?.running === true || (status?.running === undefined && summary?.running === true)
+          const updatedAt = summary?.updatedAt ?? task.updatedAt ?? task.createdAt ?? null
+          const updatedMs = typeof updatedAt === 'number' ? updatedAt : (Date.parse(updatedAt) || 0)
+          return { ...task, running, updatedMs }
+        }).sort((left, right) => {
+          if (left.running !== right.running) return left.running ? -1 : 1
+          return right.updatedMs - left.updatedMs
+        })
         const archived = host?.archivedAt
         return h('div', { key: workspace.workspaceId, className: 'wc-workspace' },
           h('div', {
