@@ -1720,7 +1720,6 @@ window.__ModuleLoader__.load({
         const summary = sessionList.byId[sessionId]
         const title = summary?.displayTitle || summary?.title || t('task.untitled')
         const archived = archivedSet.has(sessionId)
-        const updatedAt = summary?.updatedAt ?? hostTask?.updatedAt ?? hostTask?.createdAt ?? null
         const status = sessionStatus?.get(sessionId)
         const running = status?.running === true || (status?.running === undefined && summary?.running === true)
         const completedUnread = status?.completionUnread === true
@@ -1744,10 +1743,7 @@ window.__ModuleLoader__.load({
         },
           h('span', { className: 'wc-task-leading' }, leading),
           h('span', { className: 'wc-task-title' }, title),
-          h('span', { className: 'wc-task-trailing' },
-            updatedAt ? h('span', { className: 'wc-task-time' }, formatDateTime(updatedAt)) : null,
-            renderSlotSafe('sidebar.session.row.trailing', { sessionId }),
-          ),
+          h('span', { className: 'wc-task-trailing' }, renderSlotSafe('sidebar.session.row.trailing', { sessionId })),
           h('span', { className: 'wc-task-actions', onClick: event => { event.stopPropagation() } },
             renderFactorySlot('contextMenu.button', {
               target: { kind: 'session', value: { sessionId, displayTitle: title } },
@@ -3046,7 +3042,6 @@ window.__ModuleLoader__.load({
       .wc-task-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
       .wc-branch-chip { display: inline-flex; align-items: center; gap: 3px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 18px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 10px; cursor: pointer; flex: 0 0 auto; }
       .wc-branch-chip:hover { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
-      .wc-task-time { font-size: 10px; color: var(--dsw-alias-label-secondary); white-space: nowrap; flex: 0 0 auto; }
       .wc-task-trailing { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
       .wc-task-actions { display: inline-flex; align-items: center; gap: 1px; opacity: 0; transition: opacity .12s; }
       .wc-task:hover .wc-task-actions { opacity: 1; }
@@ -3260,7 +3255,6 @@ window.__ModuleLoader__.load({
       .wc-gitmap-row-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: 0 0 auto; max-width: 48%; }
       @media (max-width: 900px) {
         .wc-workspace-created, .wc-workspace-count { display: none; }
-        .wc-task-time { display: none; }
         .wc-calendar { padding: 12px 12px 0; }
         .wc-calendar-head { flex-direction: column; }
         .wc-calendar-controls { justify-content: flex-start; }
