@@ -106,6 +106,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.unarchived': '未归档',
       'calendar.filter.archived': '已归档',
       'calendar.filter.all': '全部',
+      'calendar.createdDaysAgo': '创建于 {n} 天前',
       'calendar.githubConfigured': 'GitHub：已配置',
       'calendar.githubTokenMissing': 'GitHub：缺少令牌',
       'config.title': '插件配置',
@@ -276,6 +277,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.unarchived': 'Unarchived',
       'calendar.filter.archived': 'Archived',
       'calendar.filter.all': 'All',
+      'calendar.createdDaysAgo': 'Created {n} days ago',
       'calendar.githubConfigured': 'GitHub: configured',
       'calendar.githubTokenMissing': 'GitHub: token missing',
       'config.title': 'Plugin configuration',
@@ -1197,6 +1199,7 @@ window.__ModuleLoader__.load({
       while (cells.length % 7 !== 0) cells.push(null)
       const weeks = []
       for (let index = 0; index < cells.length; index += 7) weeks.push(cells.slice(index, index + 7))
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
       const dayWorkspaces = day => {
         const start = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime()
         const end = start + 86_400_000
@@ -1204,15 +1207,17 @@ window.__ModuleLoader__.load({
           const host = hostById.get(workspace.workspaceId)
           if (host === undefined) return false
           const created = new Date(host.createdAt).getTime()
-          const finish = new Date(host.archivedAt ?? host.defaultArchiveAt).getTime()
-          if (Number.isNaN(created) || Number.isNaN(finish)) return false
+          if (Number.isNaN(created)) return false
+          const archived = host.archivedAt !== undefined && host.archivedAt !== null
+          if (!archived) {
+            // An unarchived workspace's lifetime ends now, so it appears only
+            // in today's cell; tomorrow it moves to tomorrow's cell.
+            return start <= todayStart && todayStart < end
+          }
+          const finish = new Date(host.archivedAt).getTime()
+          if (Number.isNaN(finish)) return false
           return created < end && finish >= start
         })
-      }
-      const chipColor = id => {
-        let hash = 0
-        for (let index = 0; index < id.length; index += 1) hash = (hash * 31 + id.charCodeAt(index)) >>> 0
-        return hash % 6
       }
       const drawer = selectedHost !== undefined ? h('div', { className: 'wc-drawer-backdrop', onClick: () => selectionStore.set({ workspaceId: null }) },
         h('aside', { className: 'wc-drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('calendar.drawer.title'), onClick: event => event.stopPropagation() },
@@ -1330,16 +1335,24 @@ window.__ModuleLoader__.load({
                     items.slice(0, 6).map(workspace => {
                       const host = hostById.get(workspace.workspaceId)
                       const archived = host.archivedAt !== undefined && host.archivedAt !== null
+                      const colorIndex = Number.isInteger(host.color) ? host.color : 0
+                      const hue = (colorIndex * 137.508) % 360
+                      const saturation = 55 + (colorIndex % 5) * 8
+                      const lightness = 45 + (Math.floor(colorIndex / 5) % 5) * 6
+                      const ageDays = Math.max(0, Math.floor((now.getTime() - new Date(host.createdAt).getTime()) / 86_400_000))
                       return h('button', {
                         key: workspace.workspaceId,
                         type: 'button',
                         className: `wc-cal-chip ${archived ? 'wc-cal-chip-archived' : ''}`,
                         title: workspace.title,
+                        style: { background: `hsl(${hue} ${saturation}% ${lightness}% / 0.12)` },
                         onClick: () => selectionStore.set({ workspaceId: workspace.workspaceId }),
                       },
-                        h('span', { className: `wc-cal-dot wc-cal-dot-${chipColor(workspace.workspaceId)}` }),
+                        h('span', { className: 'wc-cal-dot', style: { background: `hsl(${hue} ${saturation}% ${lightness}%)` } }),
                         h('span', { className: 'wc-cal-chip-title' }, workspace.title),
-                        h('span', { className: 'wc-cal-chip-count' }, String(host.tasks?.length ?? workspace.sessionIds.length)),
+                        h('span', { className: 'wc-cal-chip-count' }, archived
+                          ? String(host.tasks?.length ?? workspace.sessionIds.length)
+                          : t('calendar.createdDaysAgo', { n: ageDays })),
                       )
                     }),
                     items.length > 6 ? h('div', { className: 'wc-cal-more' }, `+${items.length - 6}`) : null,
@@ -1625,7 +1638,8 @@ window.__ModuleLoader__.load({
       .wc-month-day:nth-child(7n) { border-right: 0; }
       .wc-month-day-empty { background: var(--dsw-alias-bg-layer-2); opacity: .55; }
       .wc-month-day-weekend { background: color-mix(in srgb, var(--dsw-alias-label-secondary) 4%, transparent); }
-      .wc-month-day-today { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent); }
+      .wc-month-day-today { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, var(--dsw-alias-bg-layer-1)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent); }
+      .wc-month-day-today .wc-month-day-number { color: var(--dsw-alias-state-error-primary); font-weight: 700; }
       .wc-month-day-head { display: flex; align-items: center; justify-content: space-between; }
       .wc-month-day-number { font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
       .wc-month-day-items { display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
