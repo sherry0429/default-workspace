@@ -1,9 +1,14 @@
 /**
- * Git workspace calendar — Host half.
+ * 云·大肥鱼工作区 — Host half.
  *
- * Owns the durable plugin state (workspace lifetime, branch assignment, archive
- * times), Git/GitHub automation, and the HTTP endpoints the Client half reads.
- * The Client half replaces the workspace browser and adds the calendar panel.
+ * Owns the durable plugin state (cloud-workspace membership, workspace
+ * lifetime, branch assignment, archive times), Git/GitHub automation, and the
+ * HTTP endpoints the Client half reads. The Client half replaces the workspace
+ * browser and adds the calendar and GIT map panels.
+ *
+ * Only workspaces explicitly promoted to a cloud workspace receive Git
+ * automation, generated docs, a cloud marker, and calendar tracking. A regular
+ * workspace registered through the shipped flow is left untouched.
  */
 import { promises as fs } from 'node:fs'
 import { existsSync } from 'node:fs'
@@ -17,10 +22,16 @@ import { createRequire } from 'node:module'
 const execFileAsync = promisify(execFile)
 const dshRequire = createRequire(path.join(process.env.DSH_INSTALL_DIR ?? process.cwd(), 'package.json'))
 const z = dshRequire('@deepseek-ai/schemastery')
-const STATE_VERSION = 1
+const STATE_VERSION = 2
 const ROUTE_PREFIX = '/api/workspace-calendar'
 const GIT_TIMEOUT_MS = 120_000
 const MAX_BUFFER = 16 * 1024 * 1024
+const MARKER_FILE = '.dsh-cloud.json'
+const MARKER_TOKEN = 'dsh-cloud-workspace'
+const PENDING_TTL_MS = 15 * 60_000
+const GIT_INFO_TTL_MS = 15_000
+const REPO_CACHE_TTL_MS = 120_000
+const MAX_GITHUB_PAGES = 3
 
 /** Plugin configuration shown in Plugin Manager. */
 export const Config = z.object({
@@ -102,6 +113,12 @@ function samePath(left, right) {
   return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
 }
 
+/** Normalize a directory path for maps and pending intents. */
+function pathKey(directory) {
+  const resolved = path.resolve(String(directory ?? ''))
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved
+}
+
 /** Slug suitable for repository and directory names. */
 function slugify(input) {
   const value = String(input ?? '')
@@ -164,13 +181,59 @@ function addDays(iso, days) {
   return date.toISOString()
 }
 
-/** Whether a directory is empty apart from DSH bookkeeping. */
+/** Whether a directory is empty. */
 async function isDirectoryEmpty(directory) {
   try {
     const entries = await fs.readdir(directory, { withFileTypes: true })
     return entries.length === 0
   } catch {
     return false
+  }
+}
+
+/** Parse a Git remote URL into its host, provider kind, and repository name. */
+function parseRemoteInfo(input) {
+  const raw = String(input ?? '').trim()
+  if (raw === '') return undefined
+  let host = ''
+  let pathPart = ''
+  try {
+    if (/^(https?|ssh|git):\/\//i.test(raw)) {
+      const url = new URL(raw)
+      host = url.hostname
+      pathPart = url.pathname
+    } else {
+      const match = /^(?:[^@/\s]+@)?([^:/\s]+)[:/](.+)$/.exec(raw)
+      if (match === null) return undefined
+      host = match[1]
+      pathPart = match[2]
+    }
+  } catch {
+    return undefined
+  }
+  pathPart = pathPart.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.git$/i, '')
+  if (pathPart === '') return undefined
+  const segments = pathPart.split('/').filter(Boolean)
+  const repo = segments.at(-1) ?? ''
+  const kind = /(^|\.)github\.com$/i.test(host) ? 'github' : (/gitlab/i.test(host) ? 'gitlab' : 'other')
+  const owner = kind === 'github' ? (segments[0] ?? '') : segments.slice(0, -1).join('/')
+  const fullName = kind === 'github' ? `${owner}/${repo}` : pathPart
+  const webUrl = kind === 'github'
+    ? `https://github.com/${fullName}`
+    : `https://${host}/${fullName}`
+  return { host, kind, owner, repo, fullName, webUrl }
+}
+
+/** Marker payload written into every cloud workspace repository. */
+function markerPayload(workspace, record) {
+  return {
+    plugin: '@local/workspace-calendar',
+    kind: MARKER_TOKEN,
+    version: 1,
+    workspaceId: String(workspace.id),
+    workspaceTitle: workspace.title,
+    origin: record.markerOrigin === 'created' ? 'created' : 'adopted',
+    createdAt: workspace.createdAt,
   }
 }
 
@@ -233,6 +296,8 @@ function createRuntime(ctx, config) {
   const ensureInFlight = new Set()
   const ensureAttempts = new Map()
   const vscodeCache = { at: 0, value: false }
+  const gitInfoCache = new Map()
+  const repoCache = new Map()
 
   async function ensureStateLoaded() {
     if (state !== undefined) return state
@@ -244,15 +309,45 @@ function createRuntime(ctx, config) {
         if (parsed !== null && typeof parsed === 'object' && parsed.workspaces !== null && typeof parsed.workspaces === 'object') {
           state = parsed
         } else {
-          state = { version: STATE_VERSION, workspaces: {} }
+          state = { version: STATE_VERSION, workspaces: {}, pending: {} }
         }
       } catch (error) {
         if (error?.code !== 'ENOENT') {
           ctx.logger.warn(`workspace-calendar: state file unreadable, starting fresh: ${String(error)}`)
         }
-        state = { version: STATE_VERSION, workspaces: {} }
+        state = { version: STATE_VERSION, workspaces: {}, pending: {} }
       }
       if (!state.workspaces) state.workspaces = {}
+      if (!state.pending || typeof state.pending !== 'object') state.pending = {}
+      let recordsChanged = false
+      for (const record of Object.values(state.workspaces)) {
+        if (record.markerReady === undefined) {
+          record.markerReady = false
+          recordsChanged = true
+        }
+        if (record.originChecked === undefined) {
+          record.originChecked = false
+          recordsChanged = true
+        }
+      }
+      if (state.version !== STATE_VERSION) {
+        // Legacy records were created by the pre-cloud plugin, which managed
+        // every workspace. Keep them managed so existing calendars survive.
+        for (const record of Object.values(state.workspaces)) {
+          if (typeof record.managed !== 'boolean') record.managed = true
+          if (record.markerOrigin === undefined) record.markerOrigin = record.remoteUrl ? 'adopted' : null
+          if (record.createdByPlugin === undefined) record.createdByPlugin = false
+          if (record.repoFullName === undefined) record.repoFullName = null
+          if (record.remoteHost === undefined) record.remoteHost = null
+          if (record.createRemote === undefined) record.createRemote = true
+          if (record.localOnly === undefined) record.localOnly = false
+          if (record.linkUrl === undefined) record.linkUrl = null
+          if (record.linkFullName === undefined) record.linkFullName = null
+        }
+        state.version = STATE_VERSION
+        recordsChanged = true
+      }
+      if (recordsChanged) await saveState()
       return state
     })()
     return stateLoading
@@ -289,7 +384,7 @@ function createRuntime(ctx, config) {
     return color
   }
 
-  function ensureWorkspaceRecord(st, workspace) {
+  function ensureWorkspaceRecord(st, workspace, managed = false) {
     const id = String(workspace.id)
     let record = st.workspaces[id]
     if (record === undefined) {
@@ -299,11 +394,22 @@ function createRuntime(ctx, config) {
         path: workspace.path,
         createdAt: workspace.createdAt,
         archivedAt: null,
+        managed,
         repoName: slugify(workspace.title),
         remoteUrl: null,
-        gitStatus: 'pending',
+        remoteHost: null,
+        repoFullName: null,
+        createdByPlugin: false,
+        markerOrigin: null,
+        createRemote: false,
+        localOnly: false,
+        linkUrl: null,
+        linkFullName: null,
+        gitStatus: managed ? 'pending' : 'unmanaged',
         gitError: null,
         docsReady: false,
+        markerReady: false,
+        originChecked: false,
         color: assignWorkspaceColor(st),
         tasks: {},
       }
@@ -315,12 +421,14 @@ function createRuntime(ctx, config) {
       if (record.createdAt === undefined || record.createdAt === null) record.createdAt = workspace.createdAt
       if (record.repoName === undefined || record.repoName === null) record.repoName = slugify(workspace.title)
       if (!Number.isInteger(record.color) || record.color < 0 || record.color >= 500) record.color = assignWorkspaceColor(st)
+      if (typeof record.managed !== 'boolean') record.managed = managed
+      if (managed) record.managed = true
     }
     return record
   }
 
   function ensureTaskRecord(st, workspace, sessionId, header) {
-    const record = ensureWorkspaceRecord(st, workspace)
+    const record = ensureWorkspaceRecord(st, workspace, true)
     const id = String(sessionId)
     let task = record.tasks[id]
     if (task === undefined) {
@@ -448,20 +556,34 @@ function createRuntime(ctx, config) {
     return `Authorization: Basic ${Buffer.from(`${user}:${token}`).toString('base64')}`
   }
 
+  /** GitHub git arguments carrying the token for clone/fetch/push. */
+  function githubAuthArgs(token, kind) {
+    if (token === '' || kind !== 'github') return []
+    return ['-c', `http.extraheader=${gitAuthHeader(token)}`]
+  }
+
   /** Find or create a GitHub repository for one workspace. */
-  async function ensureGithubRepository(record) {
+  async function ensureGithubRepository(record, options = {}) {
     const { owner, organization, canCreate } = await githubOwnerInfo()
-    const baseName = slugify(record.repoName || record.title)
+    const baseName = slugify(options.name || record.repoName || record.title)
     const candidates = [baseName, `${baseName}-${String(record.workspaceId).slice(0, 8)}`]
+    const taken = new Set(Object.values(state.workspaces)
+      .filter(item => item.workspaceId !== String(record.workspaceId) && item.managed === true && typeof item.repoFullName === 'string')
+      .map(item => item.repoFullName))
     for (const name of candidates) {
+      const fullName = `${owner}/${name}`
       const existing = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`)
       if (existing.ok && existing.body !== undefined) {
+        if (taken.has(fullName) && name !== candidates[candidates.length - 1]) continue
+        const marker = await detectRepoMarker(owner, name).catch(() => undefined)
         return {
           owner,
           name,
+          fullName,
           cloneUrl: String(existing.body.clone_url),
           htmlUrl: String(existing.body.html_url),
           created: false,
+          markerOrigin: marker?.origin === 'created' ? 'created' : 'adopted',
         }
       }
       if (existing.status !== 404) {
@@ -479,7 +601,7 @@ function createRuntime(ctx, config) {
         body: JSON.stringify({
           name,
           private: config.githubPrivate !== false,
-          description: `DeepSeek Harness workspace ${record.title}`,
+          description: `云·大肥鱼工作区 ${record.title}`,
           auto_init: false,
         }),
       })
@@ -487,9 +609,11 @@ function createRuntime(ctx, config) {
         return {
           owner,
           name,
+          fullName,
           cloneUrl: String(created.body.clone_url),
           htmlUrl: String(created.body.html_url),
           created: true,
+          markerOrigin: 'created',
         }
       }
       if (created.status === 422) {
@@ -498,9 +622,11 @@ function createRuntime(ctx, config) {
           return {
             owner,
             name,
+            fullName,
             cloneUrl: String(raced.body.clone_url),
             htmlUrl: String(raced.body.html_url),
             created: false,
+            markerOrigin: 'adopted',
           }
         }
       }
@@ -578,13 +704,13 @@ function createRuntime(ctx, config) {
     return branch.ok && branch.out !== '' ? branch.out : 'main'
   }
 
-  /** Push a branch with the token as a transient HTTP header. */
+  /** Push a branch with the token as a transient HTTP header when applicable. */
   async function pushBranch(directory, branch, token) {
     const remote = await remoteUrl(directory)
     if (remote === undefined) return { ok: false, error: 'no remote configured' }
-    if (!/github\.com/i.test(remote)) return { ok: true, skipped: true }
+    const info = parseRemoteInfo(remote)
     const args = ['push', '-u', 'origin', branch]
-    if (token !== '') {
+    if (token !== '' && info?.kind === 'github') {
       if (githubTokenLogin === '' && githubOwner === '') {
         try { await githubOwnerInfo() } catch { /* fall back to Bearer */ }
       }
@@ -599,46 +725,59 @@ function createRuntime(ctx, config) {
     return result.ok ? { ok: true } : { ok: false, error: result.err }
   }
 
-  /** Clone a matching GitHub repository into an empty workspace directory. */
-  async function cloneIfAvailable(directory, record) {
-    const token = await resolveGithubToken()
-    if (token === '') return false
-    try {
-      const { owner } = await githubOwnerInfo()
-      const baseName = slugify(record.repoName || record.title)
-      const candidates = [baseName, `${baseName}-${String(record.workspaceId).slice(0, 8)}`]
-      for (const name of candidates) {
-        const repo = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`)
-        if (!repo.ok || repo.body === undefined) continue
-        const cloneUrl = String(repo.body.clone_url)
-        const clone = await git(directory, [
-          '-c', `http.extraheader=${gitAuthHeader(token)}`,
-          'clone', '--origin', 'origin', cloneUrl, '.',
-        ])
-        if (!clone.ok) continue
-        record.remoteUrl = cloneUrl
-        record.repoName = name
-        return true
-      }
-      return false
-    } catch (error) {
-      ctx.logger.warn(`workspace-calendar: clone lookup failed: ${String(error)}`)
-      return false
-    }
+  /** Clone a known remote into an empty workspace directory. */
+  async function cloneRepository(directory, url, token) {
+    const info = parseRemoteInfo(url)
+    const auth = githubAuthArgs(token, info?.kind)
+    const clone = await git(directory, [...auth, 'clone', '--origin', 'origin', url, '.'])
+    if (!clone.ok) throw new Error(`git clone failed: ${clone.err}`)
   }
 
-  /** Generate and commit README.md and AGENTS.md once per workspace repository. */
+  /** Adopt an existing remote repository into a workspace directory. */
+  async function adoptRepository(directory, url, record, token) {
+    const info = parseRemoteInfo(url)
+    const empty = await isDirectoryEmpty(directory)
+    if (empty) {
+      await cloneRepository(directory, url, token)
+    } else {
+      const initialized = await git(directory, ['init'])
+      if (!initialized.ok) throw new Error(`git init failed: ${initialized.err}`)
+      await git(directory, ['symbolic-ref', 'HEAD', 'refs/heads/main'])
+      await setOrigin(directory, url)
+      const fetch = await git(directory, [...githubAuthArgs(token, info?.kind), 'fetch', 'origin'])
+      if (!fetch.ok) throw new Error(`git fetch failed: ${fetch.err}`)
+      let branch = 'main'
+      const head = await git(directory, ['remote', 'show', 'origin'])
+      if (head.ok) {
+        const match = /HEAD branch:\s*(\S+)/.exec(head.out)
+        if (match !== null) branch = match[1]
+      }
+      const checkout = await git(directory, ['checkout', '-B', branch, '--track', `origin/${branch}`])
+      if (!checkout.ok) {
+        const forced = await git(directory, ['checkout', '-f', '-B', branch, `origin/${branch}`])
+        if (!forced.ok) throw new Error(`git checkout failed: ${forced.err || checkout.err}`)
+      }
+    }
+    record.remoteUrl = url
+    record.remoteHost = info?.kind ?? null
+    record.repoFullName = info?.fullName ?? record.repoFullName ?? null
+    record.repoName = info?.repo ?? record.repoName ?? null
+    if (!record.markerOrigin) record.markerOrigin = 'adopted'
+  }
+
+  /** Generate and commit README.md, AGENTS.md, and the cloud marker once per repository. */
   async function ensureWorkspaceDocs(directory, workspace, record, goal = '') {
     const root = await repositoryRoot(directory)
     const readmePath = path.join(root, 'README.md')
     const agentsPath = path.join(root, 'AGENTS.md')
+    const markerPath = path.join(root, MARKER_FILE)
     const title = workspace.title || path.basename(directory)
     const createdAt = workspace.createdAt || new Date().toISOString()
     const remote = record.remoteUrl || 'not configured'
     const about = [
       '## About this project',
       '',
-      `${title} is a DeepSeek Harness workspace managed as a Git repository by the workspace calendar plugin. Each task is a branch; the plugin provides a calendar for browsing workspace lifetimes and tasks.`,
+      `${title} is a 云·大肥鱼工作区 (cloud workspace) managed as a Git repository by the workspace-calendar plugin. Each task is a branch; the plugin provides a calendar for browsing workspace lifetimes and a GIT map for cloud-repository status.`,
       '',
     ].join('\n')
     const goalSection = [
@@ -647,9 +786,16 @@ function createRuntime(ctx, config) {
       goal || '',
       '',
     ].join('\n')
+    const cloudSection = [
+      '## Cloud workspace',
+      '',
+      'This workspace is a 云·大肥鱼工作区 managed by the workspace-calendar plugin. The plugin tracks it in the calendar and keeps its repository synchronized with the configured cloud remote. The `.dsh-cloud.json` marker identifies repositories created or adopted by the plugin.',
+      '',
+    ].join('\n')
+    const agentsCloudNote = `<!-- ${MARKER_TOKEN}: managed by @local/workspace-calendar -->`
     const hasReadme = existsSync(readmePath)
     const hasAgents = existsSync(agentsPath)
-    let readmeChanged = false
+    let changed = false
     if (hasReadme) {
       const current = await fs.readFile(readmePath, 'utf8')
       let next = current.replace(/^- Workspace path: .*$/m, '').replace(/\n{3,}/g, '\n\n')
@@ -663,17 +809,19 @@ function createRuntime(ctx, config) {
           ? next.replace(/^## Tasks and branches$/m, `${goalSection}\n## Tasks and branches`)
           : `${next.trimEnd()}\n\n${goalSection}`
       }
+      if (record.managed === true && !/^## Cloud workspace$/m.test(next)) {
+        next = `${next.trimEnd()}\n\n${cloudSection}`
+      }
       if (next !== current) {
         await fs.writeFile(readmePath, next, 'utf8')
-        readmeChanged = true
+        changed = true
       }
     }
-    if (hasReadme && hasAgents && !readmeChanged) return false
     if (!hasReadme) {
       await fs.writeFile(readmePath, [
         `# ${title}`,
         '',
-        `${title} is a DeepSeek Harness workspace managed as a Git repository by the workspace calendar plugin.`,
+        `${title} is a 云·大肥鱼工作区 (cloud workspace) managed as a Git repository by the workspace-calendar plugin.`,
         '',
         `- Created: ${createdAt}`,
         `- Remote: ${remote}`,
@@ -688,11 +836,13 @@ function createRuntime(ctx, config) {
         '',
         'The workspace calendar panel shows this workspace from its creation time to its archive time, or to the configured default lifetime when no archive time exists. Open the panel from the left navigation to browse workspaces and tasks.',
         '',
+        cloudSection,
         '## Notes',
         '',
         'This file is generated once by the plugin. Edit it freely; the plugin will not overwrite an existing file.',
         '',
       ].join('\n'), 'utf8')
+      changed = true
     }
     if (!hasAgents) {
       await fs.writeFile(agentsPath, [
@@ -700,35 +850,135 @@ function createRuntime(ctx, config) {
         '',
         'This workspace is one Git repository. Tasks are Git branches, not separate repositories.',
         '',
-        '- Work on the branch assigned to the task by the workspace calendar plugin. Do not switch branches or create a new repository unless the task requires it.',
+        '- Work on the branch assigned to the task by the workspace-calendar plugin. Do not switch branches or create a new repository unless the task requires it.',
         "- Use the task's worktree as the working directory. Keep changes scoped to the workspace.",
         '- Do not rewrite README.md or AGENTS.md unless the task requires it; the plugin generates them once.',
         '- Keep the repository history readable: commit coherent changes with descriptive messages.',
         "- The workspace calendar panel lists tasks and their branches; use it to open a task's conversation or VS Code worktree.",
         '',
+        '## Cloud workspace',
+        '',
+        'This workspace is a 云·大肥鱼工作区 managed by the workspace-calendar plugin. The GIT map panel lists its cloud-repository status.',
+        '',
+        agentsCloudNote,
+        '',
         'This file is generated once by the plugin. Edit it freely; the plugin will not overwrite an existing file.',
         '',
       ].join('\n'), 'utf8')
+      changed = true
+    } else if (record.managed === true) {
+      const current = await fs.readFile(agentsPath, 'utf8')
+      if (!current.includes(agentsCloudNote)) {
+        await fs.writeFile(agentsPath, `${current.trimEnd()}\n\n${agentsCloudNote}\n`, 'utf8')
+        changed = true
+      }
     }
+    if (record.managed === true) {
+      const nextMarker = `${JSON.stringify(markerPayload(workspace, record), null, 2)}\n`
+      const currentMarker = existsSync(markerPath) ? await fs.readFile(markerPath, 'utf8') : undefined
+      if (currentMarker !== nextMarker) {
+        await fs.writeFile(markerPath, nextMarker, 'utf8')
+        changed = true
+      }
+    } else if (existsSync(markerPath)) {
+      await fs.rm(markerPath, { force: true })
+      changed = true
+    }
+    if (!changed) return false
     await ensureIdentity(root)
-    const added = await git(root, ['add', 'README.md', 'AGENTS.md'])
+    const paths = ['README.md', 'AGENTS.md']
+    if (existsSync(markerPath)) paths.push(MARKER_FILE)
+    const added = await git(root, ['add', ...paths])
     if (!added.ok) throw new Error(`git add workspace docs failed: ${added.err}`)
-    const commit = await git(root, ['commit', '-m', 'Add workspace README and AGENTS.md'])
+    const commit = await git(root, ['commit', '-m', 'Update cloud workspace metadata'])
     if (!commit.ok && !/nothing to commit|no changes added/i.test(commit.err)) {
       throw new Error(`git commit workspace docs failed: ${commit.err}`)
     }
     return true
   }
 
-  /** Ensure one workspace has a Git repository and a remote. */
+  /** Remove the cloud marker and generated cloud sections from a demoted workspace. */
+  async function removeCloudDocs(directory) {
+    const root = await repositoryRoot(directory)
+    const markerPath = path.join(root, MARKER_FILE)
+    let changed = false
+    if (existsSync(markerPath)) {
+      await fs.rm(markerPath, { force: true })
+      changed = true
+    }
+    const readmePath = path.join(root, 'README.md')
+    if (existsSync(readmePath)) {
+      const current = await fs.readFile(readmePath, 'utf8')
+      const next = current.replace(/\n## Cloud workspace\n[\s\S]*?(?=\n## |\n*$)/, '\n').replace(/\n{3,}/g, '\n\n')
+      if (next !== current) {
+        await fs.writeFile(readmePath, next, 'utf8')
+        changed = true
+      }
+    }
+    const agentsPath = path.join(root, 'AGENTS.md')
+    if (existsSync(agentsPath)) {
+      const current = await fs.readFile(agentsPath, 'utf8')
+      const next = current.replace(new RegExp(`\\n?<!-- ${MARKER_TOKEN}: managed by @local/workspace-calendar -->\\n?`, 'g'), '\n')
+      if (next !== current) {
+        await fs.writeFile(agentsPath, next, 'utf8')
+        changed = true
+      }
+    }
+    if (!changed) return false
+    await ensureIdentity(root)
+    await git(root, ['add', '-A', '--', 'README.md', 'AGENTS.md', MARKER_FILE])
+    const commit = await git(root, ['commit', '-m', 'Remove cloud workspace metadata'])
+    if (!commit.ok && !/nothing to commit|no changes added/i.test(commit.err)) {
+      throw new Error(`git commit failed: ${commit.err}`)
+    }
+    return true
+  }
+
+  /** Live Git facts for one workspace directory, cached briefly. */
+  async function workspaceGitInfo(directory) {
+    const key = pathKey(directory)
+    const cached = gitInfoCache.get(key)
+    if (cached !== undefined && Date.now() - cached.at < GIT_INFO_TTL_MS) return cached.value
+    const value = {
+      exists: existsSync(directory),
+      empty: false,
+      hasGit: false,
+      root: null,
+      remoteUrl: null,
+      remoteHost: null,
+      repoFullName: null,
+      repoName: null,
+      branch: null,
+    }
+    if (value.exists) {
+      value.empty = await isDirectoryEmpty(directory)
+      const hasGit = await git(directory, ['rev-parse', '--git-dir'])
+      if (hasGit.ok) {
+        value.hasGit = true
+        value.root = await repositoryRoot(directory)
+        value.remoteUrl = (await remoteUrl(directory)) ?? null
+        const info = parseRemoteInfo(value.remoteUrl)
+        if (info !== undefined) {
+          value.remoteHost = info.kind
+          value.repoFullName = info.fullName
+          value.repoName = info.repo
+        }
+        const branch = await git(directory, ['rev-parse', '--abbrev-ref', 'HEAD'])
+        if (branch.ok && branch.out !== '') value.branch = branch.out
+      }
+    }
+    gitInfoCache.set(key, { at: Date.now(), value })
+    return value
+  }
+
+  /** Ensure one managed workspace has a Git repository, docs, marker, and remote. */
   async function ensureWorkspaceRepository(workspaceId) {
     const workspace = ctx.workspaceRegistry.get(workspaceId)
     if (workspace === undefined) return
     await ensureStateLoaded()
     const id = String(workspace.id)
-    let record
-    await withState(st => { record = ensureWorkspaceRecord(st, workspace) })
-    if (record === undefined) return
+    const record = state.workspaces[id]
+    if (record === undefined || record.managed !== true) return
     const directory = workspace.path
     if (!existsSync(directory)) {
       await withState(st => {
@@ -741,47 +991,66 @@ function createRuntime(ctx, config) {
       return
     }
     try {
-      const hasGit = await git(directory, ['rev-parse', '--git-dir'])
-      if (hasGit.ok) {
-        const root = await repositoryRoot(directory)
-        if (!samePath(root, directory)) {
-          const rootName = slugify(path.basename(root))
-          if (rootName !== '' && record.repoName !== rootName) {
-            await withState(st => {
-              const current = st.workspaces[id]
-              if (current !== undefined) current.repoName = rootName
-            })
-            record.repoName = rootName
-          }
-        }
-      }
       const token = await resolveGithubToken()
+      const hasGit = await git(directory, ['rev-parse', '--git-dir'])
       if (!hasGit.ok) {
-        const empty = await isDirectoryEmpty(directory)
-        const cloned = empty ? await cloneIfAvailable(directory, record) : false
-        if (!cloned) {
+        if (record.linkUrl) {
+          await adoptRepository(directory, record.linkUrl, record, token)
+        } else if (record.remoteUrl && await isDirectoryEmpty(directory)) {
+          await cloneRepository(directory, record.remoteUrl, token)
+        } else {
           await initializeRepository(directory)
-          if (token !== '') {
-            const repository = await ensureGithubRepository(record)
-            await setOrigin(directory, repository.cloneUrl)
-            record.remoteUrl = repository.cloneUrl
-            record.repoName = repository.name
-          }
         }
       }
-      const remote = await remoteUrl(directory)
+      const existingRemote = await remoteUrl(directory)
+      if (existingRemote === undefined && record.linkUrl) {
+        await setOrigin(directory, record.linkUrl)
+      }
       let remoteCreated = false
-      if (remote === undefined && token !== '') {
+      let currentRemote = await remoteUrl(directory)
+      if (currentRemote === undefined && record.createRemote === true && record.localOnly !== true && token !== '') {
         const repository = await ensureGithubRepository(record)
         await setOrigin(directory, repository.cloneUrl)
         record.remoteUrl = repository.cloneUrl
+        record.remoteHost = 'github'
         record.repoName = repository.name
-        remoteCreated = repository.created === true
-      } else if (remote !== undefined) {
-        record.remoteUrl = remote
+        record.repoFullName = repository.fullName
+        const createdByPlugin = repository.created === true || repository.markerOrigin === 'created'
+        record.createdByPlugin = createdByPlugin
+        record.markerOrigin = createdByPlugin ? 'created' : (record.markerOrigin ?? 'adopted')
+        remoteCreated = true
+        currentRemote = repository.cloneUrl
+      }
+      if (currentRemote !== undefined) {
+        record.remoteUrl = currentRemote
+        const info = parseRemoteInfo(currentRemote)
+        if (info !== undefined) {
+          record.remoteHost = info.kind
+          record.repoFullName = info.fullName
+          record.repoName = info.repo
+        }
+      }
+      if (record.originChecked !== true) {
+        const remoteInfo = parseRemoteInfo(record.remoteUrl)
+        if (remoteInfo?.kind === 'github' && typeof record.repoFullName === 'string' && record.repoFullName.includes('/') && token !== '' && record.markerOrigin !== 'created') {
+          const [owner, name] = record.repoFullName.split('/')
+          try {
+            const repo = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`)
+            const description = String(repo.body?.description ?? '')
+            if (repo.ok && /DeepSeek Harness workspace|云·大肥鱼工作区/i.test(description)) {
+              record.createdByPlugin = true
+              record.markerOrigin = 'created'
+            }
+            record.originChecked = true
+          } catch (error) {
+            ctx.logger.warn(`workspace-calendar: repository origin check failed: ${String(error)}`)
+          }
+        } else if (remoteInfo?.kind !== 'github' || token !== '' || record.markerOrigin === 'created') {
+          record.originChecked = true
+        }
       }
       const docsChanged = await ensureWorkspaceDocs(directory, workspace, record)
-      if ((remoteCreated || docsChanged) && autoPush && token !== '' && record.remoteUrl !== null) {
+      if ((remoteCreated || docsChanged) && autoPush && currentRemote !== undefined) {
         const branchResult = await git(directory, ['branch', '--show-current'])
         const branch = branchResult.ok && branchResult.out !== '' ? branchResult.out : 'main'
         const pushed = await pushBranch(directory, branch, token)
@@ -793,8 +1062,17 @@ function createRuntime(ctx, config) {
           current.gitStatus = 'ok'
           current.gitError = null
           current.docsReady = true
+          current.markerReady = true
+          current.originChecked = record.originChecked === true
+          current.managed = true
           if (record.remoteUrl !== undefined && record.remoteUrl !== null) current.remoteUrl = record.remoteUrl
+          if (record.remoteHost !== undefined && record.remoteHost !== null) current.remoteHost = record.remoteHost
           if (record.repoName !== undefined && record.repoName !== null) current.repoName = record.repoName
+          if (record.repoFullName !== undefined && record.repoFullName !== null) current.repoFullName = record.repoFullName
+          if (record.markerOrigin !== undefined && record.markerOrigin !== null) current.markerOrigin = record.markerOrigin
+          if (record.createdByPlugin !== undefined) current.createdByPlugin = record.createdByPlugin
+          if (record.linkUrl !== undefined) current.linkUrl = record.linkUrl
+          if (record.linkFullName !== undefined) current.linkFullName = record.linkFullName
         }
       })
     } catch (error) {
@@ -828,7 +1106,7 @@ function createRuntime(ctx, config) {
     if (agents === undefined || sessionTitle === undefined) return
     for (const workspace of workspaces) {
       const record = state.workspaces[String(workspace.id)]
-      if (record === undefined) continue
+      if (record === undefined || record.managed !== true) continue
       for (const [sessionId, task] of Object.entries(record.tasks ?? {})) {
         if (task.autoBranch === false) continue
         if (task.branch !== generatedBranch(sessionId)) continue
@@ -889,6 +1167,254 @@ function createRuntime(ctx, config) {
     }
   }
 
+  /** Promote a workspace to a cloud workspace and start its repository setup. */
+  async function promoteWorkspace(workspaceId, intent = {}) {
+    const workspace = ctx.workspaceRegistry.get(workspaceId)
+    if (workspace === undefined) throw new Error(`unknown workspace: ${workspaceId}`)
+    const id = String(workspace.id)
+    await withState(st => {
+      const record = ensureWorkspaceRecord(st, workspace, true)
+      record.managed = true
+      record.gitStatus = 'pending'
+      record.gitError = null
+      record.createRemote = intent.create === true
+      record.localOnly = intent.localOnly === true
+      if (typeof intent.repoUrl === 'string' && intent.repoUrl !== '') record.linkUrl = intent.repoUrl
+      if (typeof intent.repoFullName === 'string' && intent.repoFullName !== '') record.linkFullName = intent.repoFullName
+      if (typeof intent.repoName === 'string' && intent.repoName !== '') record.repoName = slugify(intent.repoName)
+      if (intent.origin === 'created' || intent.origin === 'adopted') record.markerOrigin = intent.origin
+      else if (!record.markerOrigin) record.markerOrigin = 'adopted'
+      if (typeof intent.repoUrl === 'string' && intent.repoUrl !== '') {
+        const info = parseRemoteInfo(intent.repoUrl)
+        if (info !== undefined) {
+          record.remoteHost = info.kind
+          record.repoFullName = info.fullName
+          record.repoName = info.repo
+        }
+      }
+      delete st.pending[pathKey(workspace.path)]
+    })
+    await ensureWorkspaceRepository(id)
+    const record = state.workspaces[id]
+    return { ok: true, workspaceId: id, managed: true, gitStatus: record?.gitStatus ?? 'pending', error: record?.gitError ?? null }
+  }
+
+  /** Demote a cloud workspace back to a regular workspace. */
+  async function demoteWorkspace(workspaceId, options = {}) {
+    const workspace = ctx.workspaceRegistry.get(workspaceId)
+    if (workspace === undefined) throw new Error(`unknown workspace: ${workspaceId}`)
+    await ensureStateLoaded()
+    const id = String(workspace.id)
+    const record = state.workspaces[id]
+    if (record === undefined || record.managed !== true) {
+      return { ok: true, workspaceId: id, managed: false, deleted: false, deleteError: null }
+    }
+    const directory = workspace.path
+    const deleteRepo = options.deleteRepo !== false
+    const repoFullName = record.repoFullName
+    let deleted = false
+    let deleteError = null
+    const token = await resolveGithubToken()
+    if (deleteRepo && record.createdByPlugin === true && typeof repoFullName === 'string' && repoFullName.includes('/') && token !== '') {
+      const shared = Object.values(state.workspaces).some(item => item.workspaceId !== id && item.managed === true && item.repoFullName === repoFullName)
+      if (!shared) {
+        const [owner, name] = repoFullName.split('/')
+        try {
+          const response = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`, { method: 'DELETE' })
+          if (response.ok || response.status === 404) deleted = true
+          else deleteError = `GitHub ${response.status}: ${JSON.stringify(response.body)}`
+        } catch (error) {
+          deleteError = String(error?.message ?? error)
+        }
+      }
+    }
+    if (existsSync(directory)) {
+      const remote = await remoteUrl(directory)
+      if (remote !== undefined) {
+        await git(directory, ['remote', 'remove', 'origin'])
+      }
+      try {
+        await removeCloudDocs(directory)
+      } catch (error) {
+        ctx.logger.warn(`workspace-calendar: removing cloud docs failed: ${String(error)}`)
+      }
+    }
+    await withState(st => {
+      const current = st.workspaces[id]
+      if (current !== undefined) {
+        current.managed = false
+        current.gitStatus = 'unmanaged'
+        current.gitError = null
+        current.remoteUrl = null
+        current.remoteHost = null
+        current.repoFullName = null
+        current.createdByPlugin = false
+        current.markerOrigin = null
+        current.createRemote = false
+        current.localOnly = false
+        current.linkUrl = null
+        current.linkFullName = null
+        current.docsReady = false
+      }
+    })
+    gitInfoCache.delete(pathKey(directory))
+    return { ok: true, workspaceId: id, managed: false, deleted, deleteError }
+  }
+
+  /** Link an existing cloud repository to a workspace and promote it. */
+  async function linkWorkspace(workspaceId, repo) {
+    const url = String(repo.url ?? '').trim()
+    if (url === '') throw new Error('repository URL is required')
+    const info = parseRemoteInfo(url)
+    return promoteWorkspace(workspaceId, {
+      create: false,
+      repoUrl: url,
+      repoFullName: repo.fullName ?? info?.fullName ?? '',
+      repoName: repo.name ?? info?.repo ?? '',
+      origin: repo.origin === 'created' ? 'created' : 'adopted',
+    })
+  }
+
+  /** Remember the intent of an in-flight directory-flow addition. */
+  async function prepareIntent(input) {
+    const rawPath = String(input.path ?? '').trim()
+    if (rawPath === '') throw new Error('path is required')
+    let directory = path.resolve(rawPath)
+    try { directory = await fs.realpath(directory) } catch { /* keep the resolved path */ }
+    const intent = {
+      path: directory,
+      mode: input.mode === 'normal' ? 'normal' : 'cloud',
+      create: input.create === true,
+      localOnly: input.localOnly === true,
+      repoUrl: typeof input.repoUrl === 'string' && input.repoUrl !== '' ? input.repoUrl : null,
+      repoFullName: typeof input.repoFullName === 'string' && input.repoFullName !== '' ? input.repoFullName : null,
+      repoName: typeof input.repoName === 'string' && input.repoName !== '' ? input.repoName : null,
+      origin: input.origin === 'created' ? 'created' : 'adopted',
+      at: Date.now(),
+    }
+    await withState(st => {
+      if (!st.pending || typeof st.pending !== 'object') st.pending = {}
+      st.pending[pathKey(intent.path)] = intent
+    })
+    return { ok: true, intent }
+  }
+
+  /** Inspect a directory before creating a cloud workspace. */
+  async function inspectPath(input) {
+    const directory = path.resolve(String(input.path ?? '').trim())
+    const exists = existsSync(directory)
+    if (!exists) return { ok: true, path: directory, exists: false, directory: false, empty: false, hasGit: false }
+    let isDirectory = false
+    try {
+      const stat = await fs.stat(directory)
+      isDirectory = stat.isDirectory()
+    } catch { /* keep false */ }
+    const empty = isDirectory ? await isDirectoryEmpty(directory) : false
+    const info = isDirectory ? await workspaceGitInfo(directory) : { hasGit: false }
+    return {
+      ok: true,
+      path: directory,
+      exists,
+      directory: isDirectory,
+      empty,
+      hasGit: info.hasGit === true,
+      root: info.root ?? null,
+      remoteUrl: info.remoteUrl ?? null,
+      remoteHost: info.remoteHost ?? null,
+      repoFullName: info.repoFullName ?? null,
+      repoName: info.repoName ?? null,
+      branch: info.branch ?? null,
+    }
+  }
+
+  /** Detect whether a GitHub repository carries the plugin marker. */
+  async function detectRepoMarker(owner, name) {
+    const marker = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/contents/${encodeURIComponent(MARKER_FILE)}`)
+    if (marker.ok && marker.body !== undefined && typeof marker.body.content === 'string' && marker.body.content !== '') {
+      try {
+        const text = Buffer.from(marker.body.content, 'base64').toString('utf8')
+        const parsed = JSON.parse(text)
+        if (parsed !== null && typeof parsed === 'object') {
+          return {
+            source: 'marker',
+            origin: parsed.origin === 'created' ? 'created' : 'adopted',
+            workspaceId: typeof parsed.workspaceId === 'string' ? parsed.workspaceId : null,
+            workspaceTitle: typeof parsed.workspaceTitle === 'string' ? parsed.workspaceTitle : null,
+          }
+        }
+      } catch { /* fall through to AGENTS.md */ }
+    }
+    const agents = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/contents/AGENTS.md`)
+    if (agents.ok && agents.body !== undefined && typeof agents.body.content === 'string' && agents.body.content !== '') {
+      try {
+        const text = Buffer.from(agents.body.content, 'base64').toString('utf8')
+        if (text.includes(MARKER_TOKEN) || /generated once by the plugin/i.test(text) && /workspace calendar plugin/i.test(text)) {
+          return { source: 'agents.md', origin: 'created', workspaceId: null, workspaceTitle: null }
+        }
+      } catch { /* not a plugin repository */ }
+    }
+    return undefined
+  }
+
+  /** List GitHub repositories under the configured owner and detect plugin markers. */
+  async function listGithubRepos(owner, organization, refresh, knownFullNames = new Set()) {
+    const cacheKey = `${owner}:${organization}`
+    const cached = repoCache.get(cacheKey)
+    if (refresh !== true && cached !== undefined && Date.now() - cached.at < REPO_CACHE_TTL_MS) return cached.repos
+    const raw = []
+    for (let page = 1; page <= MAX_GITHUB_PAGES; page += 1) {
+      const pathname = organization
+        ? `/orgs/${encodeURIComponent(owner)}/repos?per_page=100&page=${page}&sort=updated`
+        : (owner.toLowerCase() === githubTokenLogin.toLowerCase()
+          ? `/user/repos?affiliation=owner&per_page=100&page=${page}&sort=updated`
+          : `/users/${encodeURIComponent(owner)}/repos?per_page=100&page=${page}&sort=updated`)
+      const response = await githubRequest(pathname)
+      if (!response.ok || !Array.isArray(response.body)) {
+        throw new Error(`GitHub repository listing failed (${response.status})`)
+      }
+      raw.push(...response.body)
+      if (response.body.length < 100) break
+    }
+    const repos = []
+    for (let index = 0; index < raw.length; index += 4) {
+      const slice = raw.slice(index, index + 4)
+      await Promise.all(slice.map(async repo => {
+        const fullName = String(repo.full_name ?? `${owner}/${repo.name}`)
+        const description = typeof repo.description === 'string' ? repo.description : ''
+        // The plugin writes a recognizable description when it creates a
+        // repository. Check the marker only for those repositories and for
+        // repositories already linked to a local workspace; a large account
+        // would otherwise cost two API requests per repository.
+        const candidate = knownFullNames.has(fullName)
+          || /DeepSeek Harness workspace|云·大肥鱼工作区/i.test(description)
+        let marker
+        if (candidate && typeof repo.size === 'number' && repo.size > 0) {
+          try { marker = await detectRepoMarker(owner, repo.name) } catch { marker = undefined }
+        }
+        repos.push({
+          name: String(repo.name),
+          fullName,
+          owner: String(repo.owner?.login ?? owner),
+          description,
+          private: repo.private === true,
+          htmlUrl: String(repo.html_url ?? ''),
+          cloneUrl: String(repo.clone_url ?? ''),
+          defaultBranch: typeof repo.default_branch === 'string' ? repo.default_branch : null,
+          updatedAt: typeof repo.updated_at === 'string' ? repo.updated_at : null,
+          pushedAt: typeof repo.pushed_at === 'string' ? repo.pushed_at : null,
+          createdByPlugin: marker?.origin === 'created' || marker?.source === 'agents.md',
+          markerOrigin: marker?.origin ?? null,
+          markerSource: marker?.source ?? null,
+          markerWorkspaceId: marker?.workspaceId ?? null,
+          markerWorkspaceTitle: marker?.workspaceTitle ?? null,
+        })
+      }))
+    }
+    repos.sort((left, right) => String(right.pushedAt ?? right.updatedAt ?? '').localeCompare(String(left.pushedAt ?? left.updatedAt ?? '')))
+    repoCache.set(cacheKey, { at: Date.now(), repos })
+    return repos
+  }
+
   /** Poll workspaces and sessions, assigning branches and archive times. */
   async function tick() {
     if (stopped || tickRunning) return
@@ -901,13 +1427,47 @@ function createRuntime(ctx, config) {
       const headers = new Map(snapshots.map(snapshot => [String(snapshot.header.id), snapshot.header]))
       const now = new Date().toISOString()
       await withState(st => {
+        if (!st.pending || typeof st.pending !== 'object') st.pending = {}
+        for (const [key, intent] of Object.entries(st.pending)) {
+          if (Date.now() - Number(intent.at ?? 0) > PENDING_TTL_MS) delete st.pending[key]
+        }
         for (const workspace of workspaces) {
-          const record = ensureWorkspaceRecord(st, workspace)
+          const id = String(workspace.id)
+          const key = pathKey(workspace.path)
+          const intent = st.pending[key]
+          let record = st.workspaces[id]
+          if (intent !== undefined && intent.mode === 'cloud') {
+            record = ensureWorkspaceRecord(st, workspace, true)
+            record.managed = true
+            record.gitStatus = 'pending'
+            record.gitError = null
+            record.createRemote = intent.create === true
+            record.localOnly = intent.localOnly === true
+            record.linkUrl = intent.repoUrl ?? null
+            record.linkFullName = intent.repoFullName ?? null
+            if (intent.repoName) record.repoName = slugify(intent.repoName)
+            if (intent.origin === 'created') record.markerOrigin = 'created'
+            else if (!record.markerOrigin) record.markerOrigin = 'adopted'
+            if (intent.repoUrl) {
+              const info = parseRemoteInfo(intent.repoUrl)
+              if (info !== undefined) {
+                record.remoteHost = info.kind
+                record.repoFullName = info.fullName
+                record.repoName = info.repo
+              }
+            }
+            delete st.pending[key]
+          } else if (intent !== undefined) {
+            delete st.pending[key]
+          }
+          if (record === undefined || record.managed !== true) continue
+          if (record.title !== workspace.title) record.title = workspace.title
+          if (record.path !== workspace.path) record.path = workspace.path
           for (const sessionId of workspace.sessionIds) {
-            const id = String(sessionId)
-            const header = headers.get(id)
-            const task = ensureTaskRecord(st, workspace, id, header)
-            if (archived.has(id)) {
+            const sid = String(sessionId)
+            const header = headers.get(sid)
+            const task = ensureTaskRecord(st, workspace, sid, header)
+            if (archived.has(sid)) {
               if (task.archivedAt === undefined || task.archivedAt === null) task.archivedAt = now
             } else if (task.archivedAt !== undefined && task.archivedAt !== null) {
               task.archivedAt = null
@@ -923,11 +1483,12 @@ function createRuntime(ctx, config) {
           }
         }
       })
-      await autoNameTaskBranches(workspaces)
+      const managedWorkspaces = workspaces.filter(workspace => state.workspaces[String(workspace.id)]?.managed === true)
+      await autoNameTaskBranches(managedWorkspaces)
       for (const workspace of workspaces) {
         const record = state.workspaces[String(workspace.id)]
-        if (record === undefined) continue
-        const needs = record.gitStatus === 'pending' || record.gitStatus === 'error' || record.gitStatus === 'missing-path' || record.docsReady !== true
+        if (record === undefined || record.managed !== true) continue
+        const needs = record.gitStatus === 'pending' || record.gitStatus === 'error' || record.gitStatus === 'missing-path' || record.docsReady !== true || record.markerReady !== true || record.originChecked !== true
         if (!needs) continue
         const last = ensureAttempts.get(String(workspace.id)) ?? 0
         if (Date.now() - last >= 60_000) scheduleEnsure(workspace.id)
@@ -1031,17 +1592,19 @@ function createRuntime(ctx, config) {
   async function ensureTaskWorktree(workspaceId, sessionId) {
     const workspace = ctx.workspaceRegistry.get(workspaceId)
     if (workspace === undefined) return undefined
-    let record
+    await ensureStateLoaded()
+    const record = state.workspaces[String(workspaceId)]
+    if (record === undefined || record.managed !== true) return undefined
     let task
     await withState(st => {
-      record = ensureWorkspaceRecord(st, workspace)
-      const header = undefined
-      task = ensureTaskRecord(st, workspace, sessionId, header)
+      const current = st.workspaces[String(workspaceId)]
+      if (current === undefined || current.managed !== true) return
+      task = ensureTaskRecord(st, workspace, sessionId, undefined)
     })
-    if (record === undefined || task === undefined) return undefined
+    if (task === undefined) return undefined
     if (record.gitStatus !== 'ok') await ensureWorkspaceRepository(workspaceId)
     const refreshed = state.workspaces[String(workspaceId)]
-    if (refreshed === undefined) return undefined
+    if (refreshed === undefined || refreshed.managed !== true) return undefined
     const currentTask = refreshed.tasks?.[String(sessionId)]
     if (currentTask === undefined) return undefined
     try {
@@ -1085,6 +1648,7 @@ function createRuntime(ctx, config) {
         target.autoBranch = false
       }
     })
+    if (found.record.managed !== true) return trimmed
     const worktree = await ensureTaskWorktree(workspace.id, sessionId)
     if (worktree !== undefined) {
       const agents = ctx.get('agents')
@@ -1098,7 +1662,7 @@ function createRuntime(ctx, config) {
         }
       }
     }
-    return worktree
+    return worktree ?? trimmed
   }
 
   /** Candidate VS Code launcher commands for this platform. */
@@ -1154,10 +1718,19 @@ function createRuntime(ctx, config) {
     await ensureStateLoaded()
     if (sessionId !== undefined && sessionId !== null && sessionId !== '') {
       const found = findTask(sessionId)
-      if (found === undefined) throw new Error(`unknown task: ${sessionId}`)
+      if (found === undefined) {
+        // A regular workspace has no task record; open its session directory.
+        const header = await sessionHeader(sessionId)
+        const workspace = header !== undefined ? workspaceForPath(header.cwd) : undefined
+        const target = workspace?.path ?? header?.cwd
+        if (target === undefined || target === null || target === '' || !existsSync(target)) {
+          throw new Error(`unknown task: ${sessionId}`)
+        }
+        return { path: await openVscode(target), sessionId: String(sessionId), branch: null }
+      }
       const workspace = ctx.workspaceRegistry.get(found.record.workspaceId)
       if (workspace === undefined) throw new Error('workspace is no longer registered')
-      const worktree = await ensureTaskWorktree(workspace.id, sessionId)
+      const worktree = found.record.managed === true ? await ensureTaskWorktree(workspace.id, sessionId) : undefined
       const target = worktree ?? found.record.path ?? workspace.path
       if (!existsSync(target)) throw new Error(`directory is missing: ${target}`)
       return { path: await openVscode(target), sessionId: String(sessionId), branch: found.task.branch }
@@ -1173,13 +1746,20 @@ function createRuntime(ctx, config) {
     await ensureStateLoaded()
     const workspace = ctx.workspaceRegistry.get(workspaceId)
     if (workspace === undefined) throw new Error(`unknown workspace: ${workspaceId}`)
-    const record = state.workspaces[String(workspace.id)]
-    if (record === undefined) throw new Error('workspace is not initialized')
     const branches = await listBranches(workspace.path)
     const token = await resolveGithubToken()
     const results = []
     for (const branch of branches) {
       results.push({ branch, ...(await pushBranch(workspace.path, branch, token)) })
+    }
+    if (state.workspaces[String(workspace.id)]?.managed === true) {
+      await withState(st => {
+        const record = st.workspaces[String(workspace.id)]
+        if (record !== undefined) {
+          record.gitStatus = results.every(item => item.ok || item.skipped) ? 'ok' : 'error'
+          record.gitError = results.every(item => item.ok || item.skipped) ? null : (results.find(item => !item.ok)?.error ?? null)
+        }
+      })
     }
     return { workspaceId: String(workspace.id), branches: results }
   }
@@ -1238,7 +1818,7 @@ function createRuntime(ctx, config) {
     return { workspaceId: String(workspace.id), archivedAt: null, failures }
   }
 
-  /** Build the Client-facing state. */
+  /** Build the Client-facing workspace state. */
   async function statePayload() {
     await ensureStateLoaded()
     const workspaces = ctx.workspaceRegistry.list()
@@ -1249,11 +1829,13 @@ function createRuntime(ctx, config) {
     const items = await Promise.all(workspaces.map(async workspace => {
       const id = String(workspace.id)
       const record = state.workspaces[id]
-      const branches = existsSync(workspace.path) ? await listBranches(workspace.path) : []
+      const managed = record?.managed === true
+      const gitInfo = await workspaceGitInfo(workspace.path)
+      const branches = managed && existsSync(workspace.path) ? await listBranches(workspace.path) : []
       const tasks = workspace.sessionIds.map(sessionId => {
         const sid = String(sessionId)
         const header = headers.get(sid)
-        const task = record?.tasks?.[sid]
+        const task = managed ? record?.tasks?.[sid] : undefined
         return {
           sessionId: sid,
           createdAt: header !== undefined ? new Date(header.createdAt).toISOString() : (task?.createdAt ?? null),
@@ -1271,14 +1853,30 @@ function createRuntime(ctx, config) {
         path: workspace.path,
         createdAt: workspace.createdAt,
         color: Number.isInteger(record?.color) ? record.color : 0,
-        archivedAt: record?.archivedAt ?? null,
+        managed,
+        archivedAt: managed ? (record?.archivedAt ?? null) : null,
         defaultArchiveAt: addDays(workspace.createdAt, defaultArchiveDays),
         pathMissing: !existsSync(workspace.path),
+        git: {
+          exists: gitInfo.exists,
+          empty: gitInfo.empty,
+          hasGit: gitInfo.hasGit,
+          root: gitInfo.root,
+          remoteUrl: gitInfo.remoteUrl,
+          remoteHost: gitInfo.remoteHost,
+          repoFullName: gitInfo.repoFullName,
+          repoName: gitInfo.repoName,
+          branch: gitInfo.branch,
+        },
         repo: {
-          repoName: record?.repoName ?? slugify(workspace.title),
-          remoteUrl: record?.remoteUrl ?? null,
-          status: record?.gitStatus ?? 'pending',
-          error: record?.gitError ?? null,
+          repoName: record?.repoName ?? gitInfo.repoName ?? slugify(workspace.title),
+          remoteUrl: managed ? (record?.remoteUrl ?? gitInfo.remoteUrl) : gitInfo.remoteUrl,
+          remoteHost: managed ? (record?.remoteHost ?? gitInfo.remoteHost) : gitInfo.remoteHost,
+          repoFullName: managed ? (record?.repoFullName ?? gitInfo.repoFullName) : gitInfo.repoFullName,
+          createdByPlugin: managed ? record?.createdByPlugin === true : false,
+          markerOrigin: managed ? (record?.markerOrigin ?? null) : null,
+          status: managed ? (record?.gitStatus ?? 'pending') : 'unmanaged',
+          error: managed ? (record?.gitError ?? null) : null,
         },
         branches,
         tasks,
@@ -1300,6 +1898,141 @@ function createRuntime(ctx, config) {
       },
       vscodeInstalled,
       workspaces: items,
+    }
+  }
+
+  /** Build the GIT map payload: workspace Git facts plus GitHub repositories. */
+  async function gitmapPayload(refresh) {
+    await ensureStateLoaded()
+    const workspaces = ctx.workspaceRegistry.list()
+    const items = await Promise.all(workspaces.map(async workspace => {
+      const id = String(workspace.id)
+      const record = state.workspaces[id]
+      const managed = record?.managed === true
+      const gitInfo = await workspaceGitInfo(workspace.path)
+      const repoFullName = managed ? (record?.repoFullName ?? gitInfo.repoFullName) : gitInfo.repoFullName
+      const repoName = managed ? (record?.repoName ?? gitInfo.repoName) : gitInfo.repoName
+      const remoteUrl = managed ? (record?.remoteUrl ?? gitInfo.remoteUrl) : gitInfo.remoteUrl
+      const remoteHost = managed ? (record?.remoteHost ?? gitInfo.remoteHost) : gitInfo.remoteHost
+      const branches = managed && existsSync(workspace.path) ? await listBranches(workspace.path) : []
+      const remoteInfo = parseRemoteInfo(remoteUrl)
+      return {
+        workspaceId: id,
+        title: workspace.title,
+        path: workspace.path,
+        createdAt: workspace.createdAt,
+        archivedAt: managed ? (record?.archivedAt ?? null) : null,
+        managed,
+        color: Number.isInteger(record?.color) ? record.color : 0,
+        exists: gitInfo.exists,
+        empty: gitInfo.empty,
+        hasGit: gitInfo.hasGit,
+        root: gitInfo.root,
+        remoteUrl,
+        webUrl: remoteInfo?.webUrl ?? remoteUrl,
+        remoteHost,
+        repoFullName,
+        repoName,
+        branch: gitInfo.branch,
+        createdByPlugin: managed ? record?.createdByPlugin === true : false,
+        markerOrigin: managed ? (record?.markerOrigin ?? null) : null,
+        gitStatus: managed ? (record?.gitStatus ?? 'pending') : 'unmanaged',
+        gitError: managed ? (record?.gitError ?? null) : null,
+        git: {
+          exists: gitInfo.exists,
+          empty: gitInfo.empty,
+          hasGit: gitInfo.hasGit,
+          root: gitInfo.root,
+          remoteUrl,
+          remoteHost,
+          repoFullName,
+          repoName,
+          branch: gitInfo.branch,
+        },
+        branches,
+        taskCount: workspace.sessionIds.length,
+      }
+    }))
+    const summary = {
+      workspaces: items.length,
+      managed: items.filter(item => item.managed).length,
+      githubCloud: items.filter(item => item.remoteHost === 'github').length,
+      gitlabCloud: items.filter(item => item.remoteHost === 'gitlab').length,
+      otherCloud: items.filter(item => item.remoteHost === 'other').length,
+      localGit: items.filter(item => item.hasGit && item.remoteHost === null).length,
+      noGit: items.filter(item => !item.hasGit && item.exists).length,
+      missing: items.filter(item => !item.exists).length,
+      pluginRepos: 0,
+      orphanRepos: 0,
+      linkedRepos: 0,
+    }
+    let repos = []
+    let reposError = null
+    const token = await resolveGithubToken()
+    if (token !== '') {
+      try {
+        const { owner, organization } = await githubOwnerInfo()
+        const knownFullNames = new Set()
+        for (const item of items) if (typeof item.repoFullName === 'string' && item.repoFullName !== '') knownFullNames.add(item.repoFullName)
+        for (const record of Object.values(state.workspaces)) if (typeof record.repoFullName === 'string' && record.repoFullName !== '') knownFullNames.add(record.repoFullName)
+        repos = await listGithubRepos(owner, organization, refresh, knownFullNames)
+        const byFullName = new Map()
+        for (const item of items) if (typeof item.repoFullName === 'string' && item.repoFullName !== '') byFullName.set(item.repoFullName, item)
+        const previous = new Map()
+        for (const record of Object.values(state.workspaces)) {
+          if (ctx.workspaceRegistry.get(record.workspaceId) === undefined && typeof record.repoFullName === 'string') {
+            previous.set(record.repoFullName, record.title)
+          }
+        }
+        for (const repo of repos) {
+          const linked = byFullName.get(repo.fullName)
+          repo.workspaceId = linked?.workspaceId ?? null
+          repo.workspaceTitle = linked?.title ?? null
+          repo.previousWorkspaceTitle = previous.get(repo.fullName) ?? null
+          repo.orphan = linked === undefined
+          if (linked?.createdByPlugin === true) {
+            repo.createdByPlugin = true
+            if (repo.markerOrigin === null) repo.markerOrigin = 'created'
+            if (repo.markerSource === null) repo.markerSource = 'workspace'
+          }
+        }
+        summary.pluginRepos = repos.filter(repo => repo.createdByPlugin).length
+        summary.orphanRepos = repos.filter(repo => repo.orphan && (repo.createdByPlugin || repo.markerOrigin !== null)).length
+        summary.linkedRepos = repos.filter(repo => repo.workspaceId !== null).length
+      } catch (error) {
+        reposError = String(error?.message ?? error)
+      }
+    } else {
+      reposError = 'GitHub token is not configured'
+    }
+    return {
+      ok: true,
+      now: new Date().toISOString(),
+      config: {
+        githubConfigured: token !== '',
+        githubOwner,
+        githubPrivate: config.githubPrivate !== false,
+        autoPush,
+      },
+      summary,
+      workspaces: items,
+      repos,
+      reposError,
+    }
+  }
+
+  /** Return the GitHub repository catalog for the directory flow. */
+  async function reposPayload(refresh) {
+    const token = await resolveGithubToken()
+    if (token === '') {
+      return { ok: true, configured: false, owner: githubOwner, repos: [], error: 'GitHub token is not configured' }
+    }
+    try {
+      const { owner, organization } = await githubOwnerInfo()
+      const repos = await listGithubRepos(owner, organization, refresh, new Set())
+      return { ok: true, configured: true, owner, repos, error: null }
+    } catch (error) {
+      return { ok: true, configured: true, owner: githubOwner, repos: [], error: String(error?.message ?? error) }
     }
   }
 
@@ -1463,6 +2196,58 @@ function createRuntime(ctx, config) {
         }
         case 'state':
           return json(await statePayload())
+        case 'gitmap':
+          return json(await gitmapPayload(query.get('refresh') === '1'))
+        case 'repos':
+          return json(await reposPayload(query.get('refresh') === '1'))
+        case 'inspect': {
+          const target = query.get('path')
+          if (target === null) throw new Error('path is required')
+          return json(await inspectPath({ path: target }))
+        }
+        case 'prepare': {
+          const target = query.get('path')
+          if (target === null) throw new Error('path is required')
+          return json(await prepareIntent({
+            path: target,
+            mode: query.get('mode') ?? 'cloud',
+            create: query.get('create') === '1',
+            localOnly: query.get('localOnly') === '1',
+            repoUrl: query.get('repoUrl') ?? '',
+            repoFullName: query.get('repoFullName') ?? '',
+            repoName: query.get('repoName') ?? '',
+            origin: query.get('origin') ?? 'adopted',
+          }))
+        }
+        case 'promote': {
+          const workspaceId = query.get('workspaceId')
+          if (workspaceId === null) throw new Error('workspaceId is required')
+          return json(await promoteWorkspace(workspaceId, {
+            create: query.get('create') === '1',
+            localOnly: query.get('localOnly') === '1',
+            repoUrl: query.get('repoUrl') ?? '',
+            repoFullName: query.get('repoFullName') ?? '',
+            repoName: query.get('repoName') ?? '',
+            origin: query.get('origin') ?? 'adopted',
+          }))
+        }
+        case 'demote': {
+          const workspaceId = query.get('workspaceId')
+          if (workspaceId === null) throw new Error('workspaceId is required')
+          return json(await demoteWorkspace(workspaceId, { deleteRepo: query.get('deleteRepo') !== '0' }))
+        }
+        case 'link': {
+          const workspaceId = query.get('workspaceId')
+          if (workspaceId === null) throw new Error('workspaceId is required')
+          const repoUrl = query.get('repoUrl')
+          if (repoUrl === null || repoUrl === '') throw new Error('repoUrl is required')
+          return json(await linkWorkspace(workspaceId, {
+            url: repoUrl,
+            fullName: query.get('repoFullName') ?? '',
+            name: query.get('repoName') ?? '',
+            origin: query.get('origin') ?? 'adopted',
+          }))
+        }
         case 'ensure': {
           const workspaceId = query.get('workspaceId')
           if (workspaceId === null) throw new Error('workspaceId is required')
@@ -1519,8 +2304,18 @@ function createRuntime(ctx, config) {
     const workspace = workspaceForPath(header.cwd)
     if (workspace === undefined) return
     await ensureStateLoaded()
+    const id = String(workspace.id)
+    let record = state.workspaces[id]
+    if (record === undefined || record.managed !== true) {
+      const intent = state.pending[pathKey(workspace.path)]
+      if (intent !== undefined && intent.mode === 'cloud') {
+        await promoteWorkspace(id, intent)
+        record = state.workspaces[id]
+      }
+    }
+    if (record === undefined || record.managed !== true) return
     await withState(st => { ensureTaskRecord(st, workspace, agent.id, header) })
-    const worktree = await ensureTaskWorktree(workspace.id, agent.id)
+    const worktree = await ensureTaskWorktree(id, agent.id)
     if (worktree !== undefined) {
       const workingDirectory = ctx.get('workingDirectory')
       if (workingDirectory !== undefined) {
@@ -1604,7 +2399,7 @@ function createRuntime(ctx, config) {
         }
       })
     }), 'workspace-calendar: unarchive observer')
-    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'restore', 'sync', 'debug']) {
+    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'restore', 'sync', 'debug', 'gitmap', 'repos', 'inspect', 'prepare', 'promote', 'demote', 'link']) {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: `${ROUTE_PREFIX}/${action}`,

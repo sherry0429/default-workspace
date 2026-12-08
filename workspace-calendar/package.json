@@ -1,9 +1,9 @@
 {
   "name": "@local/workspace-calendar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Git-backed workspace branches and a calendar view for DeepSeek Harness.",
+  "description": "Cloud workspace management with Git-backed tasks, a calendar, and a GIT map for DeepSeek Harness.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

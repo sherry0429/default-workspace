@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Git workspace calendar",
-    "description": "Treats each workspace as a Git repository and each task as a branch, with a calendar of workspace lifetimes and VS Code opening."
+    "title": "Cloud · Big Fish Workspace",
+    "description": "Splits workspaces into regular and cloud workspaces: only cloud workspaces enable Git automation, cloud repositories, calendar tracking, the GIT map, and repository recovery."
   }
 }
