@@ -63,6 +63,9 @@ window.__ModuleLoader__.load({
       'task.menu': '任务操作',
       'task.created': '创建于 {time}',
       'task.archived': '已归档',
+      'task.statusRunning': '运行中',
+      'task.statusDone': '已完成，未查看',
+      'task.statusPending': '等待处理',
       'task.sessionMissing': '会话记录不可用',
       'modal.cancel': '取消',
       'modal.confirm': '确定',
@@ -378,6 +381,9 @@ window.__ModuleLoader__.load({
       'task.menu': 'Task actions',
       'task.created': 'Created {time}',
       'task.archived': 'Archived',
+      'task.statusRunning': 'Running',
+      'task.statusDone': 'Completed, unviewed',
+      'task.statusPending': 'Waiting for attention',
       'task.sessionMissing': 'Session record unavailable',
       'modal.cancel': 'Cancel',
       'modal.confirm': 'Confirm',
@@ -1527,7 +1533,7 @@ window.__ModuleLoader__.load({
 
     function WorkspaceBrowserInner(props) {
       const {
-        wide, expandSidebar, useWorkspaces, useSessions, usePanelInfo, useContextMenu,
+        wide, expandSidebar, useWorkspaces, useSessions, useSessionStatus, usePanelInfo, useContextMenu,
         renderSlot, renderFactorySlot,
         useSectionScroller, useDirectoryFlow, t,
         openTask, startSession, createWorkspace, renameWorkspace, deleteWorkspace,
@@ -1547,6 +1553,7 @@ window.__ModuleLoader__.load({
       }
       const workspaceSnapshot = useWorkspaces(snapshot => snapshot)
       const sessionList = useSessions(snapshot => snapshot)
+      const sessionStatus = typeof useSessionStatus === 'function' ? useSessionStatus(snapshot => snapshot) : undefined
       const activePanel = usePanelInfo(info => info.activePanelId)
       const calendar = useStore(stateStore)
       const selection = useStore(selectionStore)
@@ -1713,6 +1720,19 @@ window.__ModuleLoader__.load({
         const summary = sessionList.byId[sessionId]
         const title = summary?.displayTitle || summary?.title || t('task.untitled')
         const archived = archivedSet.has(sessionId)
+        const status = sessionStatus?.get(sessionId)
+        const running = status?.running === true || (status?.running === undefined && summary?.running === true)
+        const completedUnread = status?.completionUnread === true
+        const pending = status?.pendingInteraction !== undefined && status?.pendingInteraction !== null
+        const leading = archived
+          ? null
+          : pending
+            ? h('span', { className: 'wc-dot wc-dot-pending', title: t('task.statusPending') })
+            : running
+              ? h('span', { className: 'wc-dot wc-dot-running', title: t('task.statusRunning') })
+              : completedUnread
+                ? h('span', { className: 'wc-dot wc-dot-done', title: t('task.statusDone') })
+                : renderSlotSafe('sidebar.session.row.leading', { sessionId })
         return h('div', {
           key: sessionId,
           ...sessionTriggerProps(sessionId, title),
@@ -1721,9 +1741,7 @@ window.__ModuleLoader__.load({
           'aria-selected': currentSessionId === sessionId,
           onClick: () => { void openTask(sessionId, archived) },
         },
-          h('span', { className: 'wc-task-leading' },
-            summary?.running ? h('span', { className: 'wc-dot wc-dot-running' }) : renderSlotSafe('sidebar.session.row.leading', { sessionId }),
-          ),
+          h('span', { className: 'wc-task-leading' }, leading),
           h('span', { className: 'wc-task-title' }, title),
           h('span', { className: 'wc-task-trailing' }, renderSlotSafe('sidebar.session.row.trailing', { sessionId })),
           h('span', { className: 'wc-task-actions', onClick: event => { event.stopPropagation() } },
@@ -3003,8 +3021,11 @@ window.__ModuleLoader__.load({
       .wc-task:hover { background: var(--dsw-alias-bg-layer-2); }
       .wc-task-archived { opacity: .62; }
       .wc-task-leading { display: inline-flex; width: 14px; flex: 0 0 auto; }
-      .wc-dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
-      .wc-dot-running { background: var(--dsw-alias-state-success-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-success-primary) 20%, transparent); }
+      .wc-dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; flex: 0 0 auto; }
+      .wc-dot-running { background: var(--dsw-alias-state-success-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-success-primary) 20%, transparent); animation: wc-dot-blink 1.2s ease-in-out infinite; }
+      .wc-dot-done { background: var(--dsw-alias-state-success-primary); }
+      .wc-dot-pending { background: var(--dsw-alias-state-warn-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 20%, transparent); }
+      @keyframes wc-dot-blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
       .wc-task-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
       .wc-branch-chip { display: inline-flex; align-items: center; gap: 3px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 18px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 10px; cursor: pointer; flex: 0 0 auto; }
       .wc-branch-chip:hover { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
