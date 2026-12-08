@@ -1468,17 +1468,13 @@ window.__ModuleLoader__.load({
           hooks: { directoryFlow: flowSource },
         })
 
+        // The shipped ui-workspace entry already declares the browser's child
+        // slots (directoryFlow, session row action, leading/trailing/hover).
+        // A replacing occupant must not declare them again: the slot core
+        // rejects an already-declared child slot instead of transferring it.
         ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register({
           name: 'sidebar.workspaces',
-          priority: 10,
           locale: NS,
-          children: {
-            'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
-            'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
-            'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
-            'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
-            'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
-          },
           inject: browserInjected,
         }, WorkspaceBrowser))
 
