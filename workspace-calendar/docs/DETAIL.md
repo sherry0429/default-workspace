@@ -11,7 +11,7 @@ This bundle turns DeepSeek Harness workspaces into Git repositories and tasks in
 
 ## Configuration
 
-The bundle's Config fields are editable in **Plugins → Git workspace calendar**:
+Open **Plugins → Installed plugins → Git 工作区日历 → Configure** (the gear on the component row) to edit these fields:
 
 | Field | Meaning |
 | --- | --- |
