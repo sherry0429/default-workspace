@@ -1643,8 +1643,6 @@ window.__ModuleLoader__.load({
         const summary = sessionList.byId[sessionId]
         const title = summary?.displayTitle || summary?.title || t('task.untitled')
         const archived = archivedSet.has(sessionId)
-        const branch = hostTask?.branch ?? ''
-        const createdAt = hostTask?.createdAt ?? null
         return h('div', {
           key: sessionId,
           className: `wc-task ${archived ? 'wc-task-archived' : ''}`,
@@ -1656,16 +1654,6 @@ window.__ModuleLoader__.load({
             summary?.running ? h('span', { className: 'wc-dot wc-dot-running' }) : renderSlotSafe('sidebar.session.row.leading', { sessionId }),
           ),
           h('span', { className: 'wc-task-title' }, title),
-          branch ? h('button', {
-            type: 'button',
-            className: 'wc-branch-chip',
-            title: `${t('task.branch')}: ${branch}`,
-            onClick: event => {
-              event.stopPropagation()
-              setBranchTarget({ sessionId, branch, displayTitle: title })
-            },
-          }, h(BranchIcon, { size: 12 }), branch) : null,
-          createdAt ? h('span', { className: 'wc-task-time' }, formatDateTime(createdAt)) : null,
           h('span', { className: 'wc-task-trailing' }, renderSlotSafe('sidebar.session.row.trailing', { sessionId })),
           h('span', { className: 'wc-task-actions', onClick: event => { event.stopPropagation() } },
             renderFactorySlot('contextMenu.button', {
@@ -1692,7 +1680,6 @@ window.__ModuleLoader__.load({
           branch: null,
           archived: archivedSet.has(sessionId),
         }))
-        const created = host?.createdAt ?? workspace.createdAt
         const archived = host?.archivedAt
         return h('div', { key: workspace.workspaceId, className: 'wc-workspace' },
           h('div', {
@@ -1707,14 +1694,6 @@ window.__ModuleLoader__.load({
             }, h(ChevronIcon, { size: 14, open: expandedHere })),
             h('span', { className: 'wc-folder' }, h(FolderIcon, { size: 15 })),
             h('span', { className: 'wc-workspace-title' }, workspace.title),
-            host?.managed === true
-              ? h('span', { className: 'wc-badge wc-badge-cloud', title: t('browser.managed') }, h(CloudIcon, { size: 11 }), t('browser.managed'))
-              : h('span', { className: 'wc-badge wc-badge-regular', title: t('browser.regular') }, t('browser.regular')),
-            host?.managed === true
-              ? h('span', { className: `wc-cloud-status wc-cloud-status-${cloudStatusOf(host)}` }, cloudStatusLabel(t, cloudStatusOf(host)))
-              : null,
-            h('span', { className: 'wc-workspace-created', title: created }, t('workspace.created', { time: formatDateTime(created) })),
-            h('span', { className: 'wc-workspace-count' }, t('workspace.tasks', { n: tasks.length })),
             archived ? h('span', { className: 'wc-badge wc-badge-archived' }, t('workspace.archived')) : null,
             host?.pathMissing ? h('span', { className: 'wc-badge wc-badge-error' }, t('workspace.missing')) : null,
             h('span', { className: 'wc-workspace-actions', onClick: event => { event.stopPropagation() } },
@@ -2300,7 +2279,6 @@ window.__ModuleLoader__.load({
     function GitMapPanelInner(props) {
       const { t, useWorkspaces, useSessions, openVscode, startSession, pickDirectory, createWorkspace } = props
       const [state, setState] = React.useState({ status: 'loading', data: null, error: null })
-      const [tab, setTab] = React.useState('workspaces')
       const [filter, setFilter] = React.useState('all')
       const [query, setQuery] = React.useState('')
       const [busy, setBusy] = React.useState(null)
@@ -2546,28 +2524,12 @@ window.__ModuleLoader__.load({
         ),
         h('div', { className: 'wc-gitmap-toolbar' },
           h('div', { className: 'wc-calendar-filter', role: 'group', 'aria-label': t('gitmap.filter.all') },
-            ['workspaces', 'repos'].map(value => h('button', {
+            ['all', 'github', 'gitlab', 'local', 'none'].map(value => h('button', {
               key: value, type: 'button',
-              className: `wc-filter-btn ${tab === value ? 'wc-filter-btn-active' : ''}`,
-              onClick: () => setTab(value),
-            }, t(`gitmap.tab.${value}`))),
+              className: `wc-filter-btn ${filter === value ? 'wc-filter-btn-active' : ''}`,
+              onClick: () => setFilter(value),
+            }, t(`gitmap.filter.${value}`))),
           ),
-          h('div', { className: 'wc-calendar-filter', role: 'group', 'aria-label': t('gitmap.filter.all') },
-            ['workspaces', 'repos'].map(value => h('button', {
-              key: value, type: 'button',
-              className: `wc-filter-btn ${tab === value ? 'wc-filter-btn-active' : ''}`,
-              onClick: () => setTab(value),
-            }, t(`gitmap.tab.${value}`))),
-          ),
-          tab === 'workspaces'
-            ? h('div', { className: 'wc-calendar-filter', role: 'group', 'aria-label': t('gitmap.filter.all') },
-              ['all', 'github', 'gitlab', 'local', 'none', 'managed'].map(value => h('button', {
-                key: value, type: 'button',
-                className: `wc-filter-btn ${filter === value ? 'wc-filter-btn-active' : ''}`,
-                onClick: () => setFilter(value),
-              }, t(`gitmap.filter.${value}`))),
-            )
-            : null,
           h('input', {
             className: 'wc-search wc-gitmap-search',
             type: 'search',
@@ -2578,13 +2540,18 @@ window.__ModuleLoader__.load({
         ),
         data?.reposError ? h('div', { className: 'wc-banner' }, data.reposError === 'GitHub token is not configured' ? t('gitmap.repo.noToken') : t('gitmap.repo.error', { message: data.reposError })) : null,
         h('div', { className: 'wc-gitmap-scroll' },
-          tab === 'workspaces'
-            ? (filteredWorkspaces.length === 0
+          h('div', { className: 'wc-gitmap-section' },
+            h('div', { className: 'wc-gitmap-section-title' }, t('gitmap.tab.workspaces')),
+            filteredWorkspaces.length === 0
               ? h('div', { className: 'wc-timeline-empty' }, t('calendar.noWorkspaces'))
-              : filteredWorkspaces.map(workspaceRow))
-            : (filteredRepos.length === 0
+              : filteredWorkspaces.map(workspaceRow),
+          ),
+          h('div', { className: 'wc-gitmap-section' },
+            h('div', { className: 'wc-gitmap-section-title' }, t('gitmap.tab.repos')),
+            filteredRepos.length === 0
               ? h('div', { className: 'wc-timeline-empty' }, data?.config?.githubConfigured ? t('gitmap.repo.noRepos') : t('gitmap.repo.noToken'))
-              : filteredRepos.map(repoRow)),
+              : filteredRepos.map(repoRow),
+          ),
         ),
         h(Modal, {
           open: confirm !== null,
@@ -2868,7 +2835,7 @@ window.__ModuleLoader__.load({
       .wc-btn:hover { background: var(--dsw-alias-bg-layer-2); }
       .wc-btn:disabled { opacity: .5; cursor: default; }
       .wc-btn-primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); }
-      .wc-btn-primary:hover { filter: brightness(1.05); }
+      .wc-btn-primary:hover { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); filter: brightness(1.05); }
       .wc-btn-danger { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
       .wc-tasks { margin: 0 0 2px 18px; border-left: 1px solid var(--dsw-alias-border-l1); padding-left: 4px; }
       .wc-task { display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 4px; border-radius: 5px; cursor: pointer; position: relative; }
@@ -3076,6 +3043,8 @@ window.__ModuleLoader__.load({
       .wc-gitmap-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
       .wc-gitmap-search { width: 220px; margin-top: 0; }
       .wc-gitmap-scroll { flex: 1; overflow: auto; min-height: 0; padding-bottom: 18px; }
+      .wc-gitmap-section { margin-bottom: 16px; }
+      .wc-gitmap-section-title { margin: 4px 0 8px; font-size: 13px; font-weight: 650; }
       .wc-gitmap-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px; margin-bottom: 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); }
       .wc-gitmap-row-main { flex: 1 1 auto; min-width: 0; }
       .wc-gitmap-row-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
