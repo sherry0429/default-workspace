@@ -34,7 +34,6 @@ window.__ModuleLoader__.load({
       'browser.emptyHint': '添加一个目录作为工作区，插件会把它初始化为 Git 仓库。',
       'browser.unarchived': '未归档工作区',
       'browser.archived': '已归档工作区',
-      'browser.archivedTasks': '已归档任务',
       'browser.noUnarchived': '暂无未归档工作区',
       'browser.noArchived': '暂无已归档内容',
       'browser.rail.expand': '展开侧栏',
@@ -358,7 +357,6 @@ window.__ModuleLoader__.load({
       'browser.emptyHint': 'Add a directory as a workspace; the plugin initializes it as a Git repository.',
       'browser.unarchived': 'Unarchived workspaces',
       'browser.archived': 'Archived workspaces',
-      'browser.archivedTasks': 'Archived tasks',
       'browser.noUnarchived': 'No unarchived workspaces',
       'browser.noArchived': 'No archived content',
       'browser.rail.expand': 'Expand sidebar',
@@ -1862,7 +1860,6 @@ window.__ModuleLoader__.load({
           return right.updatedMs - left.updatedMs
         })
         const archived = workspaceArchived
-        const archivedTasksOnly = taskMode === 'archived' && !workspaceArchived
         return h('div', { key: workspace.workspaceId, className: 'wc-workspace' },
           h('div', {
             className: `wc-workspace-row ${expandedHere ? 'wc-workspace-open' : ''}`,
@@ -1877,7 +1874,6 @@ window.__ModuleLoader__.load({
             h('span', { className: 'wc-folder' }, h(FolderIcon, { size: 15 })),
             h('span', { className: 'wc-workspace-title' }, workspace.title),
             archived ? h('span', { className: 'wc-badge wc-badge-archived' }, t('workspace.archived')) : null,
-            archivedTasksOnly ? h('span', { className: 'wc-badge wc-badge-archived' }, t('browser.archivedTasks')) : null,
             host?.pathMissing ? h('span', { className: 'wc-badge wc-badge-error' }, t('workspace.missing')) : null,
             h('span', { className: 'wc-workspace-actions', onClick: event => { event.stopPropagation() } },
               h(IconButton, {
@@ -2020,7 +2016,6 @@ window.__ModuleLoader__.load({
                   : null,
                 archivedTaskGroups.length > 0
                   ? h('div', { className: 'wc-browser-section' },
-                    h('div', { className: 'wc-browser-section-title' }, t('browser.archivedTasks')),
                     archivedTaskGroups.map(group => renderWorkspace(group.workspace, 'archived')),
                   )
                   : null,
@@ -3120,7 +3115,8 @@ window.__ModuleLoader__.load({
       .wc-browser-tab:hover { opacity: 1; }
       .wc-browser .wc-browser-tabs .wc-browser-tab-unarchived { background: var(--dsw-alias-brand-primary) !important; color: var(--dsw-alias-bg-base) !important; border-color: var(--dsw-alias-brand-primary) !important; }
       .wc-browser .wc-browser-tabs .wc-browser-tab-archived { background: var(--dsw-alias-bg-layer-2) !important; color: var(--dsw-alias-label-secondary) !important; border-color: var(--dsw-alias-border-l1) !important; }
-      .wc-browser .wc-browser-tabs .wc-browser-tab-active { opacity: 1; font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent); }
+      .wc-browser .wc-browser-tabs .wc-browser-tab-active { filter: brightness(1.12); opacity: 1; font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent); }
+      .wc-browser .wc-browser-tabs .wc-browser-tab:not(.wc-browser-tab-active) { filter: brightness(.72); opacity: .82; }
       .wc-browser-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 0 12px; min-height: 0; }
       .wc-browser-section { margin-bottom: 8px; }
       .wc-browser-section-title { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
