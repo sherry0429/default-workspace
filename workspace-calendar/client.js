@@ -3111,12 +3111,10 @@ window.__ModuleLoader__.load({
       .wc-search { margin-top: 6px; width: 100%; box-sizing: border-box; height: 26px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); padding: 0 8px; font-size: 12px; outline: none; }
       .wc-search:focus { border-color: var(--dsw-alias-brand-primary); }
       .wc-browser-tabs { display: flex; gap: 6px; margin-top: 8px; }
-      .wc-browser-tab { flex: 1 1 0; height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid transparent; font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .72; }
+      .wc-browser-tab { flex: 1 1 0; height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .86; transition: background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, opacity .18s ease; }
       .wc-browser-tab:hover { opacity: 1; }
-      .wc-browser .wc-browser-tabs .wc-browser-tab-unarchived { background: var(--dsw-alias-brand-primary) !important; color: var(--dsw-alias-bg-base) !important; border-color: var(--dsw-alias-brand-primary) !important; }
-      .wc-browser .wc-browser-tabs .wc-browser-tab-archived { background: var(--dsw-alias-bg-layer-2) !important; color: var(--dsw-alias-label-secondary) !important; border-color: var(--dsw-alias-border-l1) !important; }
-      .wc-browser .wc-browser-tabs .wc-browser-tab-active { filter: brightness(1.12); opacity: 1; font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent); }
-      .wc-browser .wc-browser-tabs .wc-browser-tab:not(.wc-browser-tab-active) { filter: brightness(.72); opacity: .82; }
+      .wc-browser .wc-browser-tabs .wc-browser-tab { background: var(--dsw-alias-bg-layer-2) !important; color: var(--dsw-alias-label-secondary) !important; border-color: var(--dsw-alias-border-l1) !important; }
+      .wc-browser .wc-browser-tabs .wc-browser-tab-active { background: var(--dsw-alias-brand-primary) !important; color: var(--dsw-alias-bg-base) !important; border-color: var(--dsw-alias-brand-primary) !important; opacity: 1; font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent); }
       .wc-browser-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 0 12px; min-height: 0; }
       .wc-browser-section { margin-bottom: 8px; }
       .wc-browser-section-title { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
