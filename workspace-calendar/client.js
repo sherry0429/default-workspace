@@ -1527,17 +1527,24 @@ window.__ModuleLoader__.load({
 
     function WorkspaceBrowserInner(props) {
       const {
-        wide, expandSidebar, useWorkspaces, useSessions, usePanelInfo, renderSlot, renderFactorySlot,
+        wide, expandSidebar, useWorkspaces, useSessions, usePanelInfo, useContextMenu,
+        renderSlot, renderFactorySlot,
         useSectionScroller, useDirectoryFlow, t,
         openTask, startSession, createWorkspace, renameWorkspace, deleteWorkspace,
         archiveWorkspace, restoreWorkspace, syncWorkspace, openVscode, selectCalendar, selectGitmap, refresh,
         promoteWorkspace, demoteWorkspace, linkWorkspace, cloudRepos,
+        archiveTask, restoreTask,
         pickDirectory, inspectPath, prepareIntent,
       } = props
       // A replacing occupant of a single slot does not own the shipped entry's
       // child-slot declarations, so the renderer may not provide renderSlot.
       // Fall back to direct rendering for the parts this plugin owns.
       const renderSlotSafe = typeof renderSlot === 'function' ? renderSlot : () => null
+      const contextMenu = typeof useContextMenu === 'function' ? useContextMenu() : undefined
+      const sessionTriggerProps = (sessionId, displayTitle) => {
+        const trigger = contextMenu?.getTriggerProps?.({ kind: 'session', value: { sessionId, displayTitle } })
+        return trigger ?? {}
+      }
       const workspaceSnapshot = useWorkspaces(snapshot => snapshot)
       const sessionList = useSessions(snapshot => snapshot)
       const activePanel = usePanelInfo(info => info.activePanelId)
@@ -1708,6 +1715,7 @@ window.__ModuleLoader__.load({
         const archived = archivedSet.has(sessionId)
         return h('div', {
           key: sessionId,
+          ...sessionTriggerProps(sessionId, title),
           className: `wc-task ${archived ? 'wc-task-archived' : ''}`,
           role: 'treeitem',
           'aria-selected': currentSessionId === sessionId,
@@ -1724,11 +1732,24 @@ window.__ModuleLoader__.load({
               label: t('task.menu'),
               className: 'wc-icon-btn',
             }),
-            renderSlotSafe('sidebar.workspaces.session.row.action', { sessionId, displayTitle: title }),
-            h(IconButton, {
-              label: `${t('task.vscode')}: ${title}`,
-              onClick: () => { void handleVscode({ sessionId }) },
-            }, h(VscodeIcon, { size: 15 })),
+            typeof renderSlot === 'function'
+              ? renderSlot('sidebar.workspaces.session.row.action', { sessionId, displayTitle: title })
+              : h(React.Fragment, null,
+                h(IconButton, {
+                  label: archived ? t('calendar.drawer.restoreTask') : t('calendar.drawer.archiveTask'),
+                  onClick: () => {
+                    const operation = archived ? restoreTask(sessionId) : archiveTask(sessionId)
+                    void operation.then(() => {
+                      notify(t(archived ? 'toast.taskRestored' : 'toast.taskArchived'))
+                      void refresh()
+                    }).catch(error => showError(error))
+                  },
+                }, h(ArchiveIcon, { size: 15 })),
+                h(IconButton, {
+                  label: `${t('task.vscode')}: ${title}`,
+                  onClick: () => { void handleVscode({ sessionId }) },
+                }, h(VscodeIcon, { size: 15 })),
+              ),
           ),
           h('span', { className: 'wc-task-hover' }, renderSlotSafe('sidebar.session.row.hover', { sessionId })),
         )
@@ -3327,6 +3348,8 @@ window.__ModuleLoader__.load({
           deleteWorkspace: workspaceId => ctx.workspaces.delete(workspaceId),
           archiveWorkspace,
           restoreWorkspace,
+          archiveTask: async sessionId => { await ctx.workspaces.archiveSession(sessionId, { stopActivity: true }) },
+          restoreTask: async sessionId => { await ctx.workspaces.unarchiveSession(sessionId) },
           syncWorkspace,
           openVscode,
           selectCalendar,
