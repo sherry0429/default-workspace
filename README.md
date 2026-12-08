@@ -24,3 +24,7 @@ The workspace calendar panel shows this workspace from its creation time to its 
 ## Notes
 
 This file is generated once by the plugin. Edit it freely; the plugin will not overwrite an existing file.
+
+## Cloud workspace
+
+This workspace is a 云·大肥鱼工作区 managed by the workspace-calendar plugin. The plugin tracks it in the calendar and keeps its repository synchronized with the configured cloud remote. The `.dsh-cloud.json` marker identifies repositories created or adopted by the plugin.

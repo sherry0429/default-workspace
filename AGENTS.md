@@ -9,3 +9,5 @@ This workspace is one Git repository. Tasks are Git branches, not separate repos
 - The workspace calendar panel lists tasks and their branches; use it to open a task's conversation or VS Code worktree.
 
 This file is generated once by the plugin. Edit it freely; the plugin will not overwrite an existing file.
+
+<!-- dsh-cloud-workspace: managed by @local/workspace-calendar -->
