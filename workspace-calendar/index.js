@@ -544,7 +544,7 @@ function createRuntime(ctx, config) {
       if (githubTokenLogin === '' && githubOwner === '') {
         try { await githubOwnerInfo() } catch { /* fall back to Bearer */ }
       }
-      const auth = gitAuthHeader()
+      const auth = `http.extraheader=${gitAuthHeader()}`
       const result = await git(directory, ['-c', auth, ...args])
       if (result.ok) return { ok: true }
       const fallback = await git(directory, ['-c', auth, 'push', '-u', 'origin', 'HEAD'])
@@ -567,7 +567,7 @@ function createRuntime(ctx, config) {
         if (!repo.ok || repo.body === undefined) continue
         const cloneUrl = String(repo.body.clone_url)
         const clone = await git(directory, [
-          '-c', gitAuthHeader(),
+          '-c', `http.extraheader=${gitAuthHeader()}`,
           'clone', '--origin', 'origin', cloneUrl, '.',
         ])
         if (!clone.ok) continue
