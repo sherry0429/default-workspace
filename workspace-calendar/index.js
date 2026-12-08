@@ -1948,12 +1948,10 @@ function createRuntime(ctx, config) {
       }
     }
     await withState(st => {
-      const record = st.workspaces[String(workspace.id)]
-      if (record !== undefined) {
-        record.archivedAt = now
-        for (const task of Object.values(record.tasks ?? {})) {
-          if (task.archivedAt === undefined || task.archivedAt === null) task.archivedAt = now
-        }
+      const record = ensureWorkspaceRecord(st, workspace, false)
+      record.archivedAt = now
+      for (const task of Object.values(record.tasks ?? {})) {
+        if (task.archivedAt === undefined || task.archivedAt === null) task.archivedAt = now
       }
     })
     let pushed
@@ -2023,7 +2021,7 @@ function createRuntime(ctx, config) {
         createdAt: workspace.createdAt,
         color: Number.isInteger(record?.color) ? record.color : 0,
         managed,
-        archivedAt: managed ? (record?.archivedAt ?? null) : null,
+        archivedAt: record?.archivedAt ?? null,
         defaultArchiveAt: addDays(workspace.createdAt, defaultArchiveDays),
         pathMissing: !existsSync(workspace.path),
         git: {
@@ -2090,7 +2088,7 @@ function createRuntime(ctx, config) {
         title: workspace.title,
         path: workspace.path,
         createdAt: workspace.createdAt,
-        archivedAt: managed ? (record?.archivedAt ?? null) : null,
+        archivedAt: record?.archivedAt ?? null,
         managed,
         color: Number.isInteger(record?.color) ? record.color : 0,
         exists: gitInfo.exists,
