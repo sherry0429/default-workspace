@@ -279,6 +279,16 @@ function createRuntime(ctx, config) {
     return run
   }
 
+  /** Smallest unused color index in the 0..499 workspace palette. */
+  function assignWorkspaceColor(st) {
+    const used = new Set(Object.values(st.workspaces)
+      .map(item => item.color)
+      .filter(value => Number.isInteger(value) && value >= 0 && value < 500))
+    let color = 0
+    while (used.has(color) && color < 499) color += 1
+    return color
+  }
+
   function ensureWorkspaceRecord(st, workspace) {
     const id = String(workspace.id)
     let record = st.workspaces[id]
@@ -294,6 +304,7 @@ function createRuntime(ctx, config) {
         gitStatus: 'pending',
         gitError: null,
         docsReady: false,
+        color: assignWorkspaceColor(st),
         tasks: {},
       }
       st.workspaces[id] = record
@@ -303,6 +314,7 @@ function createRuntime(ctx, config) {
       if (record.path !== workspace.path) record.path = workspace.path
       if (record.createdAt === undefined || record.createdAt === null) record.createdAt = workspace.createdAt
       if (record.repoName === undefined || record.repoName === null) record.repoName = slugify(workspace.title)
+      if (!Number.isInteger(record.color) || record.color < 0 || record.color >= 500) record.color = assignWorkspaceColor(st)
     }
     return record
   }
@@ -1258,6 +1270,7 @@ function createRuntime(ctx, config) {
         title: workspace.title,
         path: workspace.path,
         createdAt: workspace.createdAt,
+        color: Number.isInteger(record?.color) ? record.color : 0,
         archivedAt: record?.archivedAt ?? null,
         defaultArchiveAt: addDays(workspace.createdAt, defaultArchiveDays),
         pathMissing: !existsSync(workspace.path),
