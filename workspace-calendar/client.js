@@ -1833,7 +1833,7 @@ window.__ModuleLoader__.load({
         )
       }
 
-      const renderWorkspace = workspace => {
+      const renderWorkspace = (workspace, taskMode = 'unarchived') => {
         const host = hostById.get(workspace.workspaceId)
         const expandedHere = expanded[workspace.workspaceId] ?? false
         const workspaceArchived = host?.archivedAt !== undefined && host?.archivedAt !== null
@@ -1842,7 +1842,12 @@ window.__ModuleLoader__.load({
           createdAt: null,
           branch: null,
           archived: archivedSet.has(sessionId),
-        }))).filter(task => workspaceArchived || !archivedSet.has(task.sessionId))
+        }))).filter(task => {
+          const archived = archivedSet.has(task.sessionId)
+          if (taskMode === 'all') return true
+          if (taskMode === 'archived') return archived
+          return !archived
+        })
         // Running tasks stay pinned at the top; the rest follow the latest
         // activity time, matching the shipped browser instead of creation time.
         const tasks = rawTasks.map(task => {
@@ -1857,6 +1862,7 @@ window.__ModuleLoader__.load({
           return right.updatedMs - left.updatedMs
         })
         const archived = workspaceArchived
+        const archivedTasksOnly = taskMode === 'archived' && !workspaceArchived
         return h('div', { key: workspace.workspaceId, className: 'wc-workspace' },
           h('div', {
             className: `wc-workspace-row ${expandedHere ? 'wc-workspace-open' : ''}`,
@@ -1871,6 +1877,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'wc-folder' }, h(FolderIcon, { size: 15 })),
             h('span', { className: 'wc-workspace-title' }, workspace.title),
             archived ? h('span', { className: 'wc-badge wc-badge-archived' }, t('workspace.archived')) : null,
+            archivedTasksOnly ? h('span', { className: 'wc-badge wc-badge-archived' }, t('browser.archivedTasks')) : null,
             host?.pathMissing ? h('span', { className: 'wc-badge wc-badge-error' }, t('workspace.missing')) : null,
             h('span', { className: 'wc-workspace-actions', onClick: event => { event.stopPropagation() } },
               h(IconButton, {
@@ -2003,21 +2010,18 @@ window.__ModuleLoader__.load({
               ? h('div', { className: 'wc-browser-section' },
                 unarchivedFiltered.length === 0
                   ? h('div', { className: 'wc-browser-section-empty' }, t('browser.noUnarchived'))
-                  : unarchivedFiltered.map(renderWorkspace),
+                  : unarchivedFiltered.map(workspace => renderWorkspace(workspace, 'unarchived')),
               )
               : h(React.Fragment, null,
                 archivedFiltered.length > 0
                   ? h('div', { className: 'wc-browser-section' },
-                    archivedFiltered.map(renderWorkspace),
+                    archivedFiltered.map(workspace => renderWorkspace(workspace, 'all')),
                   )
                   : null,
                 archivedTaskGroups.length > 0
                   ? h('div', { className: 'wc-browser-section' },
                     h('div', { className: 'wc-browser-section-title' }, t('browser.archivedTasks')),
-                    archivedTaskGroups.map(group => h('div', { key: group.workspace.workspaceId, className: 'wc-archived-task-group' },
-                      h('div', { className: 'wc-archived-task-workspace' }, group.workspace.title),
-                      group.tasks.map(task => renderTask(group.workspace, task.sessionId, task)),
-                    )),
+                    archivedTaskGroups.map(group => renderWorkspace(group.workspace, 'archived')),
                   )
                   : null,
                 archivedFiltered.length === 0 && archivedTaskGroups.length === 0
@@ -3114,15 +3118,13 @@ window.__ModuleLoader__.load({
       .wc-browser-tabs { display: flex; gap: 6px; margin-top: 8px; }
       .wc-browser-tab { flex: 1 1 0; height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid transparent; font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .72; }
       .wc-browser-tab:hover { opacity: 1; }
-      .wc-browser-tab-unarchived { background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); border-color: var(--dsw-alias-brand-primary); }
-      .wc-browser-tab-archived { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); border-color: var(--dsw-alias-border-l1); }
-      .wc-browser-tab-active { opacity: 1; font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent); }
+      .wc-browser .wc-browser-tabs .wc-browser-tab-unarchived { background: var(--dsw-alias-brand-primary) !important; color: var(--dsw-alias-bg-base) !important; border-color: var(--dsw-alias-brand-primary) !important; }
+      .wc-browser .wc-browser-tabs .wc-browser-tab-archived { background: var(--dsw-alias-bg-layer-2) !important; color: var(--dsw-alias-label-secondary) !important; border-color: var(--dsw-alias-border-l1) !important; }
+      .wc-browser .wc-browser-tabs .wc-browser-tab-active { opacity: 1; font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent); }
       .wc-browser-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 0 12px; min-height: 0; }
       .wc-browser-section { margin-bottom: 8px; }
       .wc-browser-section-title { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
       .wc-browser-section-empty { padding: 4px 10px 8px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
-      .wc-archived-task-group { margin: 2px 6px 6px; }
-      .wc-archived-task-workspace { padding: 2px 4px; font-size: 10px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .wc-workspace { margin: 2px 6px; border-radius: 7px; }
       .wc-workspace-row { display: flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 4px; border-radius: 6px; cursor: pointer; }
       .wc-workspace-row:hover { background: var(--dsw-alias-bg-layer-2); }
