@@ -28,7 +28,7 @@ const GIT_TIMEOUT_MS = 120_000
 const MAX_BUFFER = 16 * 1024 * 1024
 const MARKER_FILE = '.dsh-cloud.json'
 const MARKER_TOKEN = 'dsh-cloud-workspace'
-const AGENTS_CLOUD_NOTE_PATTERN = new RegExp(`<!-- ${MARKER_TOKEN}: managed by (?:@local|@pickmeup)/workspace-calendar -->`)
+const AGENTS_CLOUD_NOTE_PATTERN = new RegExp(`<!-- ${MARKER_TOKEN}: managed by (?:@local/workspace-calendar|@pickmeup/workspace-calendar|dsh-dafeiyu-workspace) -->`)
 const AGENTS_CLOUD_NOTE_REMOVAL = new RegExp(`\\n?${AGENTS_CLOUD_NOTE_PATTERN.source}\\n?`, 'g')
 const PUSH_NOTE_TOKEN = 'dsh-git-push-note'
 const PENDING_TTL_MS = 15 * 60_000
@@ -231,7 +231,7 @@ function parseRemoteInfo(input) {
 /** Marker payload written into every cloud workspace repository. */
 function markerPayload(workspace, record) {
   return {
-    plugin: '@pickmeup/workspace-calendar',
+    plugin: 'dsh-dafeiyu-workspace',
     kind: MARKER_TOKEN,
     version: 1,
     workspaceId: String(workspace.id),
@@ -849,7 +849,7 @@ function createRuntime(ctx, config) {
       'This workspace is a 云·大肥鱼工作区 managed by the workspace-calendar plugin. The plugin tracks it in the calendar and keeps its repository synchronized with the configured cloud remote. The `.dsh-cloud.json` marker identifies repositories created or adopted by the plugin.',
       '',
     ].join('\n')
-    const agentsCloudNote = `<!-- ${MARKER_TOKEN}: managed by @pickmeup/workspace-calendar -->`
+    const agentsCloudNote = `<!-- ${MARKER_TOKEN}: managed by dsh-dafeiyu-workspace -->`
     const hasReadme = existsSync(readmePath)
     const hasAgents = existsSync(agentsPath)
     let changed = false
@@ -3330,7 +3330,7 @@ function createRuntime(ctx, config) {
       const config = await publicConfig()
       const exported = {
         version: 1,
-        plugin: '@pickmeup/workspace-calendar',
+        plugin: 'dsh-dafeiyu-workspace',
         exportedAt: new Date().toISOString(),
         config: {
           workRoot: config.workRoot,
@@ -3407,7 +3407,7 @@ function createRuntime(ctx, config) {
             clientError,
             migration: configMigration,
             graph: clientModules?.graph?.(),
-            clientPath: clientModules?.clientPath?.('@pickmeup/workspace-calendar'),
+            clientPath: clientModules?.clientPath?.('dsh-dafeiyu-workspace'),
           })
         }
         case 'client-error': {
