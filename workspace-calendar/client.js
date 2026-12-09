@@ -6509,6 +6509,7 @@ window.__ModuleLoader__.load({
         // the user moves on so the archive list stays intact.
         let temporaryRestoredSessionId = null
         let releasingTemporaryRestore = false
+        let openingTemporaryRestore = false
 
         const currentMainSessionId = () => {
           const snapshot = ctx.sessions?.list?.getSnapshot()
@@ -6537,6 +6538,7 @@ window.__ModuleLoader__.load({
               await releaseTemporaryRestore()
             }
             if (temporaryRestoredSessionId !== sessionId) {
+              openingTemporaryRestore = true
               temporaryRestoredSessionId = sessionId
               temporaryRestoreStore.set(sessionId)
               try {
@@ -6545,6 +6547,8 @@ window.__ModuleLoader__.load({
                 temporaryRestoredSessionId = null
                 temporaryRestoreStore.set(null)
                 showError(error)
+              } finally {
+                openingTemporaryRestore = false
               }
             }
           } else if (temporaryRestoredSessionId !== null) {
@@ -6574,7 +6578,7 @@ window.__ModuleLoader__.load({
           const sessions = ctx.sessions?.list
           if (sessions === undefined) return undefined
           return sessions.subscribe(() => {
-            if (temporaryRestoredSessionId === null) return
+            if (temporaryRestoredSessionId === null || openingTemporaryRestore) return
             if (currentMainSessionId() === temporaryRestoredSessionId) return
             void releaseTemporaryRestore()
           })
