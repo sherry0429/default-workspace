@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>云·大肥鱼工作区 · 把工作区变成可追踪的云端工程</title>
+  <meta name="description" content="云·大肥鱼工作区是 DeepSeek Harness 的云工作区插件：工作区即 Git 仓库，任务即分支与 worktree，提供日历生命周期、GIT地图、云端仓库创建/接管/同步与仓库找回。">
+  <meta name="keywords" content="DeepSeek Harness,云工作区,Git 工作区,GIT地图,工作区日历,workspace-calendar,插件">
+  <meta name="author" content="云·大肥鱼工作区">
+  <meta name="theme-color" content="#05080f">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="云·大肥鱼工作区 · 工作区即仓库，任务即分支">
+  <meta property="og:description" content="把 DeepSeek Harness 工作区接入 Git 与云端仓库：日历追踪生命周期，GIT地图看清本地与云端关系，任务对应独立分支与 worktree。">
+  <meta property="og:url" content="https://sherry0429.github.io/default-workspace/">
+  <meta property="og:image" content="https://sherry0429.github.io/default-workspace/assets/og.png">
+  <meta property="og:image:alt" content="云·大肥鱼工作区：工作区即仓库，任务即分支。">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:site_name" content="云·大肥鱼工作区">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="云·大肥鱼工作区 · 工作区即仓库，任务即分支">
+  <meta name="twitter:description" content="DeepSeek Harness 的云工作区插件：Git 仓库、任务分支、日历生命周期与 GIT地图。">
+  <meta name="twitter:image" content="https://sherry0429.github.io/default-workspace/assets/og.png">
+  <meta name="twitter:image:alt" content="云·大肥鱼工作区：工作区即仓库，任务即分支。">
+  <link rel="canonical" href="https://sherry0429.github.io/default-workspace/">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add("js");
+      try {
+        var theme = localStorage.getItem("wc-site-theme");
+        if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+      } catch (error) { /* Storage is optional. */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "云·大肥鱼工作区",
+    "alternateName": "workspace-calendar",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Windows, Linux",
+    "softwareVersion": "1.3.4",
+    "description": "DeepSeek Harness 的云工作区插件：工作区即 Git 仓库，任务即分支与 worktree，提供日历生命周期、GIT地图、云端仓库创建/接管/同步与仓库找回。",
+    "url": "https://sherry0429.github.io/default-workspace/",
+    "codeRepository": "https://github.com/sherry0429/default-workspace",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M6 12a6 6 0 0 0 6-6h2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4 4 0 0 1 1 7.9"/><path d="M9 18h9"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-4M4 13a8 8 0 0 0 14.9 4"/><path d="M20 4v7h-7M4 20v-7h7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+    <symbol id="i-recover" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7M10 14L21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 18l9 5 9-5"/></symbol>
+  </svg>
+
+  <div class="announcement">
+    <div class="wrap announcement-inner">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span class="announcement-text"><strong>v1.3.4</strong> · GIT地图支持云端仓库搜索、关联与找回</span>
+      <a class="announcement-link" href="https://github.com/sherry0429/default-workspace/blob/main/workspace-calendar/docs/DETAIL.md">更新说明 <svg class="icon"><use href="#i-arrow"></use></svg></a>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="主导航">
+      <a class="brand" href="#top" aria-label="云·大肥鱼工作区首页">
+        <img src="assets/icon.svg" width="32" height="32" alt="">
+        <span class="brand-text">云·大肥鱼工作区</span>
+        <span class="brand-version">v1.3.4</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">能力</a>
+        <a href="#preview">界面</a>
+        <a href="#how">原理</a>
+        <a href="#config">配置</a>
+        <a href="#safety">边界</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="nav-actions">
+        <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+          <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
+          <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
+        </button>
+        <a class="icon-btn github-link" href="https://github.com/sherry0429/default-workspace" aria-label="GitHub 仓库" title="GitHub 仓库">
+          <svg class="icon"><use href="#i-github"></use></svg>
+        </a>
+        <a class="btn btn-primary btn-sm nav-install" href="#start">安装 <svg class="icon"><use href="#i-arrow"></use></svg></a>
+        <button class="icon-btn menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="打开菜单">
+          <svg class="icon"><use href="#i-menu"></use></svg>
+        </button>
+      </div>
+    </nav>
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <div class="wrap mobile-menu-inner">
+        <a href="#features">能力</a>
+        <a href="#preview">界面</a>
+        <a href="#how">原理</a>
+        <a href="#config">配置</a>
+        <a href="#safety">边界</a>
+        <a href="#faq">FAQ</a>
+        <a href="#start" class="btn btn-primary btn-sm">安装插件</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hero-glow glow-a"></div>
+        <div class="hero-glow glow-b"></div>
+        <div class="hero-grid-lines"></div>
+      </div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow hero-eyebrow"><span class="pulse" aria-hidden="true"></span> DEEPSEEK HARNESS · CLOUD WORKSPACE BUNDLE</div>
+          <h1>工作区即仓库，<br><span class="grad">任务即分支。</span></h1>
+          <p class="hero-lead">云·大肥鱼工作区把每个项目接入 Git 与云端仓库：用日历追踪生命周期，用 GIT地图看清本地与云端的关系，让任务、分支、代码目录和对话始终对得上。</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#start">创建云工作区 <svg class="icon"><use href="#i-arrow"></use></svg></a>
+            <a class="btn btn-ghost" href="#features">浏览能力</a>
+          </div>
+          <div class="hero-meta">
+            <span><svg class="icon"><use href="#i-check"></use></svg> 普通工作区保持原样</span>
+            <span><svg class="icon"><use href="#i-lock"></use></svg> Token 存于凭据库</span>
+            <span><svg class="icon"><use href="#i-cloud"></use></svg> GitHub / GitLab / 本地 Git</span>
+          </div>
+          <div class="hero-trust">
+            <span class="trust-label">为这些工作方式而做</span>
+            <div class="trust-tags">
+              <span>多项目并行</span>
+              <span>任务交接</span>
+              <span>换机复原</span>
+              <span>云端同步</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="mock-window" aria-hidden="true">
+            <div class="mock-titlebar">
+              <div class="mock-dots"><i></i><i></i><i></i></div>
+              <span class="mock-title">云·大肥鱼工作区</span>
+              <span class="mock-app-badge">DSH</span>
+            </div>
+            <div class="mock-app">
+              <aside class="mock-side">
+                <div class="mock-brand">
+                  <span class="mock-logo">鱼</span>
+                  <span>dafeiyu-workspace</span>
+                </div>
+                <div class="mock-label">工作区</div>
+                <div class="mock-ws active">
+                  <div class="mock-ws-row">
+                    <span class="ws-dot"></span>
+                    <span class="mock-ws-name">云·大肥鱼工作区</span>
+                    <span class="chip chip-cloud">云</span>
+                  </div>
+                  <div class="mock-ws-meta">创建于 12.08 · 3 个任务</div>
+                </div>
+                <div class="mock-task">
+                  <span class="mock-task-icon"><svg class="icon"><use href="#i-branch"></use></svg></span>
+                  <span class="mock-task-name">搭建 GitHub Pages</span>
+                  <span class="chip chip-branch">task/pages</span>
+                  <span class="mock-vscode">VS</span>
+                </div>
+                <div class="mock-task">
+                  <span class="mock-task-icon"><svg class="icon"><use href="#i-branch"></use></svg></span>
+                  <span class="mock-task-name">优化日历视图</span>
+                  <span class="chip chip-branch">task/calendar</span>
+                  <span class="mock-vscode">VS</span>
+                </div>
+                <div class="mock-task">
+                  <span class="mock-task-icon"><svg class="icon"><use href="#i-branch"></use></svg></span>
+                  <span class="mock-task-name">接入 GIT 地图</span>
+                  <span class="chip chip-branch">task/git-map</span>
+                  <span class="mock-vscode">VS</span>
+                </div>
+                <div class="mock-label">面板</div>
+                <div class="mock-panel active"><svg class="icon"><use href="#i-calendar"></use></svg> 日历 <span class="mock-count">3</span></div>
+                <div class="mock-panel"><svg class="icon"><use href="#i-map"></use></svg> GIT地图</div>
+                <div class="mock-panel"><svg class="icon"><use href="#i-layers"></use></svg> 工作区</div>
+              </aside>
+              <div class="mock-main">
+                <div class="mock-main-head">
+                  <span class="mock-main-title">日历</span>
+                  <span class="mock-month">2026年12月</span>
+                </div>
+                <div class="mock-calendar">
+                  <div class="mock-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+                  <div class="mock-days">
+                    <div class="mock-day"></div>
+                    <div class="mock-day"><span>1</span></div>
+                    <div class="mock-day"><span>2</span></div>
+                    <div class="mock-day"><span>3</span><i class="bar b1"></i></div>
+                    <div class="mock-day"><span>4</span><i class="bar b1"></i></div>
+                    <div class="mock-day"><span>5</span></div>
+                    <div class="mock-day"><span>6</span></div>
+                    <div class="mock-day"><span>7</span></div>
+                    <div class="mock-day today"><span>8</span><i class="bar b1"></i></div>
+                    <div class="mock-day"><span>9</span><i class="bar b1"></i></div>
+                    <div class="mock-day"><span>10</span><i class="bar b1"></i><i class="bar b2"></i></div>
+                    <div class="mock-day"><span>11</span><i class="bar b2"></i></div>
+                    <div class="mock-day"><span>12</span></div>
+                    <div class="mock-day"><span>13</span></div>
+                    <div class="mock-day"><span>14</span></div>
+                    <div class="mock-day"><span>15</span><i class="bar b3"></i></div>
+                    <div class="mock-day"><span>16</span><i class="bar b3"></i></div>
+                    <div class="mock-day"><span>17</span><i class="bar b3"></i></div>
+                    <div class="mock-day"><span>18</span></div>
+                    <div class="mock-day"><span>19</span></div>
+                    <div class="mock-day"><span>20</span></div>
+                    <div class="mock-day"><span>21</span><i class="bar b2"></i></div>
+                    <div class="mock-day"><span>22</span><i class="bar b2"></i></div>
+                    <div class="mock-day"><span>23</span><i class="bar b2"></i></div>
+                    <div class="mock-day"><span>24</span></div>
+                    <div class="mock-day"><span>25</span></div>
+                    <div class="mock-day"><span>26</span></div>
+                    <div class="mock-day"><span>27</span></div>
+                    <div class="mock-day"><span>28</span><i class="bar b4"></i></div>
+                    <div class="mock-day"><span>29</span><i class="bar b4"></i></div>
+                    <div class="mock-day"><span>30</span></div>
+                    <div class="mock-day"><span>31</span></div>
+                  </div>
+                </div>
+                <div class="mock-detail">
+                  <div class="mock-detail-top">
+                    <span class="mock-detail-title">云·大肥鱼工作区</span>
+                    <span class="chip chip-cloud">云</span>
+                  </div>
+                  <div class="mock-detail-meta">创建 12.08 · 预计归档 03.08 · 3 个任务</div>
+                  <div class="mock-detail-task"><span class="mock-dot teal"></span> 搭建 GitHub Pages <span class="mock-link">打开会话</span></div>
+                  <div class="mock-detail-task"><span class="mock-dot blue"></span> 优化日历视图 <span class="mock-link">打开会话</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="float-card float-cal">
+            <div class="float-head"><span class="float-icon"><svg class="icon"><use href="#i-calendar"></use></svg></span> 日历追踪</div>
+            <div class="float-row"><span>创建 12.08</span><span>归档 03.08</span></div>
+            <div class="float-track"><span></span></div>
+            <div class="float-note">默认周期 90 天</div>
+          </div>
+
+          <div class="float-card float-git">
+            <div class="float-head"><span class="float-icon"><svg class="icon"><use href="#i-map"></use></svg></span> GIT地图</div>
+            <div class="float-status"><span class="status-dot ok"></span> GitHub · 已连接</div>
+            <div class="float-chips"><span class="chip chip-cloud">插件创建</span><span class="chip chip-soft">私有仓库</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap stats-strip reveal">
+        <div class="stat"><span class="stat-value">1 个工作区</span><span class="stat-label">对应 1 个 Git 仓库</span></div>
+        <div class="stat"><span class="stat-value">每个任务</span><span class="stat-label">独立分支 + worktree</span></div>
+        <div class="stat"><span class="stat-value">90 天</span><span class="stat-label">默认日历生命周期</span></div>
+        <div class="stat"><span class="stat-value">30 秒</span><span class="stat-label">云端仓库搜索缓存</span></div>
+      </div>
+    </section>
+
+    <section class="section problems" id="problems">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="eyebrow">01 / 问题</div>
+          <h2>项目一多，工作区就开始失控。</h2>
+          <p class="section-lead">目录、分支、会话、云端仓库各自为政，交接和换机时尤其明显。</p>
+        </div>
+        <div class="problem-grid">
+          <article class="problem-card reveal">
+            <span class="problem-num">01</span>
+            <span class="card-icon"><svg class="icon"><use href="#i-folder"></use></svg></span>
+            <h3>项目散落</h3>
+            <p>代码在本地，仓库在云端，任务在对话里。换一台电脑，这层关系就断了。</p>
+          </article>
+          <article class="problem-card reveal" style="--delay:.08s">
+            <span class="problem-num">02</span>
+            <span class="card-icon"><svg class="icon"><use href="#i-branch"></use></svg></span>
+            <h3>分支失联</h3>
+            <p>任务没有和分支、worktree 绑定，切来切去，最后不知道哪份代码对应哪次对话。</p>
+          </article>
+          <article class="problem-card reveal" style="--delay:.16s">
+            <span class="problem-num">03</span>
+            <span class="card-icon"><svg class="icon"><use href="#i-map"></use></svg></span>
+            <h3>状态不可见</h3>
+            <p>哪些仓库由插件创建、哪些可以找回、哪些还没同步，只能靠记忆。</p>
+          </article>
+        </div>
+        <p class="solution-line reveal"><span>云·大肥鱼工作区把这些关系收进同一套工作流：</span> 工作区是仓库，任务是分支，日历是生命周期，GIT地图是云端状态。</p>
+      </div>
+    </section>
+
+    <section class="section features" id="features">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="eyebrow">02 / 能力</div>
+          <h2>从创建到找回，<br class="br-desktop">一条完整的工作区生命周期。</h2>
+          <p class="section-lead">插件只接管你明确标记为云工作区的工作区；普通工作区不会被初始化 Git，也不会写入标记。</p>
+        </div>
+
+        <div class="bento">
+          <article class="bento-card span-7 reveal">
+            <div class="bento-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-cloud"></use></svg></span>
+              <span class="bento-tag">CREATE</span>
+            </div>
+            <h3>云工作区创建</h3>
+            <p>选择目录后初始化或接管 Git；没有 <code>.git</code> 时可以关联已有云端仓库，或直接创建新的 GitHub 仓库。</p>
+            <div class="flow-visual" aria-hidden="true">
+              <div class="flow-node"><span class="flow-icon"><svg class="icon"><use href="#i-folder"></use></svg></span><span>项目目录</span><span class="flow-sub">本地</span></div>
+              <span class="flow-arrow"><svg class="icon"><use href="#i-arrow"></use></svg></span>
+              <div class="flow-node"><span class="flow-icon"><svg class="icon"><use href="#i-branch"></use></svg></span><span>Git 仓库</span><span class="flow-sub">初始化 / 接管</span></div>
+              <span class="flow-arrow"><svg class="icon"><use href="#i-arrow"></use></svg></span>
+              <div class="flow-node accent"><span class="flow-icon"><svg class="icon"><use href="#i-github"></use></svg></span><span>云端仓库</span><span class="flow-sub">私有 · 可选</span></div>
+            </div>
+            <div class="bento-foot"><span class="mini-pill"><svg class="icon"><use href="#i-lock"></use></svg> 默认私有</span><span class="mini-pill"><svg class="icon"><use href="#i-sync"></use></svg> 已有远程不改写</span></div>
+          </article>
+
+          <article class="bento-card span-5 reveal" style="--delay:.06s">
+            <div class="bento-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-calendar"></use></svg></span>
+              <span class="bento-tag">TRACK</span>
+            </div>
+            <h3>日历生命周期</h3>
+            <p>在月历中查看每个云工作区从创建到归档的时间线；没有归档时间时使用配置的默认周期。点击工作区展开任务，点击任务回到会话。</p>
+            <div class="mini-calendar" aria-hidden="true">
+              <div class="mini-cal-head"><span>2026年12月</span><span class="mini-cal-legend"><i></i> 云工作区</span></div>
+              <div class="mini-cal-grid">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span>1</span><span>2</span><span class="has-bar"><i class="b1"></i>3</span><span class="has-bar"><i class="b1"></i>4</span><span>5</span><span>6</span>
+                <span>7</span><span class="has-bar today"><i class="b1"></i>8</span><span class="has-bar"><i class="b1"></i>9</span><span class="has-bar"><i class="b1"></i><i class="b2"></i>10</span><span class="has-bar"><i class="b2"></i>11</span><span>12</span><span>13</span>
+                <span>14</span><span class="has-bar"><i class="b3"></i>15</span><span class="has-bar"><i class="b3"></i>16</span><span class="has-bar"><i class="b3"></i>17</span><span>18</span><span>19</span><span>20</span>
+                <span>21</span><span class="has-bar"><i class="b2"></i>22</span><span class="has-bar"><i class="b2"></i>23</span><span>24</span><span>25</span><span>26</span><span>27</span>
+              </div>
+            </div>
+            <div class="bento-foot"><span class="mini-pill">默认 90 天</span><span class="mini-pill">仅云工作区</span></div>
+          </article>
+
+          <article class="bento-card span-5 reveal">
+            <div class="bento-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-map"></use></svg></span>
+              <span class="bento-tag">MAP</span>
+            </div>
+            <h3>GIT地图</h3>
+            <p>按 GitHub、GitLab、其他云端、仅本地 Git 分类工作区；按需搜索云端仓库，标记插件创建或接管的仓库，并查看同步状态。</p>
+            <div class="map-visual" aria-hidden="true">
+              <div class="map-row"><span class="status-dot ok"></span><span class="map-name">云·大肥鱼工作区</span><span class="chip chip-cloud">GitHub</span><span class="map-state">已连接</span></div>
+              <div class="map-row"><span class="status-dot ok"></span><span class="map-name">设计系统</span><span class="chip chip-soft">GitLab</span><span class="map-state">已连接</span></div>
+              <div class="map-row"><span class="status-dot local"></span><span class="map-name">实验项目</span><span class="chip chip-soft">仅本地</span><span class="map-state">未同步</span></div>
+              <div class="map-row recoverable"><span class="status-dot warn"></span><span class="map-name">旧实验</span><span class="chip chip-warn">可找回</span><span class="map-state">仓库仍在</span></div>
+            </div>
+            <div class="bento-foot"><span class="mini-pill">按需搜索</span><span class="mini-pill">30 秒缓存</span></div>
+          </article>
+
+          <article class="bento-card span-3 reveal" style="--delay:.06s">
+            <div class="bento-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-branch"></use></svg></span>
+              <span class="bento-tag">BRANCH</span>
+            </div>
+            <h3>任务分支与 worktree</h3>
+            <p>每个任务获得独立分支名；打开任务时创建 worktree，让对话、分支和代码目录一一对应。</p>
+            <div class="branch-visual" aria-hidden="true">
+              <div class="branch-line"></div>
+              <div class="branch-node"><span class="branch-dot"></span><span class="branch-label">main</span></div>
+              <div class="branch-node offset"><span class="branch-dot"></span><span class="branch-label">task/pages</span></div>
+              <div class="branch-node offset2"><span class="branch-dot"></span><span class="branch-label">task/calendar</span></div>
+              <div class="branch-worktree">worktree · 独立目录</div>
+            </div>
+          </article>
+
+          <article class="bento-card span-4 reveal" style="--delay:.12s">
+            <div class="bento-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-recover"></use></svg></span>
+              <span class="bento-tag">RECOVER</span>
+            </div>
+            <h3>仓库找回</h3>
+            <p>删除工作区注册不会删除云端仓库。在 GIT地图中搜索遗留仓库，选择“找回为工作区”，即可从历史继续。</p>
+            <div class="recover-visual" aria-hidden="true">
+              <div class="recover-step done"><span class="recover-dot"></span>工作区已删除</div>
+              <div class="recover-step"><span class="recover-dot"></span>仓库仍在云端</div>
+              <div class="recover-step accent"><span class="recover-dot"></span>找回为工作区</div>
+            </div>
+          </article>
+
+          <article class="bento-card span-4 reveal">
+            <div class="bento-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-code"></use></svg></span>
+              <span class="bento-tag">OPEN</span>
+            </div>
+            <h3>VS Code 一键打开</h3>
+            <p>任务行直接打开对应分支的 worktree。插件会依次尝试配置命令、<code>code</code>、macOS 应用包，找不到时给出安装提示。</p>
+            <div class="editor-visual" aria-hidden="true">
+              <div class="editor-bar"><i></i><i></i><i></i><span>task/pages — worktree</span></div>
+              <div class="editor-body">
+                <div class="editor-line"><span>1</span><em>const</em> workspace = <b>createCloudWorkspace</b>();</div>
+                <div class="editor-line"><span>2</span><em>await</em> workspace.openInVSCode();</div>
+                <div class="editor-line"><span>3</span><span class="editor-cursor"></span></div>
+              </div>
+            </div>
+            <div class="bento-foot"><span class="mini-pill">任务行按钮</span><span class="mini-pill">自动回退</span></div>
+          </article>
+
+          <article class="bento-card span-4 reveal" style="--delay:.06s">
+            <div class="bento-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-sync"></use></svg></span>
+              <span class="bento-tag">LIFECYCLE</span>
+            </div>
+            <h3>转化与还原</h3>
+            <p>普通工作区可以转化为云工作区；云工作区也可以还原。还原会停止日历追踪、移除云标记与 origin，但保留本地 Git。</p>
+            <div class="toggle-visual" aria-hidden="true">
+              <div class="toggle-row"><span>普通工作区</span><span class="toggle-switch on"><i></i></span><span>云工作区</span></div>
+              <div class="toggle-note">转化 / 还原 · 本地仓库保留</div>
+            </div>
+            <div class="bento-foot"><span class="mini-pill">显式操作</span><span class="mini-pill">不静默改写</span></div>
+          </article>
+
+          <article class="bento-card span-4 reveal" style="--delay:.12s">
+            <div class="bento-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-shield"></use></svg></span>
+              <span class="bento-tag">GUARD</span>
+            </div>
+            <h3>凭据与边界</h3>
+            <p>GitHub Token 保存在 DSH 凭据库，推送时临时注入 HTTP header；导出的配置不包含令牌。已有远程永远不会被改写。</p>
+            <div class="guard-visual" aria-hidden="true">
+              <div class="guard-shield"><svg class="icon"><use href="#i-shield"></use></svg></div>
+              <div class="guard-rows">
+                <div><span class="guard-dot"></span>凭据库存储</div>
+                <div><span class="guard-dot"></span>临时 header 注入</div>
+                <div><span class="guard-dot"></span>导出不含 Token</div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section preview-section" id="preview">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="eyebrow">03 / 界面</div>
+          <h2>日历、GIT地图、工作区，<br class="br-desktop">都在侧栏里。</h2>
+          <p class="section-lead">不是另一个仪表盘，而是嵌在 DeepSeek Harness 里的工作流。下面是界面示意。</p>
+        </div>
+
+        <div class="demo-wrap reveal">
+          <div class="demo-tabs" role="tablist" aria-label="界面预览">
+            <button class="demo-tab active" id="tab-calendar" role="tab" aria-selected="true" aria-controls="panel-calendar" type="button"><svg class="icon"><use href="#i-calendar"></use></svg> 日历</button>
+            <button class="demo-tab" id="tab-map" role="tab" aria-selected="false" aria-controls="panel-map" tabindex="-1" type="button"><svg class="icon"><use href="#i-map"></use></svg> GIT地图</button>
+            <button class="demo-tab" id="tab-workspace" role="tab" aria-selected="false" aria-controls="panel-workspace" tabindex="-1" type="button"><svg class="icon"><use href="#i-layers"></use></svg> 工作区</button>
+            <span class="demo-tab-note">界面示意 · 非截图</span>
+          </div>
+
+          <div class="demo-window">
+            <div class="demo-titlebar">
+              <div class="demo-dots"><i></i><i></i><i></i></div>
+              <span class="demo-title">云·大肥鱼工作区 · DeepSeek Harness</span>
+              <span class="demo-env">本地</span>
+            </div>
+            <div class="demo-body">
+              <aside class="demo-side" aria-label="工作区列表示意">
+                <div class="demo-side-brand"><img src="assets/icon.svg" width="24" height="24" alt=""><span>工作区</span></div>
+                <div class="demo-side-label">云工作区</div>
+                <div class="demo-side-item active">
+                  <div class="demo-side-row"><span class="status-dot ok"></span><span>云·大肥鱼工作区</span><span class="chip chip-cloud">云</span></div>
+                  <div class="demo-side-meta">创建于 12.08 · 3 个任务</div>
+                </div>
+                <div class="demo-side-item">
+                  <div class="demo-side-row"><span class="status-dot ok"></span><span>设计系统</span><span class="chip chip-cloud">云</span></div>
+                  <div class="demo-side-meta">创建于 11.21 · 2 个任务</div>
+                </div>
+                <div class="demo-side-label">普通工作区</div>
+                <div class="demo-side-item">
+                  <div class="demo-side-row"><span class="status-dot local"></span><span>临时笔记</span><span class="chip chip-soft">普通</span></div>
+                  <div class="demo-side-meta">不初始化 Git</div>
+                </div>
+                <div class="demo-side-divider"></div>
+                <div class="demo-side-panel active"><svg class="icon"><use href="#i-calendar"></use></svg> 日历</div>
+                <div class="demo-side-panel"><svg class="icon"><use href="#i-map"></use></svg> GIT地图</div>
+                <div class="demo-side-panel"><svg class="icon"><use href="#i-layers"></use></svg> 工作区</div>
+              </aside>
+
+              <div class="demo-main">
+                <section class="demo-panel" id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar">
+                  <div class="panel-head">
+                    <div>
+                      <div class="panel-eyebrow">CALENDAR</div>
+                      <h3>工作区生命周期</h3>
+                    </div>
+                    <div class="panel-controls"><span class="month-pill">‹</span><span class="month-pill strong">2026年12月</span><span class="month-pill">›</span></div>
+                  </div>
+                  <div class="calendar-legend"><span><i class="legend-dot blue"></i> 云工作区</span><span><i class="legend-dot teal"></i> 任务</span><span><i class="legend-dot violet"></i> 归档</span><span class="legend-note">默认周期 90 天</span></div>
+                  <div class="big-calendar">
+                    <div class="big-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+                    <div class="big-days">
+                      <div class="big-day"></div>
+                      <div class="big-day"><span class="daynum">1</span></div>
+                      <div class="big-day"><span class="daynum">2</span></div>
+                      <div class="big-day"><span class="daynum">3</span><i class="life-bar b1" style="--w:88%">云·大肥鱼</i></div>
+                      <div class="big-day"><span class="daynum">4</span><i class="life-bar b1" style="--w:88%">云·大肥鱼</i></div>
+                      <div class="big-day"><span class="daynum">5</span></div>
+                      <div class="big-day"><span class="daynum">6</span></div>
+                      <div class="big-day"><span class="daynum">7</span></div>
+                      <div class="big-day today"><span class="daynum">8</span><i class="life-bar b1" style="--w:88%">云·大肥鱼</i><i class="life-bar b3" style="--w:44%">docs-site</i></div>
+                      <div class="big-day"><span class="daynum">9</span><i class="life-bar b1" style="--w:88%">云·大肥鱼</i><i class="life-bar b3" style="--w:52%">docs-site</i></div>
+                      <div class="big-day"><span class="daynum">10</span><i class="life-bar b1" style="--w:70%">云·大肥鱼</i><i class="life-bar b2" style="--w:64%">设计系统</i></div>
+                      <div class="big-day"><span class="daynum">11</span><i class="life-bar b2" style="--w:72%">设计系统</i></div>
+                      <div class="big-day"><span class="daynum">12</span></div>
+                      <div class="big-day"><span class="daynum">13</span></div>
+                      <div class="big-day"><span class="daynum">14</span></div>
+                      <div class="big-day"><span class="daynum">15</span><i class="life-bar b3" style="--w:58%">docs-site</i></div>
+                      <div class="big-day"><span class="daynum">16</span><i class="life-bar b3" style="--w:66%">docs-site</i></div>
+                      <div class="big-day"><span class="daynum">17</span><i class="life-bar b3" style="--w:72%">docs-site</i></div>
+                      <div class="big-day"><span class="daynum">18</span></div>
+                      <div class="big-day"><span class="daynum">19</span></div>
+                      <div class="big-day"><span class="daynum">20</span></div>
+                      <div class="big-day"><span class="daynum">21</span><i class="life-bar b2" style="--w:60%">设计系统</i></div>
+                      <div class="big-day"><span class="daynum">22</span><i class="life-bar b2" style="--w:68%">设计系统</i></div>
+                      <div class="big-day"><span class="daynum">23</span><i class="life-bar b2" style="--w:74%">设计系统</i></div>
+                      <div class="big-day"><span class="daynum">24</span></div>
+                      <div class="big-day"><span class="daynum">25</span></div>
+                      <div class="big-day"><span class="daynum">26</span></div>
+                      <div class="big-day"><span class="daynum">27</span></div>
+                      <div class="big-day"><span class="daynum">28</span><i class="life-bar b4" style="--w:40%">实验项目</i></div>
+                      <div class="big-day"><span class="daynum">29</span><i class="life-bar b4" style="--w:46%">实验项目</i></div>
+                      <div class="big-day"><span class="daynum">30</span></div>
+                      <div class="big-day"><span class="daynum">31</span></div>
+                    </div>
+                  </div>
+                  <div class="calendar-drawer">
+                    <div class="drawer-head">
+                      <div><span class="drawer-title">云·大肥鱼工作区</span><span class="chip chip-cloud">云</span></div>
+                      <span class="drawer-close">×</span>
+                    </div>
+                    <div class="drawer-meta">创建 12.08 · 预计归档 03.08 · 3 个任务</div>
+                    <div class="drawer-task"><span class="drawer-task-name"><svg class="icon"><use href="#i-branch"></use></svg> 搭建 GitHub Pages</span><span class="chip chip-branch">task/pages</span><span class="drawer-open">打开会话 →</span></div>
+                    <div class="drawer-task"><span class="drawer-task-name"><svg class="icon"><use href="#i-branch"></use></svg> 优化日历视图</span><span class="chip chip-branch">task/calendar</span><span class="drawer-open">打开会话 →</span></div>
+                    <div class="drawer-task"><span class="drawer-task-name"><svg class="icon"><use href="#i-branch"></use></svg> 接入 GIT 地图</span><span class="chip chip-branch">task/git-map</span><span class="drawer-open">打开会话 →</span></div>
+                  </div>
+                </section>
+
+                <section class="demo-panel" id="panel-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+                  <div class="panel-head">
+                    <div>
+                      <div class="panel-eyebrow">GIT MAP</div>
+                      <h3>本地与云端状态</h3>
+                    </div>
+                    <button class="sync-btn" type="button"><svg class="icon"><use href="#i-sync"></use></svg> 同步</button>
+                  </div>
+                  <div class="map-toolbar">
+                    <div class="filter-chips"><span class="filter-chip active">全部</span><span class="filter-chip">云工作区</span><span class="filter-chip">可找回</span><span class="filter-chip">仅本地</span></div>
+                    <div class="search-mock"><svg class="icon"><use href="#i-search"></use></svg><span>查找云端仓库</span></div>
+                  </div>
+                  <div class="repo-grid">
+                    <article class="repo-card">
+                      <div class="repo-top"><span class="repo-icon"><svg class="icon"><use href="#i-github"></use></svg></span><span class="chip chip-cloud">插件创建</span><span class="status-pill ok">已连接</span></div>
+                      <h4>云·大肥鱼工作区</h4>
+                      <p class="repo-meta">GitHub · sherry0429/default-workspace</p>
+                      <div class="repo-foot"><span class="repo-branch">main</span><span class="repo-action">关联工作区</span></div>
+                    </article>
+                    <article class="repo-card">
+                      <div class="repo-top"><span class="repo-icon"><svg class="icon"><use href="#i-github"></use></svg></span><span class="chip chip-soft">插件接管</span><span class="status-pill ok">已连接</span></div>
+                      <h4>docs-site</h4>
+                      <p class="repo-meta">GitHub · sherry0429/docs-site</p>
+                      <div class="repo-foot"><span class="repo-branch">main</span><span class="repo-action">打开 GIT地图</span></div>
+                    </article>
+                    <article class="repo-card">
+                      <div class="repo-top"><span class="repo-icon"><svg class="icon"><use href="#i-branch"></use></svg></span><span class="chip chip-soft">GitLab</span><span class="status-pill ok">已连接</span></div>
+                      <h4>设计系统</h4>
+                      <p class="repo-meta">GitLab · 关联远程</p>
+                      <div class="repo-foot"><span class="repo-branch">main</span><span class="repo-action">查看工作区</span></div>
+                    </article>
+                    <article class="repo-card recoverable">
+                      <div class="repo-top"><span class="repo-icon"><svg class="icon"><use href="#i-github"></use></svg></span><span class="chip chip-warn">可找回</span><span class="status-pill warn">未关联</span></div>
+                      <h4>old-experiment</h4>
+                      <p class="repo-meta">GitHub · 工作区注册已删除</p>
+                      <div class="repo-foot"><span class="repo-branch">main</span><span class="repo-action strong">找回为工作区 →</span></div>
+                    </article>
+                  </div>
+                  <div class="map-summary">
+                    <div><span class="summary-num">3</span><span class="summary-label">云工作区</span></div>
+                    <div><span class="summary-num">2</span><span class="summary-label">GitHub 仓库</span></div>
+                    <div><span class="summary-num">1</span><span class="summary-label">可找回</span></div>
+                    <div><span class="summary-num">1</span><span class="summary-label">仅本地</span></div>
+                  </div>
+                  <div class="sync-log">
+                    <div class="sync-log-head"><span>最近同步</span><span>仅显示本工作区</span></div>
+                    <div class="sync-log-row"><span class="status-dot ok"></span><span class="sync-log-name">云·大肥鱼工作区</span><span class="sync-log-state">已同步 · 2 分钟前</span></div>
+                    <div class="sync-log-row"><span class="status-dot warn"></span><span class="sync-log-name">docs-site</span><span class="sync-log-state">等待推送</span></div>
+                  </div>
+                  <p class="map-foot-note">云端仓库按需搜索，结果缓存 30 秒；不会枚举账号下的全部仓库。</p>
+                </section>
+
+                <section class="demo-panel" id="panel-workspace" role="tabpanel" aria-labelledby="tab-workspace" hidden>
+                  <div class="panel-head">
+                    <div>
+                      <div class="panel-eyebrow">WORKSPACES</div>
+                      <h3>工作区与任务</h3>
+                    </div>
+                    <div class="panel-controls"><span class="month-pill strong">全部</span><span class="month-pill">云工作区</span></div>
+                  </div>
+                  <div class="ws-list">
+                    <article class="ws-card active">
+                      <div class="ws-card-head">
+                        <div class="ws-card-title"><span class="status-dot ok"></span><span>云·大肥鱼工作区</span><span class="chip chip-cloud">云</span><span class="chip chip-soft">GitHub</span></div>
+                        <span class="ws-actions">···</span>
+                      </div>
+                      <div class="ws-card-meta">创建于 2026.12.08 · 分支 3 · worktree 3</div>
+                      <div class="ws-task-row"><span class="ws-task-name"><svg class="icon"><use href="#i-branch"></use></svg> 搭建 GitHub Pages</span><span class="chip chip-branch">task/pages</span><span class="vscode-btn">VS Code</span></div>
+                      <div class="ws-task-row"><span class="ws-task-name"><svg class="icon"><use href="#i-branch"></use></svg> 优化日历视图</span><span class="chip chip-branch">task/calendar</span><span class="vscode-btn">VS Code</span></div>
+                      <div class="ws-task-row"><span class="ws-task-name"><svg class="icon"><use href="#i-branch"></use></svg> 接入 GIT 地图</span><span class="chip chip-branch">task/git-map</span><span class="vscode-btn">VS Code</span></div>
+                    </article>
+                    <article class="ws-card">
+                      <div class="ws-card-head">
+                        <div class="ws-card-title"><span class="status-dot ok"></span><span>设计系统</span><span class="chip chip-cloud">云</span><span class="chip chip-soft">GitLab</span></div>
+                        <span class="ws-actions">···</span>
+                      </div>
+                      <div class="ws-card-meta">创建于 2026.11.21 · 分支 2 · worktree 2</div>
+                      <div class="ws-task-row"><span class="ws-task-name"><svg class="icon"><use href="#i-branch"></use></svg> 更新设计令牌</span><span class="chip chip-branch">task/tokens</span><span class="vscode-btn">VS Code</span></div>
+                      <div class="ws-task-row"><span class="ws-task-name"><svg class="icon"><use href="#i-branch"></use></svg> 组件文档</span><span class="chip chip-branch">task/docs</span><span class="vscode-btn">VS Code</span></div>
+                    </article>
+                    <article class="ws-card regular">
+                      <div class="ws-card-head">
+                        <div class="ws-card-title"><span class="status-dot local"></span><span>临时笔记</span><span class="chip chip-soft">普通</span></div>
+                        <span class="ws-actions">···</span>
+                      </div>
+                      <div class="ws-card-meta">不初始化 Git · 不进入日历 · GIT地图仅显示状态</div>
+                    </article>
+                  </div>
+                  <div class="ws-footer">
+                    <span class="ws-footer-icon"><svg class="icon"><use href="#i-shield"></use></svg></span>
+                    <div>
+                      <strong>普通工作区保持原样</strong>
+                      <p>不会初始化 Git、不会写入云标记，也不会进入日历。</p>
+                    </div>
+                  </div>
+                  <div class="ws-action-bar">
+                    <span class="ws-action primary">创建任务</span>
+                    <span class="ws-action">转化工作区</span>
+                    <span class="ws-action">还原</span>
+                    <span class="ws-action-note">操作会写入云标记或移除云能力</span>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+          <p class="demo-caption">界面示意：真实面板在 DSH 侧栏中打开，并随主题与窗口大小自适应。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section how" id="how">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="eyebrow">04 / 原理</div>
+          <h2>一条命令都不用手写。</h2>
+          <p class="section-lead">插件在宿主侧完成 Git 自动化，你只需要选择目录和确认云端仓库。</p>
+        </div>
+        <div class="how-grid">
+          <div class="steps">
+            <article class="step reveal">
+              <span class="step-num">1</span>
+              <div class="step-body">
+                <h3>选择云工作区</h3>
+                <p>在新建会话或侧栏“添加工作区”中选择“云·大肥鱼工作区”，然后选择目录。</p>
+              </div>
+            </article>
+            <article class="step reveal" style="--delay:.06s">
+              <span class="step-num">2</span>
+              <div class="step-body">
+                <h3>建立仓库与云标记</h3>
+                <p>初始化或接管 Git，生成 README / AGENTS.md，写入 <code>.dsh-cloud.json</code>；配置 Token 后可创建私有 GitHub 仓库。</p>
+              </div>
+            </article>
+            <article class="step reveal" style="--delay:.12s">
+              <span class="step-num">3</span>
+              <div class="step-body">
+                <h3>任务进入分支</h3>
+                <p>任务自动获得分支名；打开任务时创建 worktree，让对话与代码目录绑定。</p>
+              </div>
+            </article>
+            <article class="step reveal" style="--delay:.18s">
+              <span class="step-num">4</span>
+              <div class="step-body">
+                <h3>在日历与 GIT地图中管理</h3>
+                <p>查看生命周期与云端状态，执行同步、关联、找回、转化或还原。</p>
+              </div>
+            </article>
+          </div>
+
+          <aside class="marker-card reveal" aria-label="云工作区标记示例">
+            <div class="marker-head">
+              <span><svg class="icon"><use href="#i-terminal"></use></svg> 仓库标记</span>
+              <button class="copy-btn" type="button" data-copy-target="marker-code" aria-label="复制标记示例"><svg class="icon"><use href="#i-copy"></use></svg> 复制</button>
+            </div>
+            <pre class="code-block" id="marker-code"><code>{
+  <span class="code-key">"plugin"</span>: <span class="code-str">"@local/workspace-calendar"</span>,
+  <span class="code-key">"kind"</span>: <span class="code-str">"dsh-cloud-workspace"</span>,
+  <span class="code-key">"version"</span>: <span class="code-num">1</span>,
+  <span class="code-key">"workspaceId"</span>: <span class="code-str">"…"</span>,
+  <span class="code-key">"workspaceTitle"</span>: <span class="code-str">"…"</span>,
+  <span class="code-key">"origin"</span>: <span class="code-str">"created"</span>,
+  <span class="code-key">"createdAt"</span>: <span class="code-str">"…"</span>
+}</code></pre>
+            <div class="marker-note">
+              <p><strong>origin</strong> 为 <code>created</code> 表示插件创建，<code>adopted</code> 表示接管已有仓库。</p>
+              <p>旧仓库没有该标记时，插件通过 AGENTS.md 中的插件注释识别，不会误改普通工作区。</p>
+            </div>
+            <div class="marker-badges">
+              <span class="mini-pill"><svg class="icon"><use href="#i-lock"></use></svg> 本地优先</span>
+              <span class="mini-pill"><svg class="icon"><use href="#i-cloud"></use></svg> 云端可选</span>
+            </div>
+          </aside>
+        </div>
+
+        <div class="type-matrix reveal">
+          <div class="matrix-head">
+            <div>
+              <div class="eyebrow">工作区类型</div>
+              <h3>只有云工作区会被接管。</h3>
+            </div>
+            <p>转化、找回和显式创建是进入云工作区的唯一入口。</p>
+          </div>
+          <div class="table-scroll">
+            <table class="matrix-table">
+              <thead>
+                <tr><th scope="col">能力</th><th scope="col">普通工作区</th><th scope="col">云工作区</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Git 初始化 / 接管</th><td class="muted-cell">—</td><td class="ok-cell"><svg class="icon"><use href="#i-check"></use></svg></td></tr>
+                <tr><th scope="row">云端仓库创建 / 关联</th><td class="muted-cell">—</td><td class="ok-cell"><svg class="icon"><use href="#i-check"></use></svg></td></tr>
+                <tr><th scope="row">日历生命周期</th><td class="muted-cell">—</td><td class="ok-cell"><svg class="icon"><use href="#i-check"></use></svg></td></tr>
+                <tr><th scope="row">GIT地图</th><td>状态可见</td><td class="ok-cell">完整管理</td></tr>
+                <tr><th scope="row">任务分支与 worktree</th><td class="muted-cell">—</td><td class="ok-cell"><svg class="icon"><use href="#i-check"></use></svg></td></tr>
+                <tr><th scope="row">VS Code 打开</th><td class="muted-cell">—</td><td class="ok-cell"><svg class="icon"><use href="#i-check"></use></svg></td></tr>
+                <tr><th scope="row">目录写入</th><td>不触碰</td><td>生成文件与云标记</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section config" id="config">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="eyebrow">05 / 配置</div>
+          <h2>按你的云端与本地环境配置。</h2>
+          <p class="section-lead">在“插件 → 已安装插件 → 云·大肥鱼工作区 → 配置”中修改。所有字段都可以留空，按需启用云端能力。</p>
+        </div>
+        <div class="config-grid">
+          <div class="config-table-wrap reveal">
+            <div class="table-scroll">
+              <table class="config-table">
+                <thead>
+                  <tr><th scope="col">字段</th><th scope="col">说明</th><th scope="col">默认</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row"><code>workRoot</code></th><td>分支 worktree 的基础目录；克隆仓库放在工作区注册目录。留空使用 <code>$DSH_HOME/workspace-calendar</code>。</td><td>空</td></tr>
+                  <tr><th scope="row"><code>proxy</code></th><td>Git 操作的 HTTP(S) 代理，例如 <code>http://127.0.0.1:7897</code>；留空直连。GitHub API 请求直连。</td><td>空</td></tr>
+                  <tr><th scope="row"><code>githubToken</code></th><td>创建、删除、推送仓库使用的 GitHub Token；留空回退到 <code>GITHUB_TOKEN</code> / <code>GH_TOKEN</code>。保存在 DSH 凭据库。</td><td>空</td></tr>
+                  <tr><th scope="row"><code>githubOwner</code></th><td>新仓库所属账号或组织；留空使用 Token 用户。组织需要创建仓库权限。</td><td>Token 用户</td></tr>
+                  <tr><th scope="row"><code>githubPrivate</code></th><td>新建 GitHub 仓库是否私有；已有远程永远不会被改写。</td><td><code>true</code></td></tr>
+                  <tr><th scope="row"><code>defaultArchiveDays</code></th><td>日历中无归档时间时使用的默认周期。</td><td><code>90</code></td></tr>
+                  <tr><th scope="row"><code>autoPush</code></th><td>归档、转化或显式同步后自动推送。</td><td><code>true</code></td></tr>
+                  <tr><th scope="row"><code>vscodeCommand</code></th><td>启动 VS Code 的命令。</td><td><code>code</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <aside class="config-aside reveal" style="--delay:.08s">
+            <span class="card-icon"><svg class="icon"><use href="#i-lock"></use></svg></span>
+            <h3>配置可以很轻。</h3>
+            <p>不配置 Token 也能使用本地 Git、日历和 GIT地图。Token 只在你需要创建、删除或推送 GitHub 仓库时使用。</p>
+            <ul class="check-list">
+              <li><svg class="icon"><use href="#i-check"></use></svg> Token 存入 DSH 凭据库</li>
+              <li><svg class="icon"><use href="#i-check"></use></svg> 导出配置不含 Token</li>
+              <li><svg class="icon"><use href="#i-check"></use></svg> 已有远程不改写</li>
+              <li><svg class="icon"><use href="#i-check"></use></svg> 组织仓库需额外权限</li>
+            </ul>
+            <a class="text-link" href="https://github.com/sherry0429/default-workspace/blob/main/workspace-calendar/docs/DETAIL.md">查看完整配置说明 <svg class="icon"><use href="#i-external"></use></svg></a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section safety" id="safety">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="eyebrow">06 / 边界</div>
+          <h2>默认安全，边界清晰。</h2>
+          <p class="section-lead">插件只在你明确启用云工作区时动手；其余时间保持安静。</p>
+        </div>
+        <div class="safety-grid">
+          <article class="safety-card reveal">
+            <span class="card-icon"><svg class="icon"><use href="#i-lock"></use></svg></span>
+            <h3>默认私有</h3>
+            <p>新建 GitHub 仓库默认私有；已有 GitHub、GitLab 或其他远程永远不会被重建或改指向。</p>
+          </article>
+          <article class="safety-card reveal" style="--delay:.06s">
+            <span class="card-icon"><svg class="icon"><use href="#i-shield"></use></svg></span>
+            <h3>Token 不进仓库</h3>
+            <p>令牌保存在 DSH 凭据库；插件推送时作为临时 HTTP header 注入，不落盘到项目。</p>
+          </article>
+          <article class="safety-card reveal" style="--delay:.12s">
+            <span class="card-icon"><svg class="icon"><use href="#i-sync"></use></svg></span>
+            <h3>推送走“同步”</h3>
+            <p>优先使用 GIT地图或工作区菜单的“同步”。Shell 里直接 <code>git push</code> 走系统凭据，可能弹登录框或报 <code>could not read Username</code>，不代表 Token 失效。</p>
+          </article>
+          <article class="safety-card reveal" style="--delay:.18s">
+            <span class="card-icon"><svg class="icon"><use href="#i-recover"></use></svg></span>
+            <h3>找回前先备份</h3>
+            <p>对非空目录执行 <code>git init</code>、<code>fetch</code>、<code>checkout</code>，同名但内容不同的文件可能被覆盖。</p>
+          </article>
+        </div>
+
+        <div class="notice-panel reveal">
+          <div class="notice-head"><svg class="icon"><use href="#i-spark"></use></svg><h3>使用前请记住</h3></div>
+          <ul class="notice-list">
+            <li><strong>不要把公司代码上传到 GitHub。</strong> 可只用本地 Git 或 GitLab；新建 GitHub 仓库默认私有。</li>
+            <li><strong>不要把 authkey 提交到仓库。</strong> Token 在 DSH 凭据库，导出的配置不包含令牌。</li>
+            <li><strong>大文件超过 100 MB 会被 GitHub 拒绝。</strong> 可改用 Git LFS 或 GitLab。</li>
+            <li><strong>导出的配置可能暴露本机路径或代理地址。</strong> 分享前按需检查。</li>
+            <li><strong>归档工作区只归档会话。</strong> 删除工作区注册不会删除目录、会话或云端仓库。</li>
+            <li><strong>换电脑时建议注册空目录。</strong> 插件会克隆已知远程；缺失的原路径会被报告，而不是静默改写。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="eyebrow">07 / FAQ</div>
+          <h2>常见问题。</h2>
+          <p class="section-lead">关于边界、Token、GitLab 与找回的简短回答。</p>
+        </div>
+        <div class="faq-list reveal">
+          <details>
+            <summary>普通工作区会被改动吗？<span class="faq-plus" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>不会。只有显式创建、转化或找回的云工作区才会初始化 Git、写入标记并进入日历。普通工作区的目录、Git 状态和会话不受影响。</p></div>
+          </details>
+          <details>
+            <summary>没有 GitHub Token 能用吗？<span class="faq-plus" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>可以。本地 Git、日历和 GIT地图仍可用；之后配置 Token，再创建或关联云端仓库即可。没有 Token 时本地仓库仍会初始化。</p></div>
+          </details>
+          <details>
+            <summary>删除工作区会删除云端仓库吗？<span class="faq-plus" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>不会。仓库留在云端，并会在 GIT地图中以可找回状态出现。删除注册不会删除目录、会话或云端仓库。</p></div>
+          </details>
+          <details>
+            <summary>支持 GitLab 吗？<span class="faq-plus" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>可以关联 GitLab 远程，并从本地远程识别 GitLab 仓库。插件不枚举 GitLab 仓库列表，因为没有配置 GitLab Token；可以通过 URL 手动关联。</p></div>
+          </details>
+          <details>
+            <summary><span class="faq-label">为什么 Shell 里 <code>git push</code> 失败？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>插件 Token 在 DSH 凭据库，Shell 使用系统 Git 凭据。优先使用 GIT地图或工作区菜单的“同步”，或为系统 Git 配置凭据。报 <code>could not read Username</code> 不代表插件 Token 失效。</p></div>
+          </details>
+          <details>
+            <summary>换电脑后怎么继续？<span class="faq-plus" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>注册一个空目录为云工作区，插件会在已知远程时克隆仓库；也可以在 GIT地图中搜索遗留仓库并“找回为工作区”。</p></div>
+          </details>
+          <details>
+            <summary>会枚举账号下所有 GitHub 仓库吗？<span class="faq-plus" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>不会。GIT地图按需搜索云端仓库，结果缓存 30 秒，避免大账号拖慢初始加载。</p></div>
+          </details>
+          <details>
+            <summary>如何还原为普通工作区？<span class="faq-plus" aria-hidden="true"></span></summary>
+            <div class="faq-body"><p>在工作区操作中选择还原。插件会停止日历追踪、移除 <code>.dsh-cloud.json</code> 与 <code>origin</code>；由插件创建的 GitHub 仓库会被删除，本地 <code>.git</code> 保留。</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section start" id="start">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="eyebrow">08 / 开始</div>
+          <h2>四步，把项目接进云端工作流。</h2>
+          <p class="section-lead">本仓库的 <code>workspace-calendar/</code> 目录就是插件本体；完整说明在 DETAIL.md。需要 DeepSeek Harness 桌面版与 Git，VS Code 和 GitHub Token 均为可选。</p>
+        </div>
+        <div class="start-grid">
+          <article class="start-card reveal"><span class="start-num">01</span><h3>安装 bundle</h3><p>把 <code>workspace-calendar</code> bundle 安装到 DSH profile。</p></article>
+          <article class="start-card reveal" style="--delay:.06s"><span class="start-num">02</span><h3>配置云端</h3><p>按需填写 GitHub Token、账号/组织与私有设置。</p></article>
+          <article class="start-card reveal" style="--delay:.12s"><span class="start-num">03</span><h3>创建或转化</h3><p>新建云工作区，或把已有普通工作区转化；选择目录与云端仓库。</p></article>
+          <article class="start-card reveal" style="--delay:.18s"><span class="start-num">04</span><h3>开始管理</h3><p>在日历与 GIT地图中管理任务、同步、找回与还原。</p></article>
+        </div>
+        <div class="start-actions reveal">
+          <a class="btn btn-primary" href="https://github.com/sherry0429/default-workspace">打开 GitHub 仓库 <svg class="icon"><use href="#i-github"></use></svg></a>
+          <a class="btn btn-ghost" href="https://github.com/sherry0429/default-workspace/blob/main/workspace-calendar/docs/DETAIL.md">阅读详细文档 <svg class="icon"><use href="#i-external"></use></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="wrap">
+        <div class="final-card reveal">
+          <div class="final-grid" aria-hidden="true"></div>
+          <div class="final-content">
+            <div class="eyebrow light">NEXT WORKSPACE</div>
+            <h2>把下一个项目，<br>变成可追踪的云工作区。</h2>
+            <p>工作区即仓库，任务即分支。普通工作区保持原样。</p>
+            <div class="final-actions">
+              <a class="btn btn-primary" href="#start">查看安装步骤 <svg class="icon"><use href="#i-arrow"></use></svg></a>
+              <a class="btn btn-ghost light" href="https://github.com/sherry0429/default-workspace">GitHub <svg class="icon"><use href="#i-github"></use></svg></a>
+            </div>
+            <div class="final-meta"><span>v1.3.4</span><span>DeepSeek Harness Bundle</span><span>本地优先 · 云端可选</span></div>
+          </div>
+          <div class="final-art" aria-hidden="true">
+            <div class="art-ring ring-1"></div>
+            <div class="art-ring ring-2"></div>
+            <div class="art-ring ring-3"></div>
+            <div class="art-core"><img src="assets/icon.svg" width="72" height="72" alt=""></div>
+            <div class="art-chip art-chip-1"><span class="status-dot ok"></span> Git 仓库</div>
+            <div class="art-chip art-chip-2"><span class="status-dot ok"></span> 任务分支</div>
+            <div class="art-chip art-chip-3"><span class="status-dot ok"></span> 云端状态</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top"><img src="assets/icon.svg" width="30" height="30" alt=""><span class="brand-text">云·大肥鱼工作区</span></a>
+        <p>把 DeepSeek Harness 工作区接入 Git 与云端仓库。普通工作区零打扰。</p>
+        <div class="footer-badges"><span class="mini-pill">v1.3.4</span><span class="mini-pill">Cloud Workspace Bundle</span></div>
+      </div>
+      <div class="footer-col">
+        <h3>产品</h3>
+        <a href="#features">能力</a>
+        <a href="#preview">界面</a>
+        <a href="#how">原理</a>
+        <a href="#config">配置</a>
+      </div>
+      <div class="footer-col">
+        <h3>文档</h3>
+        <a href="https://github.com/sherry0429/default-workspace/blob/main/workspace-calendar/docs/DETAIL.md">DETAIL.md</a>
+        <a href="https://github.com/sherry0429/default-workspace/blob/main/README.md">README</a>
+        <a href="https://github.com/sherry0429/default-workspace/blob/main/AGENTS.md">AGENTS.md</a>
+      </div>
+      <div class="footer-col">
+        <h3>仓库</h3>
+        <a href="https://github.com/sherry0429/default-workspace">GitHub</a>
+        <a href="https://github.com/sherry0429/default-workspace/issues">问题反馈</a>
+        <a href="https://github.com/sherry0429/default-workspace/releases">版本发布</a>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>© <span id="year">2026</span> 云·大肥鱼工作区 · Built for DeepSeek Harness</span>
+      <span>本地优先 · 云端可选 · 普通工作区零打扰</span>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
