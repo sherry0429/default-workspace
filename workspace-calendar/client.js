@@ -282,6 +282,7 @@ window.__ModuleLoader__.load({
       'gitmap.summary.pluginRepos': '插件创建仓库',
       'gitmap.summary.orphanRepos': '待找回仓库',
       'gitmap.tab.workspaces': '工作区',
+      'gitmap.noWorkspaces': '没有符合筛选条件的工作区',
       'gitmap.tab.repos': 'GitHub 仓库',
       'gitmap.filter.all': '全部',
       'gitmap.filter.github': 'GitHub',
@@ -609,6 +610,7 @@ window.__ModuleLoader__.load({
       'gitmap.summary.pluginRepos': 'Plugin-created repos',
       'gitmap.summary.orphanRepos': 'Recoverable repos',
       'gitmap.tab.workspaces': 'Workspaces',
+      'gitmap.noWorkspaces': 'No workspaces match the filter',
       'gitmap.tab.repos': 'GitHub repositories',
       'gitmap.filter.all': 'All',
       'gitmap.filter.github': 'GitHub',
@@ -2957,7 +2959,7 @@ window.__ModuleLoader__.load({
           activeCard === 'orphanRepos' ? null : h('div', { className: 'wc-gitmap-section' },
             h('div', { className: 'wc-gitmap-section-title' }, t('gitmap.tab.workspaces')),
             filteredWorkspaces.length === 0
-              ? h('div', { className: 'wc-timeline-empty' }, t('calendar.noWorkspaces'))
+              ? h('div', { className: 'wc-timeline-empty' }, t('gitmap.noWorkspaces'))
               : filteredWorkspaces.map(workspaceRow),
           ),
           h('div', { className: 'wc-gitmap-section' },
