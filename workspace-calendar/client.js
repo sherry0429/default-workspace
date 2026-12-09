@@ -320,7 +320,6 @@ window.__ModuleLoader__.load({
       'gitmap.repo.previous': '原工作区：{name}',
       'gitmap.repo.open': '打开',
       'gitmap.repo.menu': '仓库操作',
-      'gitmap.repo.filterPlugin': '筛选：插件创建仓库',
       'gitmap.repo.filterOrphan': '筛选：待找回仓库',
       'gitmap.repo.filterClear': '清除筛选',
       'gitmap.repo.link': '关联为工作区',
@@ -647,7 +646,6 @@ window.__ModuleLoader__.load({
       'gitmap.repo.previous': 'Previous workspace: {name}',
       'gitmap.repo.open': 'Open',
       'gitmap.repo.menu': 'Repository actions',
-      'gitmap.repo.filterPlugin': 'Filter: plugin-created repositories',
       'gitmap.repo.filterOrphan': 'Filter: recoverable repositories',
       'gitmap.repo.filterClear': 'Clear filter',
       'gitmap.repo.link': 'Link as workspace',
@@ -2521,7 +2519,8 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = React.useState('')
       const [repoQuery, setRepoQuery] = React.useState('')
       const [repoResults, setRepoResults] = React.useState({ status: 'idle', items: [], error: null })
-      const [repoFilter, setRepoFilter] = React.useState(null)
+      const [activeCard, setActiveCard] = React.useState(null)
+      const repoFilter = activeCard === 'orphanRepos' ? 'orphan' : null
       const [repoMenu, setRepoMenu] = React.useState(null)
       const [busy, setBusy] = React.useState(null)
       const [linkTarget, setLinkTarget] = React.useState(null)
@@ -2698,16 +2697,36 @@ window.__ModuleLoader__.load({
         const status = cloudStatusOf(item)
         if (filter === 'all') return true
         if (filter === 'managed') return item.managed === true
+        if (filter === 'plugin') return item.createdByPlugin === true || item.markerOrigin === 'created'
         return status === filter
       })
       const linkCandidates = workspaces.filter(item => item.hasGit !== true || item.remoteUrl === null || item.remoteUrl === undefined)
 
-      const toggleRepoFilter = value => {
-        const next = repoFilter === value ? null : value
-        setRepoFilter(next)
-        setRepoQuery('')
+      const selectCard = value => {
+        if (activeCard === value) {
+          setActiveCard(null)
+          setRepoMenu(null)
+          if (value === 'orphanRepos') {
+            setRepoQuery('')
+            setRepoResults({ status: 'idle', items: [], error: null })
+          } else {
+            setFilter('managed')
+          }
+          return
+        }
+        setActiveCard(value)
         setRepoMenu(null)
-        if (next === null) setRepoResults({ status: 'idle', items: [], error: null })
+        setRepoQuery('')
+        if (value === 'github' || value === 'gitlab' || value === 'local' || value === 'none') {
+          setFilter(value)
+          setRepoResults({ status: 'idle', items: [], error: null })
+        } else if (value === 'pluginRepos') {
+          setFilter('plugin')
+          setRepoResults({ status: 'idle', items: [], error: null })
+        } else if (value === 'orphanRepos') {
+          setFilter('managed')
+          setRepoResults({ status: 'loading', items: [], error: null })
+        }
       }
 
       const summaryCard = (key, value, tone, tip, onClick, active) => h(FixedHint, {
@@ -2858,19 +2877,25 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'wc-link', onClick: () => { void load(true) } }, t('gitmap.retry')),
         ) : null,
         h('div', { className: 'wc-gitmap-summary' },
-          summaryCard('github', summary.githubCloud, 'github', undefined, () => setFilter(filter === 'github' ? 'managed' : 'github'), filter === 'github'),
-          summaryCard('gitlab', summary.gitlabCloud, 'gitlab', undefined, () => setFilter(filter === 'gitlab' ? 'managed' : 'gitlab'), filter === 'gitlab'),
-          summaryCard('local', summary.localGit, 'local', undefined, () => setFilter(filter === 'local' ? 'managed' : 'local'), filter === 'local'),
-          summaryCard('none', summary.noGit, 'none', undefined, () => setFilter(filter === 'none' ? 'managed' : 'none'), filter === 'none'),
-          summaryCard('pluginRepos', summary.pluginRepos, 'plugin', t('gitmap.summary.pluginReposTip'), () => toggleRepoFilter('plugin'), repoFilter === 'plugin'),
-          summaryCard('orphanRepos', summary.orphanRepos, 'orphan', t('gitmap.summary.orphanReposTip'), () => toggleRepoFilter('orphan'), repoFilter === 'orphan'),
+          summaryCard('github', summary.githubCloud, 'github', undefined, () => selectCard('github'), activeCard === 'github'),
+          summaryCard('gitlab', summary.gitlabCloud, 'gitlab', undefined, () => selectCard('gitlab'), activeCard === 'gitlab'),
+          summaryCard('local', summary.localGit, 'local', undefined, () => selectCard('local'), activeCard === 'local'),
+          summaryCard('none', summary.noGit, 'none', undefined, () => selectCard('none'), activeCard === 'none'),
+          summaryCard('pluginRepos', summary.pluginRepos, 'plugin', t('gitmap.summary.pluginReposTip'), () => selectCard('pluginRepos'), activeCard === 'pluginRepos'),
+          summaryCard('orphanRepos', summary.orphanRepos, 'orphan', t('gitmap.summary.orphanReposTip'), () => selectCard('orphanRepos'), activeCard === 'orphanRepos'),
         ),
         h('div', { className: 'wc-gitmap-toolbar' },
           h('div', { className: 'wc-calendar-filter', role: 'group', 'aria-label': t('gitmap.filter.label') },
             ['managed', 'github', 'gitlab', 'local', 'none', 'all'].map(value => h('button', {
               key: value, type: 'button',
               className: `wc-filter-btn ${filter === value ? 'wc-filter-btn-active' : ''}`,
-              onClick: () => setFilter(value),
+              onClick: () => {
+                setFilter(value)
+                setActiveCard(null)
+                setRepoQuery('')
+                setRepoResults({ status: 'idle', items: [], error: null })
+                setRepoMenu(null)
+              },
             }, t(`gitmap.filter.${value}`))),
           ),
           h('input', {
@@ -2900,7 +2925,7 @@ window.__ModuleLoader__.load({
                 disabled: data?.config?.githubConfigured !== true,
                 onChange: event => {
                   setRepoQuery(event.target.value)
-                  setRepoFilter(null)
+                  setActiveCard(null)
                   setRepoMenu(null)
                 },
               }),
@@ -2910,8 +2935,8 @@ window.__ModuleLoader__.load({
             ),
             repoFilter !== null
               ? h('div', { className: 'wc-gitmap-filter-note' },
-                h('span', null, repoFilter === 'plugin' ? t('gitmap.repo.filterPlugin') : t('gitmap.repo.filterOrphan')),
-                h('button', { type: 'button', className: 'wc-link', onClick: () => toggleRepoFilter(repoFilter) }, t('gitmap.repo.filterClear')),
+                h('span', null, t('gitmap.repo.filterOrphan')),
+                h('button', { type: 'button', className: 'wc-link', onClick: () => selectCard('orphanRepos') }, t('gitmap.repo.filterClear')),
               )
               : null,
             data?.config?.githubConfigured !== true
