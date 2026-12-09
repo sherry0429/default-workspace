@@ -28,6 +28,8 @@ const GIT_TIMEOUT_MS = 120_000
 const MAX_BUFFER = 16 * 1024 * 1024
 const MARKER_FILE = '.dsh-cloud.json'
 const MARKER_TOKEN = 'dsh-cloud-workspace'
+const AGENTS_CLOUD_NOTE_PATTERN = new RegExp(`<!-- ${MARKER_TOKEN}: managed by (?:@local|@pickmeup)/workspace-calendar -->`)
+const AGENTS_CLOUD_NOTE_REMOVAL = new RegExp(`\\n?${AGENTS_CLOUD_NOTE_PATTERN.source}\\n?`, 'g')
 const PUSH_NOTE_TOKEN = 'dsh-git-push-note'
 const PENDING_TTL_MS = 15 * 60_000
 const GIT_INFO_TTL_MS = 15_000
@@ -229,7 +231,7 @@ function parseRemoteInfo(input) {
 /** Marker payload written into every cloud workspace repository. */
 function markerPayload(workspace, record) {
   return {
-    plugin: '@local/workspace-calendar',
+    plugin: '@pickmeup/workspace-calendar',
     kind: MARKER_TOKEN,
     version: 1,
     workspaceId: String(workspace.id),
@@ -847,7 +849,7 @@ function createRuntime(ctx, config) {
       'This workspace is a 云·大肥鱼工作区 managed by the workspace-calendar plugin. The plugin tracks it in the calendar and keeps its repository synchronized with the configured cloud remote. The `.dsh-cloud.json` marker identifies repositories created or adopted by the plugin.',
       '',
     ].join('\n')
-    const agentsCloudNote = `<!-- ${MARKER_TOKEN}: managed by @local/workspace-calendar -->`
+    const agentsCloudNote = `<!-- ${MARKER_TOKEN}: managed by @pickmeup/workspace-calendar -->`
     const hasReadme = existsSync(readmePath)
     const hasAgents = existsSync(agentsPath)
     let changed = false
@@ -926,8 +928,10 @@ function createRuntime(ctx, config) {
     } else if (record.managed === true) {
       const current = await fs.readFile(agentsPath, 'utf8')
       let next = current
-      if (!next.includes(agentsCloudNote)) {
+      if (!AGENTS_CLOUD_NOTE_PATTERN.test(next)) {
         next = `${next.trimEnd()}\n\n${agentsCloudNote}\n`
+      } else if (!next.includes(agentsCloudNote)) {
+        next = next.replace(AGENTS_CLOUD_NOTE_PATTERN, agentsCloudNote)
       }
       if (!next.includes(PUSH_NOTE_TOKEN)) {
         next = `${next.trimEnd()}\n\n${AGENTS_PUSH_NOTE}\n`
@@ -986,7 +990,7 @@ function createRuntime(ctx, config) {
     const agentsPath = path.join(root, 'AGENTS.md')
     if (existsSync(agentsPath)) {
       const current = await fs.readFile(agentsPath, 'utf8')
-      const next = current.replace(new RegExp(`\\n?<!-- ${MARKER_TOKEN}: managed by @local/workspace-calendar -->\\n?`, 'g'), '\n')
+      const next = current.replace(AGENTS_CLOUD_NOTE_REMOVAL, '\n')
       if (next !== current) {
         await fs.writeFile(agentsPath, next, 'utf8')
         changed = true
@@ -3326,7 +3330,7 @@ function createRuntime(ctx, config) {
       const config = await publicConfig()
       const exported = {
         version: 1,
-        plugin: '@local/workspace-calendar',
+        plugin: '@pickmeup/workspace-calendar',
         exportedAt: new Date().toISOString(),
         config: {
           workRoot: config.workRoot,
@@ -3403,7 +3407,7 @@ function createRuntime(ctx, config) {
             clientError,
             migration: configMigration,
             graph: clientModules?.graph?.(),
-            clientPath: clientModules?.clientPath?.('@local/workspace-calendar'),
+            clientPath: clientModules?.clientPath?.('@pickmeup/workspace-calendar'),
           })
         }
         case 'client-error': {

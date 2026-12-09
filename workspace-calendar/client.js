@@ -7,7 +7,7 @@
  * React is imported from the browser module table.
  */
 window.__ModuleLoader__.load({
-  id: '@local/workspace-calendar',
+  id: '@pickmeup/workspace-calendar',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -6718,7 +6718,7 @@ window.__ModuleLoader__.load({
         // bundle registers a component for the exact `<package>#<row>` key.
         ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
           name: 'plugins.row.config',
-          key: '@local/workspace-calendar#workspace-calendar',
+          key: '@pickmeup/workspace-calendar#workspace-calendar',
           locale: NS,
           inject: () => ({ loadConfig, saveConfig }),
         }, ConfigForm))

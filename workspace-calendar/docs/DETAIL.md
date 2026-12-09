@@ -34,7 +34,7 @@ Every managed repository receives `.dsh-cloud.json`:
 
 ```json
 {
-  "plugin": "@local/workspace-calendar",
+  "plugin": "@pickmeup/workspace-calendar",
   "kind": "dsh-cloud-workspace",
   "version": 1,
   "workspaceId": "…",
