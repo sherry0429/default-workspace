@@ -1,0 +1,50 @@
+# dsh-dafeiyu-workspace
+
+云·大肥鱼工作区 is a DeepSeek Harness bundle that turns selected workspaces into Git-backed cloud workspaces. Each task becomes a branch and worktree; the plugin adds a calendar for workspace lifetimes, a GIT map for local and cloud-repository status, and recovery for repositories left behind by deleted workspaces.
+
+## Install from npm
+
+```bash
+npm install dsh-dafeiyu-workspace
+```
+
+Or install it into your DSH profile with pnpm:
+
+```bash
+pnpm add dsh-dafeiyu-workspace
+```
+
+Then open **Plugins → Installed plugins** in DeepSeek Harness and enable **云·大肥鱼工作区**. Configure the GitHub token, owner, and privacy settings only when you need cloud repository creation or pushes.
+
+## What it adds
+
+- Cloud workspace creation and conversion, with `.dsh-cloud.json` markers and generated `README.md` / `AGENTS.md`.
+- Git-backed tasks: each task gets a branch and a worktree when opened.
+- A calendar panel for workspace lifetimes, with a configurable default period.
+- A GIT map for GitHub, GitLab, other remotes, local-only repositories, background tasks, and recoverable repositories.
+- VS Code integration for opening a task worktree.
+- Archived-task cleanup and cloud-workspace deletion flows.
+- GitHub token storage in the DSH credential store; existing remotes are never re-pointed.
+
+## Configuration
+
+Open **Plugins → Installed plugins → 云·大肥鱼工作区 → Configure** and set the fields you need: `workRoot`, `proxy`, `githubToken`, `githubOwner`, `githubPrivate`, `defaultArchiveDays`, `autoPush`, and `vscodeCommand`.
+
+The GitHub token is stored in the DSH credential store and is not written into repositories or exported configuration. New GitHub repositories are private by default.
+
+## Requirements
+
+- DeepSeek Harness desktop
+- Git
+- VS Code and a GitHub token are optional
+
+## Links
+
+- Website: <https://sherry0429.github.io/dsh-dafeiyu-workspace/>
+- Repository: <https://github.com/sherry0429/dsh-dafeiyu-workspace>
+- Full documentation: [docs/DETAIL.md](https://github.com/sherry0429/dsh-dafeiyu-workspace/blob/main/workspace-calendar/docs/DETAIL.md)
+- Issues: <https://github.com/sherry0429/dsh-dafeiyu-workspace/issues>
+
+## License
+
+MIT

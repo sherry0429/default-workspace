@@ -6,8 +6,10 @@
  * chips, VS Code actions) and adds a calendar main panel. Plain-JS module; only
  * React is imported from the browser module table.
  */
+const PLUGIN_NAME = 'dsh-dafeiyu-workspace'
+
 window.__ModuleLoader__.load({
-  id: '@local/workspace-calendar',
+  id: PLUGIN_NAME,
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -4366,7 +4368,7 @@ window.__ModuleLoader__.load({
         // bundle registers a component for the exact `<package>#<row>` key.
         ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
           name: 'plugins.row.config',
-          key: '@local/workspace-calendar#workspace-calendar',
+          key: `${PLUGIN_NAME}#workspace-calendar`,
           locale: NS,
           inject: () => ({ loadConfig, saveConfig }),
         }, ConfigForm))

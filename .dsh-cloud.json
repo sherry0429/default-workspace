@@ -1,5 +1,5 @@
 {
-  "plugin": "@local/workspace-calendar",
+  "plugin": "dsh-dafeiyu-workspace",
   "kind": "dsh-cloud-workspace",
   "version": 1,
   "workspaceId": "47d3c955-b370-4dd6-b77d-3eb1db9a55af",

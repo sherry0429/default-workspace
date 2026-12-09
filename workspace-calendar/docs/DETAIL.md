@@ -2,6 +2,8 @@
 
 This bundle turns selected DeepSeek Harness workspaces into cloud workspaces, keeps their tasks on Git branches, and adds a calendar plus a GIT map for browsing their lifetimes and cloud-repository status.
 
+Install it from npm with `npm install dsh-dafeiyu-workspace`, then enable **云·大肥鱼工作区** in the DSH plugin manager.
+
 ## What it adds
 
 - **Enhanced workspace browser** in the left sidebar: creation time beside each name, expandable task lists, branch chips, VS Code buttons, cloud/regular badges, and workspace actions.
@@ -30,7 +32,7 @@ Every managed repository receives `.dsh-cloud.json`:
 
 ```json
 {
-  "plugin": "@local/workspace-calendar",
+  "plugin": "dsh-dafeiyu-workspace",
   "kind": "dsh-cloud-workspace",
   "version": 1,
   "workspaceId": "…",
