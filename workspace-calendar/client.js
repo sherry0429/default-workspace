@@ -4231,6 +4231,18 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** Position a workspace menu in the viewport, flipping it above the trigger when needed. */
+    function fixedMenuStyle(rect) {
+      const width = Math.min(200, Math.max(170, window.innerWidth - 24))
+      const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))
+      const style = { left: `${left}px`, width: `${width}px` }
+      const spaceBelow = window.innerHeight - rect.bottom
+      const spaceAbove = rect.top
+      if (spaceBelow < 280 && spaceAbove > spaceBelow) style.bottom = `${window.innerHeight - rect.top + 4}px`
+      else style.top = `${rect.bottom + 4}px`
+      return style
+    }
+
     function WorkspaceBrowser(props) {
       try {
         return WorkspaceBrowserInner(props)
@@ -4570,13 +4582,21 @@ window.__ModuleLoader__.load({
               }, h(VscodeIcon, { size: 15 })),
               h(IconButton, {
                 label: t('workspace.menu'),
-                onClick: () => setMenu(menu === workspace.workspaceId ? null : workspace.workspaceId),
+                onClick: event => {
+                  event.stopPropagation()
+                  if (menu?.workspaceId === workspace.workspaceId) { setMenu(null); return }
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  setMenu({
+                    workspaceId: workspace.workspaceId,
+                    rect: { right: rect.right, bottom: rect.bottom, top: rect.top },
+                  })
+                },
               }, h(MoreIcon, { size: 15 })),
             ),
           ),
-          menu === workspace.workspaceId ? h(React.Fragment, null,
+          menu?.workspaceId === workspace.workspaceId ? h(Portal, null,
             h('div', { className: 'wc-menu-backdrop', onClick: () => setMenu(null) }),
-            h('div', { className: 'wc-menu', role: 'menu', onClick: event => event.stopPropagation() },
+            h('div', { className: 'wc-menu wc-menu-fixed', style: fixedMenuStyle(menu.rect), role: 'menu', onClick: event => event.stopPropagation() },
               h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); openWorkspaceModal('rename', workspace.workspaceId, workspace.title) } },
                 h(EditIcon, { size: 14 }), t('workspace.rename')),
               h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); void handleVscode({ workspaceId: workspace.workspaceId }) } },
@@ -6212,6 +6232,7 @@ window.__ModuleLoader__.load({
       .wc-banner-error { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
       .wc-menu-backdrop { position: fixed; inset: 0; z-index: 40; }
       .wc-menu { position: absolute; right: 8px; top: 30px; z-index: 41; min-width: 170px; padding: 4px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-overlay); box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+      .wc-menu-fixed { position: fixed; right: auto; top: auto; max-height: calc(100vh - 16px); overflow-y: auto; }
       .wc-workspace { position: relative; }
       .wc-menu-item { display: flex; align-items: center; gap: 7px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-primary); font-size: 12px; text-align: left; cursor: pointer; }
       .wc-menu-item:hover { background: var(--dsw-alias-bg-layer-2); }
@@ -6473,12 +6494,9 @@ window.__ModuleLoader__.load({
         }, 'workspace-calendar: styles')
 
         const refresh = () => refreshState()
-        const openTask = async (sessionId, archived) => {
-          try {
-            if (archived) await ctx.workspaces.unarchiveSession(sessionId)
-          } catch (error) {
-            showError(error)
-          }
+        const openTask = async sessionId => {
+          // Opening an archived task must not silently restore it: the archive
+          // list is the user's record of completed work.
           ctx.layout.selectPanel(null)
           ctx.uiWorkspace.openSession(sessionId)
         }

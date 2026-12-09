@@ -1008,10 +1008,12 @@ function createRuntime(ctx, config) {
   }
 
   /** Live Git facts for one workspace directory, cached briefly. */
-  async function workspaceGitInfo(directory) {
+  async function workspaceGitInfo(directory, options = {}) {
     const key = pathKey(directory)
-    const cached = gitInfoCache.get(key)
-    if (cached !== undefined && Date.now() - cached.at < GIT_INFO_TTL_MS) return cached.value
+    if (options.fresh !== true) {
+      const cached = gitInfoCache.get(key)
+      if (cached !== undefined && Date.now() - cached.at < GIT_INFO_TTL_MS) return cached.value
+    }
     const value = {
       exists: existsSync(directory),
       empty: false,
@@ -1385,7 +1387,7 @@ function createRuntime(ctx, config) {
       isDirectory = stat.isDirectory()
     } catch { /* keep false */ }
     const empty = isDirectory ? await isDirectoryEmpty(directory) : false
-    const info = isDirectory ? await workspaceGitInfo(directory) : { hasGit: false }
+    const info = isDirectory ? await workspaceGitInfo(directory, { fresh: true }) : { hasGit: false }
     return {
       ok: true,
       path: directory,
