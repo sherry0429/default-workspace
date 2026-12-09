@@ -23,8 +23,6 @@ dafeiyu-workspace is a 云·大肥鱼工作区 (cloud workspace) managed as a Gi
 
 ## Branch goal
 
-
-
 ## Tasks and branches
 
 This workspace is one Git repository. Each task is a separate Git branch; multiple tasks may share a branch. The plugin creates a worktree for a task when its agent starts, when it is opened in VS Code, or when it is explicitly opened.
