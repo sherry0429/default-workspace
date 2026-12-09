@@ -299,6 +299,7 @@ window.__ModuleLoader__.load({
       'gitmap.workspace.none': '未云端同步',
       'gitmap.workspace.missing': '目录缺失',
       'gitmap.workspace.tasks': '{n} 个任务',
+      'gitmap.workspace.menu': '工作区操作',
       'gitmap.workspace.promote': '转为云工作区',
       'gitmap.workspace.promoteTip': '转为云工作区：初始化 Git、写入云标记，并按需创建或关联云端仓库。',
       'gitmap.workspace.promoting': '转化中…',
@@ -625,6 +626,7 @@ window.__ModuleLoader__.load({
       'gitmap.workspace.none': 'Not cloud-synced',
       'gitmap.workspace.missing': 'Directory missing',
       'gitmap.workspace.tasks': '{n} tasks',
+      'gitmap.workspace.menu': 'Workspace actions',
       'gitmap.workspace.promote': 'Make cloud',
       'gitmap.workspace.promoteTip': 'Make cloud: initialize Git, write the cloud marker, and create or link a cloud repository as needed.',
       'gitmap.workspace.promoting': 'Converting…',
@@ -2522,6 +2524,7 @@ window.__ModuleLoader__.load({
       const [activeCard, setActiveCard] = React.useState(null)
       const repoFilter = activeCard === 'orphanRepos' ? 'orphan' : null
       const [repoMenu, setRepoMenu] = React.useState(null)
+      const [workspaceMenu, setWorkspaceMenu] = React.useState(null)
       const [busy, setBusy] = React.useState(null)
       const [linkTarget, setLinkTarget] = React.useState(null)
       const [linkRepos, setLinkRepos] = React.useState({ loading: false, items: [], error: null })
@@ -2706,6 +2709,7 @@ window.__ModuleLoader__.load({
         if (activeCard === value) {
           setActiveCard(null)
           setRepoMenu(null)
+          setWorkspaceMenu(null)
           if (value === 'orphanRepos') {
             setRepoQuery('')
             setRepoResults({ status: 'idle', items: [], error: null })
@@ -2716,6 +2720,7 @@ window.__ModuleLoader__.load({
         }
         setActiveCard(value)
         setRepoMenu(null)
+        setWorkspaceMenu(null)
         setRepoQuery('')
         if (value === 'github' || value === 'gitlab' || value === 'local' || value === 'none') {
           setFilter(value)
@@ -2744,6 +2749,7 @@ window.__ModuleLoader__.load({
       const workspaceRow = item => {
         const status = cloudStatusOf(item)
         const managed = item.managed === true
+        const workspaceBusy = typeof busy === 'string' && busy.endsWith(`:${item.workspaceId}`)
         const repoUrl = item.webUrl ?? (item.repoFullName && item.remoteHost === 'github'
           ? `https://github.com/${item.repoFullName}`
           : item.remoteUrl)
@@ -2763,35 +2769,73 @@ window.__ModuleLoader__.load({
             ),
           ),
           h('div', { className: 'wc-gitmap-row-actions' },
-            managed
-              ? h(TextButton, {
-                tone: 'default',
-                title: t('gitmap.workspace.sync'),
-                disabled: busy === `sync:${item.workspaceId}`,
-                onClick: () => { void sync(item.workspaceId) },
-              }, busy === `sync:${item.workspaceId}` ? h(Spinner, { size: 12 }) : h(SyncIcon, { size: 14 }), busy === `sync:${item.workspaceId}` ? t('gitmap.workspace.syncing') : t('gitmap.workspace.sync'))
-              : h(TextButton, {
-                tone: 'primary',
-                title: t('gitmap.workspace.promoteTip'),
-                disabled: busy === `promote:${item.workspaceId}`,
-                onClick: () => {
-                  if (item.remoteUrl) void promote(item.workspaceId, { create: false, origin: 'adopted', repoUrl: item.remoteUrl })
-                  else if (data?.config?.githubConfigured) void promote(item.workspaceId, { create: true, origin: 'created' })
-                  else void promote(item.workspaceId, { create: false, localOnly: true, origin: 'adopted' })
-                },
-              }, busy === `promote:${item.workspaceId}` ? h(Spinner, { size: 12 }) : h(CloudIcon, { size: 14 }), busy === `promote:${item.workspaceId}` ? t('gitmap.workspace.promoting') : t('gitmap.workspace.promote')),
-            managed
-              ? h(TextButton, {
-                tone: 'default',
-                disabled: busy === `demote:${item.workspaceId}`,
-                onClick: () => setConfirm({ workspaceId: item.workspaceId, title: item.title }),
-              }, busy === `demote:${item.workspaceId}` ? h(Spinner, { size: 12 }) : h(CloudIcon, { size: 14 }), busy === `demote:${item.workspaceId}` ? t('gitmap.workspace.demoting') : t('gitmap.workspace.demote'))
-              : null,
-            item.hasGit !== true || !item.remoteUrl
-              ? h(TextButton, { tone: 'default', title: t('gitmap.repo.linkTip'), onClick: () => openLink(item) }, h(LinkIcon, { size: 14 }), t('gitmap.workspace.link'))
-              : null,
-            repoUrl ? h(TextButton, { tone: 'default', onClick: () => window.open(repoUrl, '_blank', 'noopener,noreferrer') }, h(ExternalIcon, { size: 14 }), t('gitmap.workspace.openRepo')) : null,
-            h(TextButton, { tone: 'default', onClick: () => { void openVscode({ workspaceId: item.workspaceId }).then(() => notify(t('toast.vscodeOpened'))).catch(error => { if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message }); else showError(error, `${t('toast.vscodeFailed')}: `) }) } }, h(VscodeIcon, { size: 14 }), t('gitmap.openVscode')),
+            h(IconButton, {
+              label: t('gitmap.workspace.menu'),
+              disabled: workspaceBusy,
+              onClick: event => {
+                event.stopPropagation()
+                setRepoMenu(null)
+                setWorkspaceMenu(workspaceMenu === item.workspaceId ? null : item.workspaceId)
+              },
+            }, workspaceBusy ? h(Spinner, { size: 14 }) : h(MoreIcon, { size: 15 })),
+            workspaceMenu === item.workspaceId ? h(React.Fragment, null,
+              h('div', { className: 'wc-menu-backdrop', onClick: () => setWorkspaceMenu(null) }),
+              h('div', { className: 'wc-menu', role: 'menu', onClick: event => event.stopPropagation() },
+                managed
+                  ? h('button', {
+                    type: 'button',
+                    className: 'wc-menu-item',
+                    disabled: workspaceBusy,
+                    onClick: () => { setWorkspaceMenu(null); void sync(item.workspaceId) },
+                  }, h(SyncIcon, { size: 14 }), t('gitmap.workspace.sync'))
+                  : h('button', {
+                    type: 'button',
+                    className: 'wc-menu-item',
+                    disabled: workspaceBusy,
+                    onClick: () => {
+                      setWorkspaceMenu(null)
+                      if (item.remoteUrl) void promote(item.workspaceId, { create: false, origin: 'adopted', repoUrl: item.remoteUrl })
+                      else if (data?.config?.githubConfigured) void promote(item.workspaceId, { create: true, origin: 'created' })
+                      else void promote(item.workspaceId, { create: false, localOnly: true, origin: 'adopted' })
+                    },
+                  }, h(CloudIcon, { size: 14 }), t('gitmap.workspace.promote')),
+                managed
+                  ? h('button', {
+                    type: 'button',
+                    className: 'wc-menu-item',
+                    disabled: workspaceBusy,
+                    onClick: () => { setWorkspaceMenu(null); setConfirm({ workspaceId: item.workspaceId, title: item.title }) },
+                  }, h(CloudIcon, { size: 14 }), t('gitmap.workspace.demote'))
+                  : null,
+                item.hasGit !== true || !item.remoteUrl
+                  ? h('button', {
+                    type: 'button',
+                    className: 'wc-menu-item',
+                    title: t('gitmap.repo.linkTip'),
+                    disabled: workspaceBusy,
+                    onClick: () => { setWorkspaceMenu(null); openLink(item) },
+                  }, h(LinkIcon, { size: 14 }), t('gitmap.workspace.link'))
+                  : null,
+                repoUrl ? h('button', {
+                  type: 'button',
+                  className: 'wc-menu-item',
+                  disabled: workspaceBusy,
+                  onClick: () => { setWorkspaceMenu(null); window.open(repoUrl, '_blank', 'noopener,noreferrer') },
+                }, h(ExternalIcon, { size: 14 }), t('gitmap.workspace.openRepo')) : null,
+                h('button', {
+                  type: 'button',
+                  className: 'wc-menu-item',
+                  disabled: workspaceBusy,
+                  onClick: () => {
+                    setWorkspaceMenu(null)
+                    void openVscode({ workspaceId: item.workspaceId }).then(() => notify(t('toast.vscodeOpened'))).catch(error => {
+                      if (error?.code === 'vscode-not-installed') vscodeMissingStore.set({ open: true, message: error.message })
+                      else showError(error, `${t('toast.vscodeFailed')}: `)
+                    })
+                  },
+                }, h(VscodeIcon, { size: 14 }), t('gitmap.openVscode')),
+              ),
+            ) : null,
           ),
         )
       }
@@ -2821,6 +2865,7 @@ window.__ModuleLoader__.load({
             label: t('gitmap.repo.menu'),
             onClick: event => {
               event.stopPropagation()
+              setWorkspaceMenu(null)
               setRepoMenu(repoMenu?.fullName === repo.fullName ? null : repo)
             },
           }, h(MoreIcon, { size: 15 })),
@@ -2895,6 +2940,7 @@ window.__ModuleLoader__.load({
                 setRepoQuery('')
                 setRepoResults({ status: 'idle', items: [], error: null })
                 setRepoMenu(null)
+                setWorkspaceMenu(null)
               },
             }, t(`gitmap.filter.${value}`))),
           ),
@@ -2908,7 +2954,7 @@ window.__ModuleLoader__.load({
         ),
         data?.reposError ? h('div', { className: 'wc-banner' }, data.reposError === 'GitHub token is not configured' ? t('gitmap.repo.noToken') : t('gitmap.repo.catalogError', { message: data.reposError })) : null,
         h('div', { className: 'wc-gitmap-scroll' },
-          h('div', { className: 'wc-gitmap-section' },
+          activeCard === 'orphanRepos' ? null : h('div', { className: 'wc-gitmap-section' },
             h('div', { className: 'wc-gitmap-section-title' }, t('gitmap.tab.workspaces')),
             filteredWorkspaces.length === 0
               ? h('div', { className: 'wc-timeline-empty' }, t('calendar.noWorkspaces'))
@@ -2927,6 +2973,7 @@ window.__ModuleLoader__.load({
                   setRepoQuery(event.target.value)
                   setActiveCard(null)
                   setRepoMenu(null)
+                  setWorkspaceMenu(null)
                 },
               }),
               repoResults.status === 'loading'
