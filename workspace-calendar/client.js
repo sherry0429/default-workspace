@@ -3182,6 +3182,7 @@ window.__ModuleLoader__.load({
     }
 
     const stateStore = createStore({ status: 'loading', data: null, error: null, updatedAt: 0 })
+    const temporaryRestoreStore = createStore(null)
     const gitmapSnapshotCache = { data: null }
     const selectionStore = createStore({ workspaceId: null })
     const toastStore = createStore(null)
@@ -4300,7 +4301,14 @@ window.__ModuleLoader__.load({
         for (const item of calendar.data?.workspaces ?? []) map.set(item.workspaceId, item)
         return map
       }, [calendar.data])
-      const archivedSet = React.useMemo(() => new Set(workspaceSnapshot.archivedSessionIds), [workspaceSnapshot.archivedSessionIds])
+      const temporaryRestored = useStore(temporaryRestoreStore)
+      const archivedSet = React.useMemo(() => {
+        const set = new Set(workspaceSnapshot.archivedSessionIds)
+        // A task temporarily restored only for viewing still belongs in the
+        // archived list, so it does not appear to move when the user opens it.
+        if (temporaryRestored !== null) set.add(temporaryRestored)
+        return set
+      }, [workspaceSnapshot.archivedSessionIds, temporaryRestored])
       const currentSessionId = React.useMemo(() => {
         return Object.values(sessionList.byId).find(session => (session.retainedBy?.mainView ?? 0) > 0)?.id
       }, [sessionList.byId])
@@ -6494,12 +6502,83 @@ window.__ModuleLoader__.load({
         }, 'workspace-calendar: styles')
 
         const refresh = () => refreshState()
-        const openTask = async sessionId => {
-          // Opening an archived task must not silently restore it: the archive
-          // list is the user's record of completed work.
+
+        // DSH cannot keep an archived Session open: its navigation watcher
+        // clears the main view when the selected Session is archived. Restore
+        // the Session only while it is being viewed, then archive it again when
+        // the user moves on so the archive list stays intact.
+        let temporaryRestoredSessionId = null
+        let releasingTemporaryRestore = false
+
+        const currentMainSessionId = () => {
+          const snapshot = ctx.sessions?.list?.getSnapshot()
+          if (snapshot === undefined) return undefined
+          return Object.values(snapshot.byId ?? {}).find(row => (row.retainedBy?.mainView ?? 0) > 0)?.id
+        }
+
+        const releaseTemporaryRestore = async () => {
+          if (temporaryRestoredSessionId === null || releasingTemporaryRestore) return
+          releasingTemporaryRestore = true
+          const sessionId = temporaryRestoredSessionId
+          temporaryRestoredSessionId = null
+          temporaryRestoreStore.set(null)
+          try {
+            await ctx.workspaces.archiveSession(sessionId)
+          } catch (_error) {
+            // A running task stays unarchived; it can be archived after it settles.
+          } finally {
+            releasingTemporaryRestore = false
+          }
+        }
+
+        const openTask = async (sessionId, archived) => {
+          if (archived) {
+            if (temporaryRestoredSessionId !== null && temporaryRestoredSessionId !== sessionId) {
+              await releaseTemporaryRestore()
+            }
+            if (temporaryRestoredSessionId !== sessionId) {
+              temporaryRestoredSessionId = sessionId
+              temporaryRestoreStore.set(sessionId)
+              try {
+                await ctx.workspaces.unarchiveSession(sessionId)
+              } catch (error) {
+                temporaryRestoredSessionId = null
+                temporaryRestoreStore.set(null)
+                showError(error)
+              }
+            }
+          } else if (temporaryRestoredSessionId !== null) {
+            await releaseTemporaryRestore()
+          }
           ctx.layout.selectPanel(null)
           ctx.uiWorkspace.openSession(sessionId)
         }
+
+        const archiveTask = async sessionId => {
+          if (temporaryRestoredSessionId === sessionId) {
+            temporaryRestoredSessionId = null
+            temporaryRestoreStore.set(null)
+          }
+          await ctx.workspaces.archiveSession(sessionId, { stopActivity: true })
+        }
+
+        const restoreTask = async sessionId => {
+          if (temporaryRestoredSessionId === sessionId) {
+            temporaryRestoredSessionId = null
+            temporaryRestoreStore.set(null)
+          }
+          await ctx.workspaces.unarchiveSession(sessionId)
+        }
+
+        ctx.effect(() => {
+          const sessions = ctx.sessions?.list
+          if (sessions === undefined) return undefined
+          return sessions.subscribe(() => {
+            if (temporaryRestoredSessionId === null) return
+            if (currentMainSessionId() === temporaryRestoredSessionId) return
+            void releaseTemporaryRestore()
+          })
+        }, 'workspace-calendar: temporary restore cleanup')
         const openVscode = async params => {
           const result = await api('open', params)
           return result
@@ -6615,8 +6694,8 @@ window.__ModuleLoader__.load({
           deleteWorkspace: workspaceId => ctx.workspaces.delete(workspaceId),
           archiveWorkspace,
           restoreWorkspace,
-          archiveTask: async sessionId => { await ctx.workspaces.archiveSession(sessionId, { stopActivity: true }) },
-          restoreTask: async sessionId => { await ctx.workspaces.unarchiveSession(sessionId) },
+          archiveTask,
+          restoreTask,
           deleteTask,
           cleanupWorkspace,
           deleteCloudWorkspace,
