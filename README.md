@@ -1,90 +1,136 @@
 # dsh-dafeiyu-workspace
 
-**云·大肥鱼工作区** is a DeepSeek Harness cloud-workspace bundle: work on Git-backed tasks, browse workspace lifetimes in a calendar, inspect local and cloud-repository status in a GIT map, and recover repositories after a workspace is deleted.
+**云·大肥鱼工作区** · DeepSeek Harness 云工作区插件
 
-- npm package: <https://www.npmjs.com/package/dsh-dafeiyu-workspace>
-- GitHub Pages: <https://sherry0429.github.io/dsh-dafeiyu-workspace/>
-- Repository: <https://github.com/sherry0429/dsh-dafeiyu-workspace>
-- Created: 2026-12-08T13:43:08.810Z
-- Remote: <https://github.com/sherry0429/dsh-dafeiyu-workspace.git>
+[![npm](https://img.shields.io/npm/v/dsh-dafeiyu-workspace.svg)](https://www.npmjs.com/package/dsh-dafeiyu-workspace)
+[![GitHub release](https://img.shields.io/github/v/release/sherry0429/dsh-dafeiyu-workspace.svg)](https://github.com/sherry0429/dsh-dafeiyu-workspace/releases)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-online-2dd4bf)](https://sherry0429.github.io/dsh-dafeiyu-workspace/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](workspace-calendar/LICENSE)
 
-[![npm version](https://img.shields.io/npm/v/dsh-dafeiyu-workspace.svg)](https://www.npmjs.com/package/dsh-dafeiyu-workspace)
-[![Deploy GitHub Pages](https://github.com/sherry0429/dsh-dafeiyu-workspace/actions/workflows/pages.yml/badge.svg)](https://github.com/sherry0429/dsh-dafeiyu-workspace/actions/workflows/pages.yml)
+- npm 包：<https://www.npmjs.com/package/dsh-dafeiyu-workspace>
+- GitHub Pages：<https://sherry0429.github.io/dsh-dafeiyu-workspace/>
+- 仓库：<https://github.com/sherry0429/dsh-dafeiyu-workspace>
+- 版本发布：<https://github.com/sherry0429/dsh-dafeiyu-workspace/releases>
+- 完整文档：[workspace-calendar/docs/DETAIL.md](workspace-calendar/docs/DETAIL.md)
 
-## Install from npm
+> 本 README 优先使用中文；English version is available below.
+
+## 中文
+
+### 这是什么
+
+云·大肥鱼工作区把 DeepSeek Harness 工作区接入 Git 与云端仓库。它让项目不再绑定一台电脑：工作区对应仓库，任务对应分支与 worktree，并通过日历和 GIT地图管理生命周期与云端状态。
+
+### 核心能力
+
+1. **换设备，继续做。** 项目不绑定一台电脑。在另一台设备上打开 DeepSeek Harness，注册云工作区，即可从云端仓库继续之前的工作与创意。
+2. **用日历，看见做过什么。** 从创建到归档，以日历视角回看这段时间的工作区与任务；点击工作区展开任务，点击任务回到会话。
+3. **并行开发，不破坏已有项目。** 工作区对应仓库，任务对应独立分支与 worktree。新想法走新分支，已有项目保持稳定，多个任务可以同时推进。
+
+### 安装
 
 ```bash
 npm install dsh-dafeiyu-workspace
 ```
 
-Or install it into a DSH profile with pnpm:
+或安装到 DSH profile：
 
 ```bash
 pnpm add dsh-dafeiyu-workspace
 ```
 
-Then open **Plugins → Installed plugins** in DeepSeek Harness and enable **云·大肥鱼工作区**. Configure the GitHub token, owner, and privacy settings only when you need GitHub repository creation or pushes.
+然后在 **Plugins → Installed plugins** 中启用 **云·大肥鱼工作区**。如果之前安装过本地 `@local/workspace-calendar` bundle，请先移除，再启用 npm 包。
 
-> If you previously installed the local `@local/workspace-calendar` bundle, remove it before enabling the npm package. The published package uses `dsh-dafeiyu-workspace` as its plugin identifier.
+### GitHub Pages
 
-The package exposes the host bundle (`index.js`), the web client (`client.js`), locales, the plugin icon, and the full documentation in `docs/DETAIL.md`.
-
-## Install from this repository
-
-The plugin source lives in [`workspace-calendar/`](workspace-calendar/). Install that directory as a local DSH bundle if you want to develop or modify the plugin. See [`workspace-calendar/README.md`](workspace-calendar/README.md) for the package-level instructions.
-
-## GitHub Pages
-
-The promotional site is deployed at:
+宣传站点已上线：
 
 **<https://sherry0429.github.io/dsh-dafeiyu-workspace/>**
 
-The site source lives in [`docs/`](docs/index.html). It is deployed to GitHub Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) when `main` receives changes under `docs/`.
+站点源码位于 [`docs/`](docs/index.html)，由 [`.github/workflows/pages.yml`](.github/workflows/pages.yml) 部署。旧仓库名对应的 Pages 地址不会自动跳转，请使用上面的新地址。
 
-- Local preview: open `docs/index.html` directly, or serve the `docs/` directory with any static file server.
-- If GitHub Pages was previously configured to deploy from a branch, switch the Pages source to **GitHub Actions** once in the repository settings.
+### 配置与安全
 
-The site is self-contained: no external fonts, CDNs, build step, or tracking scripts.
+在 **Plugins → Installed plugins → 云·大肥鱼工作区 → Configure** 中按需配置 `workRoot`、`proxy`、`githubToken`、`githubOwner`、`githubPrivate`、`defaultArchiveDays`、`autoPush` 和 `vscodeCommand`。
 
-## What the plugin adds
+- GitHub Token 保存在 DSH 凭据库，不写入仓库，也不包含在导出的配置中。
+- 新建 GitHub 仓库默认私有；已有远程不会被重建或改指向。
+- 推送优先使用 GIT地图或工作区菜单的“同步”。
+- 删除工作区注册不会删除云端仓库；可在 GIT地图中找回。
+- 非空目录找回时可能覆盖同名文件，操作前请备份。
 
-- **Cloud workspace creation**: initialize or adopt Git, link an existing cloud repository, or create a new private GitHub repository.
-- **Git-backed tasks**: each task gets a branch and, when opened, an isolated worktree.
-- **Calendar**: a month timeline for cloud-workspace lifetimes, with a configurable default period.
-- **GIT map**: GitHub, GitLab, other remotes, local-only repositories, background cleanup/sync tasks, and recoverable repositories.
-- **Recovery**: deleted workspace registrations do not delete the cloud repository; recover it from the GIT map.
-- **VS Code**: open a task's branch worktree from the task row.
-- **Cleanup and deletion**: archived-task cleanup, cloud-workspace deletion flows, and background retries.
-- **Credentials**: GitHub tokens stay in the DSH credential store; existing remotes are never re-pointed.
+### 工作区说明
 
-## Requirements
+本仓库本身是一个云·大肥鱼工作区，由 `dsh-dafeiyu-workspace` 插件管理。
 
-- DeepSeek Harness desktop
-- Git
-- VS Code and a GitHub token are optional
+- Created: 2026-12-08T13:43:08.810Z
+- Remote: <https://github.com/sherry0429/dsh-dafeiyu-workspace.git>
+- 每个任务对应一个 Git 分支；任务启动、VS Code 打开或显式打开时会创建 worktree。
+- 日历面板展示工作区从创建到归档的生命周期；未归档时使用配置的默认周期。
+- `.dsh-cloud.json` 标记由插件创建或接管的云工作区仓库。
 
-## Configuration
+### 从本仓库开发
 
-Open **Plugins → Installed plugins → 云·大肥鱼工作区 → Configure** and set the fields you need: `workRoot`, `proxy`, `githubToken`, `githubOwner`, `githubPrivate`, `defaultArchiveDays`, `autoPush`, and `vscodeCommand`.
+插件源码位于 [`workspace-calendar/`](workspace-calendar/)。本地开发时可以把该目录作为本地 DSH bundle 安装；包级说明见 [`workspace-calendar/README.md`](workspace-calendar/README.md)。
 
-New GitHub repositories are private by default. The token is stored in the DSH credential store and is not written into repositories or exported configuration. See [`workspace-calendar/docs/DETAIL.md`](workspace-calendar/docs/DETAIL.md) for the full reference.
+## English
 
-## About this project
+### What it is
 
-This repository is a 云·大肥鱼工作区 (cloud workspace) managed as a Git repository by the dsh-dafeiyu-workspace plugin. Each task is a branch; the plugin provides a calendar for browsing workspace lifetimes and a GIT map for cloud-repository status.
+云·大肥鱼工作区 is a DeepSeek Harness cloud-workspace bundle. It connects workspaces to Git and cloud repositories: a workspace maps to a repository, a task maps to a branch and worktree, and the calendar and GIT map expose lifetime and cloud status.
 
-## Tasks and branches
+### Core capabilities
 
-This workspace is one Git repository. Each task is a separate Git branch; multiple tasks may share a branch. The plugin creates a worktree for a task when its agent starts, when it is opened in VS Code, or when it is explicitly opened.
+1. **Continue on another device.** Projects are not tied to one computer. Open DeepSeek Harness on another device, register the cloud workspace, and continue from the cloud repository.
+2. **Review work through a calendar.** See the workspace and task timeline from creation to archive, open a workspace's tasks, and jump back to a task conversation.
+3. **Develop in parallel without breaking existing work.** A workspace maps to a repository, and each task gets an isolated branch and worktree. New ideas can proceed on new branches while the existing project stays stable.
 
-## Calendar
+### Install
 
-The workspace calendar panel shows this workspace from its creation time to its archive time, or to the configured default lifetime when no archive time exists. Open the panel from the left navigation to browse workspaces and tasks.
+```bash
+npm install dsh-dafeiyu-workspace
+```
 
-## Cloud workspace
+Or install into a DSH profile:
 
-This workspace is a 云·大肥鱼工作区 managed by the dsh-dafeiyu-workspace plugin. The plugin tracks it in the calendar and keeps its repository synchronized with the configured cloud remote. The `.dsh-cloud.json` marker identifies repositories created or adopted by the plugin.
+```bash
+pnpm add dsh-dafeiyu-workspace
+```
 
-## Notes
+Then enable **云·大肥鱼工作区** under **Plugins → Installed plugins**. Remove the old local `@local/workspace-calendar` bundle before enabling the npm package.
 
-This file is generated once by the plugin. Edit it freely; the plugin will not overwrite an existing file.
+### GitHub Pages
+
+The promotional site is live at:
+
+**<https://sherry0429.github.io/dsh-dafeiyu-workspace/>**
+
+The source lives in [`docs/`](docs/index.html) and is deployed by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). The Pages URL from the previous repository name does not redirect automatically; use the new URL above.
+
+### Configuration and security
+
+Configure `workRoot`, `proxy`, `githubToken`, `githubOwner`, `githubPrivate`, `defaultArchiveDays`, `autoPush`, and `vscodeCommand` under **Plugins → Installed plugins → 云·大肥鱼工作区 → Configure**.
+
+- The GitHub token stays in the DSH credential store and is never written into repositories or exported configuration.
+- New GitHub repositories are private by default; existing remotes are never re-created or re-pointed.
+- Prefer the GIT map or workspace menu **同步** action for pushes.
+- Deleting a workspace registration does not delete its cloud repository; recover it from the GIT map.
+- Recovering into a non-empty directory can overwrite conflicting files; back up first.
+
+### Workspace notes
+
+This repository is a cloud workspace managed by the `dsh-dafeiyu-workspace` plugin.
+
+- Created: 2026-12-08T13:43:08.810Z
+- Remote: <https://github.com/sherry0429/dsh-dafeiyu-workspace.git>
+- Each task maps to a Git branch; a worktree is created when the task starts, when VS Code opens it, or when it is explicitly opened.
+- The calendar shows the workspace lifetime from creation to archive, using the configured default period when no archive time exists.
+- `.dsh-cloud.json` marks repositories created or adopted by the plugin.
+
+### Develop from this repository
+
+The plugin source lives in [`workspace-calendar/`](workspace-calendar/). Install that directory as a local DSH bundle for development; see [`workspace-calendar/README.md`](workspace-calendar/README.md).
+
+## Star History / Star 趋势
+
+[![Star History Chart](https://api.star-history.com/svg?repos=sherry0429/dsh-dafeiyu-workspace&type=Date)](https://star-history.com/#sherry0429/dsh-dafeiyu-workspace&Date)

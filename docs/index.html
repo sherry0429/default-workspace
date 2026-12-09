@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>云·大肥鱼工作区 · 把工作区变成可追踪的云端工程</title>
-  <meta name="description" content="云·大肥鱼工作区是 DeepSeek Harness 的云工作区插件：工作区即 Git 仓库，任务即分支与 worktree，提供日历生命周期、GIT地图、云端仓库创建/接管/同步与仓库找回。">
-  <meta name="keywords" content="DeepSeek Harness,云工作区,Git 工作区,GIT地图,工作区日历,workspace-calendar,插件">
+  <title>云·大肥鱼工作区 · 跨设备继续、日历回看、分支并行</title>
+  <meta name="description" content="云·大肥鱼工作区：换设备继续开发，日历回看工作轨迹，工作区→仓库、任务→分支并行开发不破坏已有项目。DeepSeek Harness 云工作区插件。">
+  <meta name="keywords" content="DeepSeek Harness,云工作区,Git 工作区,GIT地图,工作区日历,跨设备开发,并行开发,workspace-calendar,插件">
   <meta name="author" content="云·大肥鱼工作区">
   <meta name="theme-color" content="#05080f">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="云·大肥鱼工作区 · 工作区即仓库，任务即分支">
-  <meta property="og:description" content="把 DeepSeek Harness 工作区接入 Git 与云端仓库：日历追踪生命周期，GIT地图看清本地与云端关系，任务对应独立分支与 worktree。">
+  <meta property="og:title" content="云·大肥鱼工作区 · 跨设备继续、日历回看、分支并行">
+  <meta property="og:description" content="项目不绑定一台电脑：换设备继续，日历回看做过什么，工作区→仓库、任务→分支并行开发，不破坏已有项目。">
   <meta property="og:url" content="https://sherry0429.github.io/dsh-dafeiyu-workspace/">
   <meta property="og:image" content="https://sherry0429.github.io/dsh-dafeiyu-workspace/assets/og.png">
-  <meta property="og:image:alt" content="云·大肥鱼工作区：工作区即仓库，任务即分支。">
+  <meta property="og:image:alt" content="云·大肥鱼工作区：跨设备继续、日历回看、分支并行。">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="云·大肥鱼工作区">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="云·大肥鱼工作区 · 工作区即仓库，任务即分支">
-  <meta name="twitter:description" content="DeepSeek Harness 的云工作区插件：Git 仓库、任务分支、日历生命周期与 GIT地图。">
+  <meta name="twitter:title" content="云·大肥鱼工作区 · 跨设备继续、日历回看、分支并行">
+  <meta name="twitter:description" content="DeepSeek Harness 云工作区插件：跨设备继续开发，日历回看工作轨迹，任务分支并行且不破坏已有项目。">
   <meta name="twitter:image" content="https://sherry0429.github.io/dsh-dafeiyu-workspace/assets/og.png">
-  <meta name="twitter:image:alt" content="云·大肥鱼工作区：工作区即仓库，任务即分支。">
+  <meta name="twitter:image:alt" content="云·大肥鱼工作区：跨设备继续、日历回看、分支并行。">
   <link rel="canonical" href="https://sherry0429.github.io/dsh-dafeiyu-workspace/">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -45,7 +45,7 @@
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Windows, Linux",
     "softwareVersion": "1.3.6",
-    "description": "DeepSeek Harness 的云工作区插件：工作区即 Git 仓库，任务即分支与 worktree，提供日历生命周期、GIT地图、云端仓库创建/接管/同步与仓库找回。",
+    "description": "DeepSeek Harness 的云工作区插件：跨设备继续开发，日历回看工作轨迹，工作区→仓库、任务→分支并行开发且不破坏已有项目。",
     "url": "https://sherry0429.github.io/dsh-dafeiyu-workspace/",
     "codeRepository": "https://github.com/sherry0429/dsh-dafeiyu-workspace",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
@@ -85,7 +85,7 @@
   <div class="announcement">
     <div class="wrap announcement-inner">
       <span class="live-dot" aria-hidden="true"></span>
-      <span class="announcement-text"><strong>v1.3.6</strong> · 已发布到 npm · 归档任务清理与后台任务</span>
+      <span class="announcement-text"><strong>v1.3.6</strong> · 已发布到 npm 与 GitHub Release</span>
       <a class="announcement-link" href="https://github.com/sherry0429/dsh-dafeiyu-workspace/blob/main/workspace-calendar/docs/DETAIL.md">更新说明 <svg class="icon"><use href="#i-arrow"></use></svg></a>
     </div>
   </div>
@@ -98,6 +98,7 @@
         <span class="brand-version">v1.3.6</span>
       </a>
       <div class="nav-links">
+        <a href="#core">核心</a>
         <a href="#features">能力</a>
         <a href="#preview">界面</a>
         <a href="#how">原理</a>
@@ -121,6 +122,7 @@
     </nav>
     <div class="mobile-menu" id="mobile-menu" hidden>
       <div class="wrap mobile-menu-inner">
+        <a href="#core">核心能力</a>
         <a href="#features">能力</a>
         <a href="#preview">界面</a>
         <a href="#how">原理</a>
@@ -143,10 +145,10 @@
         <div class="hero-copy">
           <div class="eyebrow hero-eyebrow"><span class="pulse" aria-hidden="true"></span> DEEPSEEK HARNESS · CLOUD WORKSPACE BUNDLE</div>
           <h1>工作区即仓库，<br><span class="grad">任务即分支。</span></h1>
-          <p class="hero-lead">云·大肥鱼工作区把每个项目接入 Git 与云端仓库：用日历追踪生命周期，用 GIT地图看清本地与云端的关系，让任务、分支、代码目录和对话始终对得上。</p>
+          <p class="hero-lead">项目不绑定一台电脑。把工作区接入 Git 与云端仓库：换设备即可继续，日历回看做过什么，任务走独立分支并行开发，不破坏已有项目。</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="#start">创建云工作区 <svg class="icon"><use href="#i-arrow"></use></svg></a>
-            <a class="btn btn-ghost" href="#features">浏览能力</a>
+            <a class="btn btn-ghost" href="#core">查看核心能力</a>
           </div>
           <div class="hero-meta">
             <span><svg class="icon"><use href="#i-check"></use></svg> 普通工作区保持原样</span>
@@ -154,12 +156,12 @@
             <span><svg class="icon"><use href="#i-cloud"></use></svg> GitHub / GitLab / 本地 Git</span>
           </div>
           <div class="hero-trust">
-            <span class="trust-label">为这些工作方式而做</span>
+            <span class="trust-label">核心能力</span>
             <div class="trust-tags">
-              <span>多项目并行</span>
-              <span>任务交接</span>
-              <span>换机复原</span>
-              <span>云端同步</span>
+              <span>跨设备继续</span>
+              <span>日历回看</span>
+              <span>并行开发</span>
+              <span>不破坏已有项目</span>
             </div>
           </div>
         </div>
@@ -287,10 +289,64 @@
       </div>
     </section>
 
+    <section class="section core" id="core">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="eyebrow">01 / 核心能力</div>
+          <h2>不绑定一台电脑，<br class="br-desktop">也不打乱已有项目。</h2>
+          <p class="section-lead">跨设备继续、日历回看、分支并行——这不是三个孤立功能，而是同一套云工作区的三种视角。</p>
+        </div>
+        <div class="core-grid">
+          <article class="core-card reveal">
+            <div class="core-top"><span class="core-num">01</span><span class="core-tag">CONTINUITY</span></div>
+            <h3>换设备，继续做。</h3>
+            <p>项目不绑定一台电脑。在另一台设备上打开 DSH，注册云工作区，即可从云端仓库继续之前的工作与创意。</p>
+            <div class="continuity-visual" aria-hidden="true">
+              <div class="continuity-row">
+                <div class="device"><i class="device-screen"><span></span></i><span class="device-label">设备 A</span></div>
+                <div class="continuity-link"><span class="link-line"></span><span class="link-cloud"><svg class="icon"><use href="#i-cloud"></use></svg></span><span class="link-line"></span></div>
+                <div class="device"><i class="device-screen"><span></span></i><span class="device-label">设备 B</span></div>
+              </div>
+              <div class="continuity-caption"><span class="status-dot ok"></span> 云端仓库 · 打开即继续</div>
+            </div>
+          </article>
+
+          <article class="core-card reveal" style="--delay:.08s">
+            <div class="core-top"><span class="core-num">02</span><span class="core-tag">CALENDAR</span></div>
+            <h3>用日历，看见做过什么。</h3>
+            <p>从创建到归档，以日历视角回看这段时间的工作区与任务；点击工作区展开任务，点击任务回到会话。</p>
+            <div class="history-visual" aria-hidden="true">
+              <div class="history-head"><span>2026年12月</span><span>最近 30 天</span></div>
+              <div class="history-chart">
+                <i style="--h:26%"></i><i style="--h:48%"></i><i style="--h:34%"></i><i style="--h:72%"></i><i style="--h:58%"></i><i style="--h:84%"></i>
+                <i style="--h:46%"></i><i style="--h:66%"></i><i style="--h:38%"></i><i style="--h:78%"></i><i style="--h:54%"></i><i style="--h:88%"></i>
+              </div>
+              <div class="history-legend"><span><i class="legend-dot blue"></i> 工作区</span><span><i class="legend-dot teal"></i> 任务</span><span><i class="legend-dot violet"></i> 归档</span></div>
+            </div>
+          </article>
+
+          <article class="core-card reveal" style="--delay:.16s">
+            <div class="core-top"><span class="core-num">03</span><span class="core-tag">PARALLEL</span></div>
+            <h3>并行开发，不破坏已有项目。</h3>
+            <p>工作区对应仓库，任务对应独立分支与 worktree。新想法走新分支，已有项目保持稳定，多个任务可以同时推进。</p>
+            <div class="parallel-visual" aria-hidden="true">
+              <div class="parallel-main"><span class="branch-dot"></span><span>main · 已有项目</span><span class="core-chip">保护</span></div>
+              <div class="parallel-list">
+                <div class="parallel-row"><span class="branch-dot"></span><span class="parallel-name">task/idea-a</span><span class="parallel-state">worktree</span></div>
+                <div class="parallel-row"><span class="branch-dot"></span><span class="parallel-name">task/idea-b</span><span class="parallel-state">worktree</span></div>
+                <div class="parallel-row"><span class="branch-dot"></span><span class="parallel-name">task/idea-c</span><span class="parallel-state">worktree</span></div>
+              </div>
+              <div class="parallel-caption">并行推进 · 不污染主分支</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section class="section problems" id="problems">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow">01 / 问题</div>
+          <div class="eyebrow">02 / 问题</div>
           <h2>项目一多，工作区就开始失控。</h2>
           <p class="section-lead">目录、分支、会话、云端仓库各自为政，交接和换机时尤其明显。</p>
         </div>
@@ -321,7 +377,7 @@
     <section class="section features" id="features">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow">02 / 能力</div>
+          <div class="eyebrow">03 / 能力</div>
           <h2>从创建到找回，<br class="br-desktop">一条完整的工作区生命周期。</h2>
           <p class="section-lead">插件只接管你明确标记为云工作区的工作区；普通工作区不会被初始化 Git，也不会写入标记。</p>
         </div>
@@ -484,7 +540,7 @@
     <section class="section preview-section" id="preview">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow">03 / 界面</div>
+          <div class="eyebrow">04 / 界面</div>
           <h2>日历、GIT地图、工作区，<br class="br-desktop">都在侧栏里。</h2>
           <p class="section-lead">不是另一个仪表盘，而是嵌在 DeepSeek Harness 里的工作流。下面是界面示意。</p>
         </div>
@@ -698,7 +754,7 @@
     <section class="section how" id="how">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow">04 / 原理</div>
+          <div class="eyebrow">05 / 原理</div>
           <h2>一条命令都不用手写。</h2>
           <p class="section-lead">插件在宿主侧完成 Git 自动化，你只需要选择目录和确认云端仓库。</p>
         </div>
@@ -790,7 +846,7 @@
     <section class="section config" id="config">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow">05 / 配置</div>
+          <div class="eyebrow">06 / 配置</div>
           <h2>按你的云端与本地环境配置。</h2>
           <p class="section-lead">在“插件 → 已安装插件 → 云·大肥鱼工作区 → 配置”中修改。所有字段都可以留空，按需启用云端能力。</p>
         </div>
@@ -833,7 +889,7 @@
     <section class="section safety" id="safety">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow">06 / 边界</div>
+          <div class="eyebrow">07 / 边界</div>
           <h2>默认安全，边界清晰。</h2>
           <p class="section-lead">插件只在你明确启用云工作区时动手；其余时间保持安静。</p>
         </div>
@@ -877,7 +933,7 @@
     <section class="section faq" id="faq">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow">07 / FAQ</div>
+          <div class="eyebrow">08 / FAQ</div>
           <h2>常见问题。</h2>
           <p class="section-lead">关于边界、Token、GitLab 与找回的简短回答。</p>
         </div>
@@ -921,7 +977,7 @@
     <section class="section start" id="start">
       <div class="wrap">
         <div class="section-head reveal">
-          <div class="eyebrow">08 / 开始</div>
+          <div class="eyebrow">09 / 开始</div>
           <h2>四步，把项目接进云端工作流。</h2>
           <p class="section-lead">插件已发布到 npm：<code>npm install dsh-dafeiyu-workspace</code>。也可以使用本仓库的 <code>workspace-calendar/</code> 目录作为本地 bundle。需要 DeepSeek Harness 桌面版与 Git，VS Code 和 GitHub Token 均为可选。</p>
         </div>
