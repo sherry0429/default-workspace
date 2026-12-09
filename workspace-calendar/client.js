@@ -690,6 +690,7 @@ window.__ModuleLoader__.load({
     }
 
     const stateStore = createStore({ status: 'loading', data: null, error: null, updatedAt: 0 })
+    const gitmapSnapshotCache = { data: null }
     const selectionStore = createStore({ workspaceId: null })
     const toastStore = createStore(null)
     const vscodeMissingStore = createStore({ open: false, message: '' })
@@ -2499,7 +2500,9 @@ window.__ModuleLoader__.load({
 
     function GitMapPanelInner(props) {
       const { t, useWorkspaces, useSessions, openVscode, startSession, pickDirectory, createWorkspace } = props
-      const [state, setState] = React.useState({ status: 'loading', data: null, error: null })
+      const [state, setState] = React.useState(() => gitmapSnapshotCache.data === null
+        ? { status: 'loading', data: null, error: null }
+        : { status: 'ready', data: gitmapSnapshotCache.data, error: null })
       const [filter, setFilter] = React.useState('managed')
       const [query, setQuery] = React.useState('')
       const [repoQuery, setRepoQuery] = React.useState('')
@@ -2516,6 +2519,7 @@ window.__ModuleLoader__.load({
         setState(current => ({ status: current.data === null ? 'loading' : 'ready', data: current.data, error: null }))
         try {
           const data = await api('gitmap', refresh ? { refresh: 1 } : {})
+          gitmapSnapshotCache.data = data
           setState({ status: 'ready', data, error: null })
         } catch (error) {
           setState(current => ({ status: current.data === null ? 'error' : 'ready', data: current.data, error: error instanceof Error ? error.message : String(error) }))

@@ -32,6 +32,7 @@ const PUSH_NOTE_TOKEN = 'dsh-git-push-note'
 const PENDING_TTL_MS = 15 * 60_000
 const GIT_INFO_TTL_MS = 15_000
 const REPO_CACHE_TTL_MS = 120_000
+const GITMAP_CACHE_TTL_MS = 10_000
 const MAX_GITHUB_PAGES = 3
 
 /** Plugin configuration shown in Plugin Manager. */
@@ -313,6 +314,9 @@ function createRuntime(ctx, config) {
   const gitInfoCache = new Map()
   const repoCache = new Map()
   const searchCache = new Map()
+  const repoSummaryCache = { at: 0, pluginRepos: 0, orphanRepos: 0, linkedRepos: 0 }
+  let repoSummaryInFlight = false
+  const gitmapCache = { at: 0, data: null }
 
   async function ensureStateLoaded() {
     if (state !== undefined) return state
@@ -1462,7 +1466,7 @@ function createRuntime(ctx, config) {
         map.set(repoFullName, {
           workspaceId: id,
           title: workspace.title,
-          createdByPlugin: managed ? record?.createdByPlugin === true : false,
+          createdByPlugin: managed ? (record?.createdByPlugin === true || record?.markerOrigin === 'created') : false,
         })
       }
     }
@@ -1535,6 +1539,39 @@ function createRuntime(ctx, config) {
     repos.sort((left, right) => String(right.pushedAt ?? right.updatedAt ?? '').localeCompare(String(left.pushedAt ?? left.updatedAt ?? '')))
     searchCache.set(cacheKey, { at: Date.now(), repos })
     return repos
+  }
+
+  /** Refresh GitHub repository counts in the background without blocking the GIT map. */
+  async function refreshRepoSummary() {
+    if (repoSummaryInFlight) return
+    repoSummaryInFlight = true
+    try {
+      const token = await resolveGithubToken()
+      if (token === '') return
+      const { owner, organization } = await githubOwnerInfo()
+      const known = await workspaceRepoIndex()
+      const repos = await listGithubRepos(owner, organization, true, new Set(known.keys()))
+      let pluginRepos = 0
+      let orphanRepos = 0
+      let linkedRepos = 0
+      for (const repo of repos) {
+        const linked = known.get(repo.fullName)
+        if (linked !== undefined) {
+          linkedRepos += 1
+          if (linked.createdByPlugin === true) repo.createdByPlugin = true
+        }
+        if (repo.createdByPlugin) pluginRepos += 1
+        if (linked === undefined && (repo.createdByPlugin || repo.markerOrigin !== null)) orphanRepos += 1
+      }
+      repoSummaryCache.at = Date.now()
+      repoSummaryCache.pluginRepos = pluginRepos
+      repoSummaryCache.orphanRepos = orphanRepos
+      repoSummaryCache.linkedRepos = linkedRepos
+    } catch (error) {
+      ctx.logger.warn(`workspace-calendar: repository summary refresh failed: ${String(error)}`)
+    } finally {
+      repoSummaryInFlight = false
+    }
   }
 
   /** Poll workspaces and sessions, assigning branches and archive times. */
@@ -2071,6 +2108,7 @@ function createRuntime(ctx, config) {
   /** Build the GIT map payload: workspace Git facts plus GitHub repositories. */
   async function gitmapPayload(refresh) {
     await ensureStateLoaded()
+    if (refresh !== true && gitmapCache.data !== null && Date.now() - gitmapCache.at < GITMAP_CACHE_TTL_MS) return gitmapCache.data
     const workspaces = ctx.workspaceRegistry.list()
     const items = await Promise.all(workspaces.map(async workspace => {
       const id = String(workspace.id)
@@ -2081,7 +2119,6 @@ function createRuntime(ctx, config) {
       const repoName = managed ? (record?.repoName ?? gitInfo.repoName) : gitInfo.repoName
       const remoteUrl = managed ? (record?.remoteUrl ?? gitInfo.remoteUrl) : gitInfo.remoteUrl
       const remoteHost = managed ? (record?.remoteHost ?? gitInfo.remoteHost) : gitInfo.remoteHost
-      const branches = managed && existsSync(workspace.path) ? await listBranches(workspace.path) : []
       const remoteInfo = parseRemoteInfo(remoteUrl)
       return {
         workspaceId: id,
@@ -2116,7 +2153,6 @@ function createRuntime(ctx, config) {
           repoName,
           branch: gitInfo.branch,
         },
-        branches,
         taskCount: workspace.sessionIds.length,
       }
     }))
@@ -2135,35 +2171,35 @@ function createRuntime(ctx, config) {
     }
     let reposError = null
     const token = await resolveGithubToken()
-    if (token !== '') {
-      try {
-        // Keep the cached catalog for the summary counts, but the Client no
-        // longer renders it; repository rows come from the search endpoint.
-        const { owner, organization } = await githubOwnerInfo()
-        const knownFullNames = new Set()
-        for (const item of items) if (typeof item.repoFullName === 'string' && item.repoFullName !== '') knownFullNames.add(item.repoFullName)
-        for (const record of Object.values(state.workspaces)) if (typeof record.repoFullName === 'string' && record.repoFullName !== '') knownFullNames.add(record.repoFullName)
-        const repos = await listGithubRepos(owner, organization, refresh, knownFullNames)
-        const byFullName = new Map()
-        for (const item of items) if (typeof item.repoFullName === 'string' && item.repoFullName !== '') byFullName.set(item.repoFullName, item)
-        for (const repo of repos) {
-          const linked = byFullName.get(repo.fullName)
-          repo.workspaceId = linked?.workspaceId ?? null
-          if (linked?.createdByPlugin === true) {
-            repo.createdByPlugin = true
-            if (repo.markerOrigin === null) repo.markerOrigin = 'created'
-          }
-        }
-        summary.pluginRepos = repos.filter(repo => repo.createdByPlugin).length
-        summary.orphanRepos = repos.filter(repo => repo.workspaceId === null && (repo.createdByPlugin || repo.markerOrigin !== null)).length
-        summary.linkedRepos = repos.filter(repo => repo.workspaceId !== null).length
-      } catch (error) {
-        reposError = String(error?.message ?? error)
-      }
-    } else {
+    if (token === '') {
       reposError = 'GitHub token is not configured'
+    } else if (repoSummaryCache.at === 0 || Date.now() - repoSummaryCache.at > REPO_CACHE_TTL_MS || refresh === true) {
+      // Refresh the remote counts off the request path; the GIT map uses the
+      // local records until the background refresh completes.
+      void refreshRepoSummary()
     }
-    return {
+    const pluginNames = new Set()
+    const orphanNames = new Set()
+    const linkedNames = new Set()
+    for (const item of items) if (typeof item.repoFullName === 'string' && item.repoFullName !== '') linkedNames.add(item.repoFullName)
+    for (const record of Object.values(state.workspaces)) {
+      if (typeof record.repoFullName !== 'string' || record.repoFullName === '') continue
+      const createdByPlugin = record.createdByPlugin === true || record.markerOrigin === 'created'
+      if (createdByPlugin) pluginNames.add(record.repoFullName)
+      if (ctx.workspaceRegistry.get(record.workspaceId) === undefined && (createdByPlugin || record.markerOrigin !== null)) {
+        orphanNames.add(record.repoFullName)
+      }
+    }
+    if (repoSummaryCache.at > 0) {
+      summary.pluginRepos = repoSummaryCache.pluginRepos
+      summary.orphanRepos = repoSummaryCache.orphanRepos
+      summary.linkedRepos = repoSummaryCache.linkedRepos
+    } else {
+      summary.pluginRepos = pluginNames.size
+      summary.orphanRepos = orphanNames.size
+      summary.linkedRepos = linkedNames.size
+    }
+    const payload = {
       ok: true,
       now: new Date().toISOString(),
       config: {
@@ -2177,6 +2213,9 @@ function createRuntime(ctx, config) {
       repos: [],
       reposError,
     }
+    gitmapCache.at = Date.now()
+    gitmapCache.data = payload
+    return payload
   }
 
   /** Return the GitHub repository catalog for the directory flow. */
