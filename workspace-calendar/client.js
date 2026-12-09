@@ -319,6 +319,10 @@ window.__ModuleLoader__.load({
       'gitmap.repo.orphanTip': '未关联仓库：该云端仓库目前没有对应的本地工作区，可以关联到现有工作区，或找回为新工作区。',
       'gitmap.repo.previous': '原工作区：{name}',
       'gitmap.repo.open': '打开',
+      'gitmap.repo.menu': '仓库操作',
+      'gitmap.repo.filterPlugin': '筛选：插件创建仓库',
+      'gitmap.repo.filterOrphan': '筛选：待找回仓库',
+      'gitmap.repo.filterClear': '清除筛选',
       'gitmap.repo.link': '关联为工作区',
       'gitmap.repo.linkTip': '关联为工作区：把这个仓库关联到一个已存在的工作区目录，不会新建工作区。',
       'gitmap.repo.recover': '找回为工作区',
@@ -642,6 +646,10 @@ window.__ModuleLoader__.load({
       'gitmap.repo.orphanTip': 'Unlinked repository: no local workspace currently points at this cloud repository; link it to an existing workspace or recover it as a new workspace.',
       'gitmap.repo.previous': 'Previous workspace: {name}',
       'gitmap.repo.open': 'Open',
+      'gitmap.repo.menu': 'Repository actions',
+      'gitmap.repo.filterPlugin': 'Filter: plugin-created repositories',
+      'gitmap.repo.filterOrphan': 'Filter: recoverable repositories',
+      'gitmap.repo.filterClear': 'Clear filter',
       'gitmap.repo.link': 'Link as workspace',
       'gitmap.repo.linkTip': 'Link as workspace: attach this repository to an existing workspace directory without creating a new workspace.',
       'gitmap.repo.recover': 'Recover as workspace',
@@ -998,7 +1006,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function FixedHint({ tip, className, label, children }) {
+    function FixedHint({ tip, className, label, children, onClick, active }) {
       const [position, setPosition] = React.useState(null)
       const ref = React.useRef(null)
       const show = () => {
@@ -1010,11 +1018,20 @@ window.__ModuleLoader__.load({
         setPosition({ left, top: rect.bottom + 6, width })
       }
       const hide = () => setPosition(null)
+      const activate = event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        onClick?.(event)
+      }
       return h(React.Fragment, null,
         h('div', {
           ref,
-          className,
+          className: `${className} ${onClick ? 'wc-gitmap-card-clickable' : ''} ${active ? 'wc-gitmap-card-active' : ''}`,
           'aria-label': label,
+          role: onClick ? 'button' : undefined,
+          tabIndex: onClick ? 0 : undefined,
+          onClick,
+          onKeyDown: onClick ? activate : undefined,
           onMouseEnter: show,
           onMouseLeave: hide,
         }, children),
@@ -2418,9 +2435,6 @@ window.__ModuleLoader__.load({
           ),
         ),
         h('div', { className: 'wc-calendar-legend' },
-          h('span', { className: 'wc-legend wc-legend-active' }, t('calendar.legend.unarchived')),
-          h('span', { className: 'wc-legend wc-legend-archived' }, t('calendar.legend.archived')),
-          h('span', { className: 'wc-legend-note' }, t('calendar.legend.default')),
           h('span', { className: 'wc-legend-note' }, t('calendar.legend.managed')),
           calendar.data?.config?.workRoot ? h('span', { className: 'wc-legend-note' }, `workRoot: ${calendar.data.config.workRoot}`) : null,
           calendar.data?.config?.githubConfigured ? h('span', { className: 'wc-legend-note' }, t('calendar.githubConfigured')) : h('span', { className: 'wc-legend-note' }, t('calendar.githubTokenMissing')),
@@ -2507,6 +2521,8 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = React.useState('')
       const [repoQuery, setRepoQuery] = React.useState('')
       const [repoResults, setRepoResults] = React.useState({ status: 'idle', items: [], error: null })
+      const [repoFilter, setRepoFilter] = React.useState(null)
+      const [repoMenu, setRepoMenu] = React.useState(null)
       const [busy, setBusy] = React.useState(null)
       const [linkTarget, setLinkTarget] = React.useState(null)
       const [linkRepos, setLinkRepos] = React.useState({ loading: false, items: [], error: null })
@@ -2551,6 +2567,30 @@ window.__ModuleLoader__.load({
         }, 450)
         return () => { cancelled = true; clearTimeout(timer) }
       }, [repoQuery])
+
+      React.useEffect(() => {
+        if (repoFilter === null) return undefined
+        let cancelled = false
+        setRepoResults({ status: 'loading', items: [], error: null })
+        void api('repos').then(result => {
+          if (cancelled) return
+          const byFullName = new Map()
+          for (const workspace of state.data?.workspaces ?? []) {
+            if (typeof workspace.repoFullName === 'string' && workspace.repoFullName !== '') byFullName.set(workspace.repoFullName, workspace)
+          }
+          const filtered = (result?.repos ?? []).map(repo => {
+            const linked = byFullName.get(repo.fullName)
+            return { ...repo, workspaceId: linked?.workspaceId ?? null, workspaceTitle: linked?.title ?? null, orphan: linked === undefined }
+          }).filter(repo => repoFilter === 'plugin'
+            ? repo.createdByPlugin === true
+            : repo.orphan && (repo.createdByPlugin || repo.markerOrigin !== null))
+          setRepoResults({ status: 'ready', items: filtered, error: result?.error ?? null })
+        }).catch(error => {
+          if (cancelled) return
+          setRepoResults({ status: 'ready', items: [], error: error instanceof Error ? error.message : String(error) })
+        })
+        return () => { cancelled = true }
+      }, [repoFilter])
 
       const prepareIntent = input => api('prepare', {
         path: input.path,
@@ -2662,11 +2702,21 @@ window.__ModuleLoader__.load({
       })
       const linkCandidates = workspaces.filter(item => item.hasGit !== true || item.remoteUrl === null || item.remoteUrl === undefined)
 
-      const summaryCard = (key, value, tone, tip) => h(FixedHint, {
+      const toggleRepoFilter = value => {
+        const next = repoFilter === value ? null : value
+        setRepoFilter(next)
+        setRepoQuery('')
+        setRepoMenu(null)
+        if (next === null) setRepoResults({ status: 'idle', items: [], error: null })
+      }
+
+      const summaryCard = (key, value, tone, tip, onClick, active) => h(FixedHint, {
         key,
         tip,
         className: `wc-gitmap-card wc-gitmap-card-${tone}`,
         label: t(`gitmap.summary.${key}`),
+        onClick,
+        active,
       },
         h('div', { className: 'wc-gitmap-card-value' }, String(value ?? 0)),
         h('div', { className: 'wc-gitmap-card-label' }, t(`gitmap.summary.${key}`)),
@@ -2748,15 +2798,39 @@ window.__ModuleLoader__.load({
           ),
         ),
         h('div', { className: 'wc-gitmap-row-actions' },
-          h(TextButton, { tone: 'default', onClick: () => window.open(repo.htmlUrl, '_blank', 'noopener,noreferrer') }, h(ExternalIcon, { size: 14 }), t('gitmap.repo.open')),
-          repo.orphan
-            ? h(Hint, { text: t('gitmap.repo.linkTip'), align: 'right', up: true },
-              h(TextButton, { tone: 'primary', onClick: () => setRepoLink(repo) }, h(LinkIcon, { size: 14 }), t('gitmap.repo.link')))
-            : null,
-          repo.orphan
-            ? h(Hint, { text: t('gitmap.repo.recoverTip'), align: 'right', up: true },
-              h(TextButton, { tone: 'default', onClick: () => setFlow({ open: true, presetRepo: repo }) }, h(RecoverIcon, { size: 14 }), t('gitmap.repo.recover')))
-            : null,
+          h(IconButton, {
+            label: t('gitmap.repo.menu'),
+            onClick: event => {
+              event.stopPropagation()
+              setRepoMenu(repoMenu?.fullName === repo.fullName ? null : repo)
+            },
+          }, h(MoreIcon, { size: 15 })),
+          repoMenu?.fullName === repo.fullName ? h(React.Fragment, null,
+            h('div', { className: 'wc-menu-backdrop', onClick: () => setRepoMenu(null) }),
+            h('div', { className: 'wc-menu', role: 'menu', onClick: event => event.stopPropagation() },
+              h('button', {
+                type: 'button',
+                className: 'wc-menu-item',
+                onClick: () => { setRepoMenu(null); window.open(repo.htmlUrl, '_blank', 'noopener,noreferrer') },
+              }, h(ExternalIcon, { size: 14 }), t('gitmap.repo.open')),
+              repo.orphan
+                ? h('button', {
+                  type: 'button',
+                  className: 'wc-menu-item',
+                  title: t('gitmap.repo.linkTip'),
+                  onClick: () => { setRepoMenu(null); setRepoLink(repo) },
+                }, h(LinkIcon, { size: 14 }), t('gitmap.repo.link'))
+                : null,
+              repo.orphan
+                ? h('button', {
+                  type: 'button',
+                  className: 'wc-menu-item',
+                  title: t('gitmap.repo.recoverTip'),
+                  onClick: () => { setRepoMenu(null); setFlow({ open: true, presetRepo: repo }) },
+                }, h(RecoverIcon, { size: 14 }), t('gitmap.repo.recover'))
+                : null,
+            ),
+          ) : null,
         ),
       )
 
@@ -2784,12 +2858,12 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'wc-link', onClick: () => { void load(true) } }, t('gitmap.retry')),
         ) : null,
         h('div', { className: 'wc-gitmap-summary' },
-          summaryCard('github', summary.githubCloud, 'github'),
-          summaryCard('gitlab', summary.gitlabCloud, 'gitlab'),
-          summaryCard('local', summary.localGit, 'local'),
-          summaryCard('none', summary.noGit, 'none'),
-          summaryCard('pluginRepos', summary.pluginRepos, 'plugin', t('gitmap.summary.pluginReposTip')),
-          summaryCard('orphanRepos', summary.orphanRepos, 'orphan', t('gitmap.summary.orphanReposTip')),
+          summaryCard('github', summary.githubCloud, 'github', undefined, () => setFilter(filter === 'github' ? 'managed' : 'github'), filter === 'github'),
+          summaryCard('gitlab', summary.gitlabCloud, 'gitlab', undefined, () => setFilter(filter === 'gitlab' ? 'managed' : 'gitlab'), filter === 'gitlab'),
+          summaryCard('local', summary.localGit, 'local', undefined, () => setFilter(filter === 'local' ? 'managed' : 'local'), filter === 'local'),
+          summaryCard('none', summary.noGit, 'none', undefined, () => setFilter(filter === 'none' ? 'managed' : 'none'), filter === 'none'),
+          summaryCard('pluginRepos', summary.pluginRepos, 'plugin', t('gitmap.summary.pluginReposTip'), () => toggleRepoFilter('plugin'), repoFilter === 'plugin'),
+          summaryCard('orphanRepos', summary.orphanRepos, 'orphan', t('gitmap.summary.orphanReposTip'), () => toggleRepoFilter('orphan'), repoFilter === 'orphan'),
         ),
         h('div', { className: 'wc-gitmap-toolbar' },
           h('div', { className: 'wc-calendar-filter', role: 'group', 'aria-label': t('gitmap.filter.label') },
@@ -2824,12 +2898,22 @@ window.__ModuleLoader__.load({
                 value: repoQuery,
                 placeholder: t('gitmap.repo.searchPlaceholder'),
                 disabled: data?.config?.githubConfigured !== true,
-                onChange: event => setRepoQuery(event.target.value),
+                onChange: event => {
+                  setRepoQuery(event.target.value)
+                  setRepoFilter(null)
+                  setRepoMenu(null)
+                },
               }),
               repoResults.status === 'loading'
                 ? h('span', { className: 'wc-gitmap-search-status' }, h(Spinner, { size: 14 }), t('gitmap.repo.searchLoading'))
                 : null,
             ),
+            repoFilter !== null
+              ? h('div', { className: 'wc-gitmap-filter-note' },
+                h('span', null, repoFilter === 'plugin' ? t('gitmap.repo.filterPlugin') : t('gitmap.repo.filterOrphan')),
+                h('button', { type: 'button', className: 'wc-link', onClick: () => toggleRepoFilter(repoFilter) }, t('gitmap.repo.filterClear')),
+              )
+              : null,
             data?.config?.githubConfigured !== true
               ? h('div', { className: 'wc-gitmap-hint' }, t('gitmap.repo.noToken'))
               : repoResults.status === 'idle'
@@ -3360,17 +3444,20 @@ window.__ModuleLoader__.load({
       .wc-gitmap-card-none .wc-gitmap-card-value { color: var(--dsw-alias-label-secondary); }
       .wc-gitmap-card-plugin .wc-gitmap-card-value { color: var(--dsw-alias-state-success-primary); }
       .wc-gitmap-card-orphan .wc-gitmap-card-value { color: var(--dsw-alias-state-warn-primary); }
+      .wc-gitmap-card-clickable { cursor: pointer; }
+      .wc-gitmap-card-active { border-color: var(--dsw-alias-brand-primary); box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary); }
       .wc-gitmap-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
       .wc-gitmap-search { width: 220px; margin-top: 0; }
       .wc-gitmap-searchbar { display: flex; align-items: center; gap: 8px; }
       .wc-gitmap-repo-search { flex: 1 1 auto; width: auto; min-width: 200px; margin-top: 0; }
       .wc-gitmap-search-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
       .wc-gitmap-hint { padding: 4px 0; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap-filter-note { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 11px; color: var(--dsw-alias-label-secondary); }
       .wc-gitmap-orphan { color: var(--dsw-alias-state-warn-primary); }
       .wc-gitmap-scroll { flex: 1; overflow: auto; min-height: 0; padding-bottom: 18px; }
       .wc-gitmap-section { margin-bottom: 16px; }
       .wc-gitmap-section-title { margin: 4px 0 8px; font-size: 13px; font-weight: 650; }
-      .wc-gitmap-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px; margin-bottom: 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); }
+      .wc-gitmap-row { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 10px; margin-bottom: 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-layer-1); }
       .wc-gitmap-row-main { flex: 1 1 auto; min-width: 0; }
       .wc-gitmap-row-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
       .wc-gitmap-row-sub { margin-top: 3px; font-size: 10px; color: var(--dsw-alias-label-secondary); word-break: break-all; }

@@ -1550,7 +1550,9 @@ function createRuntime(ctx, config) {
       if (token === '') return
       const { owner, organization } = await githubOwnerInfo()
       const known = await workspaceRepoIndex()
-      const repos = await listGithubRepos(owner, organization, true, new Set(known.keys()))
+      const knownFullNames = new Set(known.keys())
+      for (const record of Object.values(state.workspaces)) if (typeof record.repoFullName === 'string' && record.repoFullName !== '') knownFullNames.add(record.repoFullName)
+      const repos = await listGithubRepos(owner, organization, true, knownFullNames)
       let pluginRepos = 0
       let orphanRepos = 0
       let linkedRepos = 0
@@ -2220,13 +2222,16 @@ function createRuntime(ctx, config) {
 
   /** Return the GitHub repository catalog for the directory flow. */
   async function reposPayload(refresh) {
+    await ensureStateLoaded()
     const token = await resolveGithubToken()
     if (token === '') {
       return { ok: true, configured: false, owner: githubOwner, repos: [], error: 'GitHub token is not configured' }
     }
     try {
       const { owner, organization } = await githubOwnerInfo()
-      const repos = await listGithubRepos(owner, organization, refresh, new Set())
+      const knownFullNames = new Set()
+      for (const record of Object.values(state.workspaces)) if (typeof record.repoFullName === 'string' && record.repoFullName !== '') knownFullNames.add(record.repoFullName)
+      const repos = await listGithubRepos(owner, organization, refresh, knownFullNames)
       return { ok: true, configured: true, owner, repos, error: null }
     } catch (error) {
       return { ok: true, configured: true, owner: githubOwner, repos: [], error: String(error?.message ?? error) }
