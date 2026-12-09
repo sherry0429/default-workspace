@@ -4066,7 +4066,7 @@ window.__ModuleLoader__.load({
       .wc-gitmap-row-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 5px; font-size: 10px; color: var(--dsw-alias-label-secondary); }
       .wc-gitmap-repo { color: var(--dsw-alias-brand-primary); }
       .wc-gitmap-row-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: 0 0 auto; max-width: 48%; }
-      @keyframes wc-flow { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+      @keyframes wc-flow { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
       .wc-workspace-syncing { position: relative; overflow: hidden; }
       .wc-workspace-syncing::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent) 50%, transparent 100%); background-size: 200% 100%; animation: wc-flow 1.4s linear infinite; pointer-events: none; }
       .wc-gitmap-row-busy { overflow: hidden; }
