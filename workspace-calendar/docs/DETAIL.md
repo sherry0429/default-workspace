@@ -15,6 +15,10 @@ This bundle turns selected DeepSeek Harness workspaces into cloud workspaces, ke
 - **Background tasks**: remote/session cleanup retries and background sync runs are listed per workspace in the GIT map. Click a workspace row to expand its background tasks, see progress/status, and stop a queued or running task. Workspaces with active background work show a flowing highlight; workspace sync also animates the row, and the calendar drawer shows a spinner and progress bar while a sync runs.
 - **VS Code integration**: the task button opens the task's branch worktree in VS Code. It first tries the configured command and `code`, then, on macOS, the app bundle's `code` binary and finally `open -a` so an installed app works without the shell command. If no launcher is found, the UI explains how to install VS Code or its shell command.
 
+## Localization
+
+The plugin follows the DeepSeek Harness display language (Settings → General → Language). Its interface copy is available in Simplified Chinese, English, Japanese, Spanish, French, German, Russian, and Brazilian Portuguese, and the plugin title/description shown in the plugin manager is localized the same way. Technical Git output and error details returned by the host may remain in English.
+
 ## Workspace types
 
 | Type | Git automation | Cloud repository | Calendar | GIT map |
