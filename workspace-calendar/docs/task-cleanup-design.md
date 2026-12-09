@@ -324,10 +324,11 @@ deleteTask(sessionId, { force, dryRun }):
 
 补充规则：
 
-- **默认分支识别**：优先使用 `git symbolic-ref refs/remotes/origin/HEAD`，失败时回退到 `main`、`master`，再回退到工作区当前分支。默认分支永远不删除。
-- **共享判断**：在同一工作区的所有任务中查找 `branch` 相同且 `deletedAt` 为空的其他任务。跨工作区不共享分支（分支属于各自仓库）。
+- **默认分支识别**：优先使用 `git symbolic-ref refs/remotes/origin/HEAD`，失败时回退到 `git ls-remote --symref origin HEAD`、`main`、`master`，再回退到工作区当前分支。默认分支永远不删除。
+- **共享判断**：默认在同一工作区的所有任务中查找 `branch` 相同且 `deletedAt` 为空的其他任务。若多个工作区注册指向同一 Git 仓库根（例如嵌套目录），应按仓库根聚合检查，避免删除另一个工作区仍在使用的分支。
 - **工作树共享判断**：检查其他未删除任务的 `worktreePath` 是否与当前任务的工作树相同；同时检查 `git worktree list --porcelain` 中该路径是否被其他分支/任务使用。
 - **主工作区保护**：`worktreePath === workspace.path` 时不能 `git worktree remove`；如果当前分支就是任务分支，只有在工作区干净时才能 `git checkout <default>` 后删除分支。
+- **孤儿工作树**：如果分支在某个工作树中检出，但该工作树不属于任何未删除任务，可视为孤儿工作树，先 `git worktree remove`（必要时 `--force`）再继续；否则按“在其他工作树检出”阻断。
 - **锁定工作树**：`git worktree remove --force` 仍可能因 locked 失败；可先 `git worktree unlock <path>`，再重试。设计上把它归入 `worktree-remove-failed`，返回可读错误。
 - **分支名校验**：删除前用 `git check-ref-format --branch <branch>` 校验，避免状态中的异常名称传给 Git。
 
@@ -691,6 +692,21 @@ gitmap.summary.pendingCleanup
 10. 批量清理单个失败不回滚已成功任务，结果可读。
 11. 删除操作日志包含任务、分支、本地/远端结果，不包含 token。
 12. 中英文界面文案完整。
+
+### 13.1 测试场景
+
+- 临时 Git 仓库中创建任务分支和工作树，归档后删除，断言本地分支、工作树、远端分支均被清理。
+- 未归档任务调用删除，断言返回 `task-not-archived`，状态不变。
+- 两个任务共享同一分支/工作树，删除其中一个，断言分支和工作树保留，另一个任务仍可打开。
+- 任务分支为 `main`/默认分支，删除任务，断言分支保留，任务隐藏。
+- 工作树有未提交修改，未 force 时阻断；force 后删除成功。
+- 分支有未合并提交，未 force 时阻断；force 后 `-D` 成功。
+- 分支在主工作区检出且工作区干净，删除后主工作区切回默认分支；工作区脏时阻断。
+- 远端删除失败（模拟网络/认证错误），断言本地清理完成、`remotePending` 写入、后台重试成功后清除。
+- 重复删除、并发删除同一任务，断言幂等且无 Git 错误。
+- 删除后执行 `tick()` 和重启插件，断言任务不会被重建。
+- 批量清理包含成功、失败、跳过三类任务，断言成功项不回滚，失败项可读。
+- 分支名包含 Unicode、斜杠、空格替换后的字符，断言删除命令参数安全。
 
 ## 14. 待确认问题
 
