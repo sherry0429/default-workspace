@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sherry0429.github.io/default-workspace/sitemap.xml
