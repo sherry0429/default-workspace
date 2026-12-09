@@ -145,6 +145,27 @@ window.__ModuleLoader__.load({
       'toast.workspaceDeleteFailed': '删除工作区失败：{message}',
       'calendar.drawer.deleteTask': '删除任务',
       'gitmap.summary.pendingCleanup': '待清理 {n}',
+      'toast.syncStarted': '同步已在后台开始',
+      'toast.syncAlreadyRunning': '该工作区已有同步任务',
+      'toast.backgroundCancelled': '后台任务已停止',
+      'toast.backgroundCancelFailed': '停止后台任务失败：{message}',
+      'calendar.drawer.syncing': '同步中…',
+      'calendar.drawer.syncProgress': '已推送 {done}/{total} 个分支',
+      'gitmap.background.title': '后台任务',
+      'gitmap.background.empty': '暂无后台任务',
+      'gitmap.background.sync': '同步到远程',
+      'gitmap.background.remoteCleanup': '清理远端分支',
+      'gitmap.background.sessionCleanup': '清理会话文件',
+      'gitmap.background.queued': '等待中',
+      'gitmap.background.running': '运行中',
+      'gitmap.background.done': '已完成',
+      'gitmap.background.failed': '失败',
+      'gitmap.background.cancelled': '已取消',
+      'gitmap.background.cancel': '停止',
+      'gitmap.background.progress': '{done}/{total}',
+      'gitmap.background.nextRetry': '下次重试：{time}',
+      'gitmap.background.branch': '分支：{branch}',
+      'gitmap.background.session': '会话：{id}',
       'calendar.title': '工作区日历',
       'calendar.subtitle': '按创建与归档时间浏览工作区；点击工作区查看任务。',
       'calendar.prev': '上个月',
@@ -516,6 +537,27 @@ window.__ModuleLoader__.load({
       'toast.workspaceDeleteFailed': 'Delete workspace failed: {message}',
       'calendar.drawer.deleteTask': 'Delete task',
       'gitmap.summary.pendingCleanup': 'Pending cleanup {n}',
+      'toast.syncStarted': 'Sync started in the background',
+      'toast.syncAlreadyRunning': 'A sync task is already running for this workspace',
+      'toast.backgroundCancelled': 'Background task stopped',
+      'toast.backgroundCancelFailed': 'Stop background task failed: {message}',
+      'calendar.drawer.syncing': 'Syncing…',
+      'calendar.drawer.syncProgress': 'Pushed {done}/{total} branches',
+      'gitmap.background.title': 'Background tasks',
+      'gitmap.background.empty': 'No background tasks',
+      'gitmap.background.sync': 'Sync to remote',
+      'gitmap.background.remoteCleanup': 'Clean up remote branch',
+      'gitmap.background.sessionCleanup': 'Clean up session file',
+      'gitmap.background.queued': 'Queued',
+      'gitmap.background.running': 'Running',
+      'gitmap.background.done': 'Done',
+      'gitmap.background.failed': 'Failed',
+      'gitmap.background.cancelled': 'Cancelled',
+      'gitmap.background.cancel': 'Stop',
+      'gitmap.background.progress': '{done}/{total}',
+      'gitmap.background.nextRetry': 'Next retry: {time}',
+      'gitmap.background.branch': 'Branch: {branch}',
+      'gitmap.background.session': 'Session: {id}',
       'calendar.title': 'Workspace calendar',
       'calendar.subtitle': 'Browse workspace lifetimes by creation and archive time; click a workspace for its tasks.',
       'calendar.prev': 'Previous month',
@@ -1852,7 +1894,7 @@ window.__ModuleLoader__.load({
         renderSlot, renderFactorySlot,
         useSectionScroller, useDirectoryFlow, t,
         openTask, startSession, createWorkspace, renameWorkspace, deleteWorkspace,
-        archiveWorkspace, restoreWorkspace, syncWorkspace, openVscode, selectCalendar, selectGitmap, refresh,
+        archiveWorkspace, restoreWorkspace, syncWorkspace, syncStart, openVscode, selectCalendar, selectGitmap, refresh,
         promoteWorkspace, demoteWorkspace, linkWorkspace, cloudRepos,
         archiveTask, restoreTask,
         deleteTask, cleanupWorkspace, deleteCloudWorkspace, taskDeleteInfo,
@@ -1884,6 +1926,7 @@ window.__ModuleLoader__.load({
       const [linkTarget, setLinkTarget] = React.useState(null)
       const [linkRepos, setLinkRepos] = React.useState({ loading: false, items: [], error: null })
       const [busy, setBusy] = React.useState(null)
+      const [syncPending, setSyncPending] = React.useState({})
       const [draft, setDraft] = React.useState('')
       const sectionScroller = useSectionScroller?.()
       const hostById = React.useMemo(() => {
@@ -2121,6 +2164,7 @@ window.__ModuleLoader__.load({
         const host = hostById.get(workspace.workspaceId)
         const expandedHere = expanded[workspace.workspaceId] ?? false
         const workspaceArchived = host?.archivedAt !== undefined && host?.archivedAt !== null
+        const syncing = syncPending[workspace.workspaceId] === true || (host?.background ?? []).some(task => task.kind === 'sync' && (task.status === 'queued' || task.status === 'running'))
         const rawTasks = (host?.tasks ?? workspace.sessionIds.map(sessionId => ({
           sessionId,
           createdAt: null,
@@ -2148,7 +2192,7 @@ window.__ModuleLoader__.load({
         const archived = workspaceArchived
         return h('div', { key: workspace.workspaceId, className: 'wc-workspace' },
           h('div', {
-            className: `wc-workspace-row ${expandedHere ? 'wc-workspace-open' : ''}`,
+            className: `wc-workspace-row ${expandedHere ? 'wc-workspace-open' : ''} ${syncing ? 'wc-workspace-syncing' : ''}`,
             role: 'treeitem',
             'aria-expanded': expandedHere,
             onClick: () => setExpanded(current => ({ ...current, [workspace.workspaceId]: !expandedHere })),
@@ -2162,10 +2206,6 @@ window.__ModuleLoader__.load({
             archived ? h('span', { className: 'wc-badge wc-badge-archived' }, t('workspace.archived')) : null,
             host?.pathMissing ? h('span', { className: 'wc-badge wc-badge-error' }, t('workspace.missing')) : null,
             h('span', { className: 'wc-workspace-actions', onClick: event => { event.stopPropagation() } },
-              h(IconButton, {
-                label: t('workspace.calendar'),
-                onClick: () => { selectionStore.set({ workspaceId: workspace.workspaceId }); selectCalendar(workspace.workspaceId) },
-              }, h(CalendarIcon, { size: 15 })),
               h(IconButton, {
                 label: t('workspace.newTask'),
                 onClick: () => startSession(workspace.workspaceId),
@@ -2205,15 +2245,27 @@ window.__ModuleLoader__.load({
                 : h('button', { type: 'button', className: 'wc-menu-item', onClick: () => { setMenu(null); openWorkspaceModal('archive', workspace.workspaceId, workspace.title) } },
                   h(ArchiveIcon, { size: 14 }), t('workspace.archive')),
               h('button', {
-                type: 'button', className: 'wc-menu-item', disabled: busy === `sync:${workspace.workspaceId}`,
+                type: 'button', className: 'wc-menu-item', disabled: syncing,
                 onClick: () => {
                   setMenu(null)
-                  void runAction(`sync:${workspace.workspaceId}`, async () => {
-                    try {
-                      const result = await syncWorkspace(workspace.workspaceId)
-                      const message = syncResultMessage(t, result)
-                      notify(message.text, message.tone)
-                    } catch (error) { showError(error, `${t('toast.syncFailed')}: `) }
+                  setSyncPending(current => ({ ...current, [workspace.workspaceId]: true }))
+                  window.setTimeout(() => {
+                    setSyncPending(current => {
+                      const next = { ...current }
+                      delete next[workspace.workspaceId]
+                      return next
+                    })
+                  }, 6_000)
+                  void syncStart(workspace.workspaceId).then(result => {
+                    notify(result?.alreadyRunning ? t('toast.syncAlreadyRunning') : t('toast.syncStarted'))
+                    void refresh()
+                  }).catch(error => {
+                    setSyncPending(current => {
+                      const next = { ...current }
+                      delete next[workspace.workspaceId]
+                      return next
+                    })
+                    showError(error, `${t('toast.syncFailed')}: `)
                   })
                 },
               }, h(SyncIcon, { size: 14 }), t('workspace.sync')),
@@ -2616,7 +2668,7 @@ window.__ModuleLoader__.load({
     function CalendarPanel(props) {
       const {
         useWorkspaces, useSessions, t,
-        openTask, openVscode, archiveWorkspace, restoreWorkspace, syncWorkspace, refresh, selectCalendar,
+        openTask, openVscode, archiveWorkspace, restoreWorkspace, syncWorkspace, syncStart, refresh, selectCalendar,
         startSession, archiveTask, restoreTask, assignBranch, deleteTask, taskDeleteInfo,
       } = props
       const calendar = useStore(stateStore)
@@ -2626,6 +2678,7 @@ window.__ModuleLoader__.load({
       const [month, setMonth] = React.useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1) })
       const [filter, setFilter] = React.useState('unarchived')
       const [busy, setBusy] = React.useState(null)
+      const [syncPending, setSyncPending] = React.useState(false)
       const [deleteTarget, setDeleteTarget] = React.useState(null)
       const hostById = React.useMemo(() => {
         const map = new Map()
@@ -2635,6 +2688,9 @@ window.__ModuleLoader__.load({
       const dayNames = [t('calendar.weekday.sun'), t('calendar.weekday.mon'), t('calendar.weekday.tue'), t('calendar.weekday.wed'), t('calendar.weekday.thu'), t('calendar.weekday.fri'), t('calendar.weekday.sat')]
       const now = new Date()
       const selectedHost = selection.workspaceId === null ? undefined : hostById.get(selection.workspaceId)
+      const syncTasks = (selectedHost?.background ?? []).filter(task => task.kind === 'sync' && (task.status === 'queued' || task.status === 'running'))
+      const syncing = syncPending || syncTasks.length > 0
+      const syncTask = syncTasks[0]
       React.useEffect(() => {
         if (selection.workspaceId !== null && calendar.data !== null && selectedHost === undefined) {
           selectionStore.set({ workspaceId: null })
@@ -2713,16 +2769,32 @@ window.__ModuleLoader__.load({
               },
             }, h(ArchiveIcon, { size: 14 }), t(selectedHost.archivedAt ? 'calendar.drawer.restore' : 'calendar.drawer.archive')),
             h(TextButton, {
-              tone: 'default', disabled: busy === 'sync',
+              tone: 'default', disabled: syncing,
               onClick: () => {
-                setBusy('sync')
-                void syncWorkspace(selectedHost.workspaceId).then(result => {
-                  const message = syncResultMessage(t, result)
-                  notify(message.text, message.tone)
-                }).catch(error => showError(error, `${t('toast.syncFailed')}: `)).finally(() => setBusy(null))
+                setSyncPending(true)
+                window.setTimeout(() => setSyncPending(false), 6_000)
+                void syncStart(selectedHost.workspaceId).then(result => {
+                  notify(result?.alreadyRunning ? t('toast.syncAlreadyRunning') : t('toast.syncStarted'))
+                  void refresh()
+                }).catch(error => {
+                  setSyncPending(false)
+                  showError(error, `${t('toast.syncFailed')}: `)
+                })
               },
-            }, h(SyncIcon, { size: 14 }), t('calendar.drawer.sync')),
+            }, syncing ? h(Spinner, { size: 14 }) : h(SyncIcon, { size: 14 }), syncing ? t('calendar.drawer.syncing') : t('calendar.drawer.sync')),
           ),
+          syncing ? h('div', { className: 'wc-drawer-sync-progress' },
+            h('div', { className: 'wc-progress' },
+              h('div', {
+                className: 'wc-progress-fill',
+                style: { width: syncTask?.progress?.total > 0 ? `${Math.round((syncTask.progress.done / syncTask.progress.total) * 100)}%` : '8%' },
+              }),
+            ),
+            h('div', { className: 'wc-modal-note' }, t('calendar.drawer.syncProgress', {
+              done: syncTask?.progress?.done ?? 0,
+              total: syncTask?.progress?.total ?? 0,
+            })),
+          ) : null,
           h('div', { className: 'wc-drawer-section' },
             h('div', { className: 'wc-drawer-section-title' }, t('calendar.drawer.tasks')),
             (selectedHost.tasks ?? []).length === 0
@@ -2865,7 +2937,7 @@ window.__ModuleLoader__.load({
     }
 
     function GitMapPanelInner(props) {
-      const { t, useWorkspaces, useSessions, openVscode, startSession, pickDirectory, createWorkspace } = props
+      const { t, useWorkspaces, useSessions, openVscode, startSession, pickDirectory, createWorkspace, syncStart, cancelBackgroundTask } = props
       const [state, setState] = React.useState(() => gitmapSnapshotCache.data === null
         ? { status: 'loading', data: null, error: null }
         : { status: 'ready', data: gitmapSnapshotCache.data, error: null })
@@ -2884,6 +2956,14 @@ window.__ModuleLoader__.load({
       const [repoLinkWorkspace, setRepoLinkWorkspace] = React.useState(null)
       const [flow, setFlow] = React.useState({ open: false, presetRepo: null })
       const [confirm, setConfirm] = React.useState(null)
+      const [expandedWorkspace, setExpandedWorkspace] = React.useState(null)
+      const [syncPending, setSyncPending] = React.useState({})
+      const pluginState = useStore(stateStore)
+      const backgroundById = React.useMemo(() => {
+        const map = new Map()
+        for (const item of pluginState.data?.workspaces ?? []) map.set(item.workspaceId, item.background ?? [])
+        return map
+      }, [pluginState.data])
 
       const load = React.useCallback(async (refresh = false) => {
         setState(current => ({ status: current.data === null ? 'loading' : 'ready', data: current.data, error: null }))
@@ -3016,16 +3096,25 @@ window.__ModuleLoader__.load({
       }
 
       const sync = async workspaceId => {
-        setBusy(`sync:${workspaceId}`)
+        setSyncPending(current => ({ ...current, [workspaceId]: true }))
+        window.setTimeout(() => {
+          setSyncPending(current => {
+            const next = { ...current }
+            delete next[workspaceId]
+            return next
+          })
+        }, 6_000)
         try {
-          const result = await api('sync', { workspaceId })
-          const message = syncResultMessage(t, result)
-          notify(message.text, message.tone)
+          const result = await syncStart(workspaceId)
+          notify(result?.alreadyRunning ? t('toast.syncAlreadyRunning') : t('toast.syncStarted'))
           await load(true)
         } catch (error) {
+          setSyncPending(current => {
+            const next = { ...current }
+            delete next[workspaceId]
+            return next
+          })
           showError(error, `${t('toast.syncFailed')}: `)
-        } finally {
-          setBusy(null)
         }
       }
 
@@ -3098,14 +3187,90 @@ window.__ModuleLoader__.load({
         h('div', { className: 'wc-gitmap-card-label' }, t(`gitmap.summary.${key}`)),
       )
 
+      const backgroundLabel = task => task.kind === 'sync'
+        ? t('gitmap.background.sync')
+        : task.kind === 'remote-cleanup'
+          ? t('gitmap.background.remoteCleanup')
+          : t('gitmap.background.sessionCleanup')
+
+      const backgroundStatus = task => t(`gitmap.background.${task.status}`)
+
+      const cancelBackground = task => {
+        void cancelBackgroundTask(task.id).then(() => {
+          notify(t('toast.backgroundCancelled'))
+          setSyncPending(current => {
+            const next = { ...current }
+            delete next[task.workspaceId]
+            return next
+          })
+          void load(true)
+        }).catch(error => showError(error, `${t('toast.backgroundCancelFailed')}: `))
+      }
+
+      const backgroundTaskRow = task => {
+        const total = task.progress?.total ?? 0
+        const done = task.progress?.done ?? 0
+        const percent = total > 0 ? Math.round((done / total) * 100) : 0
+        const cancelable = task.cancelable === true && (task.status === 'queued' || task.status === 'running')
+        return h('div', { key: task.id, className: 'wc-gitmap-sub-row' },
+          h('div', { className: 'wc-gitmap-sub-main' },
+            h('div', { className: 'wc-gitmap-sub-title' },
+              backgroundLabel(task),
+              h('span', { className: `wc-badge ${task.status === 'failed' ? 'wc-badge-error' : task.status === 'done' ? 'wc-badge-cloud' : 'wc-badge-archived'}` }, backgroundStatus(task)),
+            ),
+            task.detail?.branch ? h('div', { className: 'wc-gitmap-sub-detail' }, t('gitmap.background.branch', { branch: task.detail.branch })) : null,
+            task.detail?.sessionId ? h('div', { className: 'wc-gitmap-sub-detail' }, t('gitmap.background.session', { id: task.detail.sessionId })) : null,
+            task.kind === 'sync' ? h('div', { className: 'wc-progress' },
+              h('div', { className: 'wc-progress-fill', style: { width: `${percent}%` } }),
+            ) : null,
+            task.kind === 'sync' ? h('div', { className: 'wc-modal-note' }, t('gitmap.background.progress', { done, total })) : null,
+            task.nextRetryAt ? h('div', { className: 'wc-modal-note' }, t('gitmap.background.nextRetry', { time: formatDateTime(task.nextRetryAt) })) : null,
+            task.error ? h('div', { className: 'wc-error' }, task.error) : null,
+          ),
+          cancelable ? h(TextButton, {
+            tone: 'default',
+            onClick: event => { event.stopPropagation(); cancelBackground(task) },
+          }, t('gitmap.background.cancel')) : null,
+        )
+      }
+
+      const backgroundPanel = item => {
+        const tasks = backgroundById.get(item.workspaceId) ?? []
+        return h('div', { className: 'wc-gitmap-background', onClick: event => event.stopPropagation() },
+          h('div', { className: 'wc-gitmap-sub-head' },
+            t('gitmap.background.title'),
+            h('span', { className: 'wc-gitmap-sub-count' }, String(tasks.length)),
+          ),
+          tasks.length === 0
+            ? h('div', { className: 'wc-gitmap-sub-empty' }, t('gitmap.background.empty'))
+            : tasks.map(backgroundTaskRow),
+        )
+      }
+
       const workspaceRow = item => {
         const status = cloudStatusOf(item)
         const managed = item.managed === true
         const workspaceBusy = typeof busy === 'string' && busy.endsWith(`:${item.workspaceId}`)
+        const background = backgroundById.get(item.workspaceId) ?? []
+        const backgroundActive = background.some(task => task.status === 'queued' || task.status === 'running')
+        const syncing = backgroundActive || syncPending[item.workspaceId] === true
+        const expanded = expandedWorkspace === item.workspaceId
         const repoUrl = item.webUrl ?? (item.repoFullName && item.remoteHost === 'github'
           ? `https://github.com/${item.repoFullName}`
           : item.remoteUrl)
-        return h('div', { key: item.workspaceId, className: 'wc-gitmap-row' },
+        return h(React.Fragment, { key: item.workspaceId },
+          h('div', {
+            className: `wc-gitmap-row ${syncing ? 'wc-gitmap-row-busy' : ''} ${expanded ? 'wc-gitmap-row-expanded' : ''}`,
+            role: 'button',
+            tabIndex: 0,
+            'aria-expanded': expanded,
+            onClick: () => setExpandedWorkspace(current => current === item.workspaceId ? null : item.workspaceId),
+            onKeyDown: event => {
+              if (event.key !== 'Enter' && event.key !== ' ') return
+              event.preventDefault()
+              setExpandedWorkspace(current => current === item.workspaceId ? null : item.workspaceId)
+            },
+          },
           h('div', { className: 'wc-gitmap-row-main' },
             h('div', { className: 'wc-gitmap-row-title' },
               item.title,
@@ -3121,6 +3286,7 @@ window.__ModuleLoader__.load({
             ),
           ),
           h('div', { className: 'wc-gitmap-row-actions' },
+            h('span', { className: 'wc-gitmap-expand', 'aria-hidden': true }, expanded ? '▾' : '▸'),
             h(IconButton, {
               label: t('gitmap.workspace.menu'),
               disabled: workspaceBusy,
@@ -3131,7 +3297,7 @@ window.__ModuleLoader__.load({
               },
             }, workspaceBusy ? h(Spinner, { size: 14 }) : h(MoreIcon, { size: 15 })),
             workspaceMenu === item.workspaceId ? h(React.Fragment, null,
-              h('div', { className: 'wc-menu-backdrop', onClick: () => setWorkspaceMenu(null) }),
+              h('div', { className: 'wc-menu-backdrop', onClick: event => { event.stopPropagation(); setWorkspaceMenu(null) } }),
               h('div', { className: 'wc-menu', role: 'menu', onClick: event => event.stopPropagation() },
                 managed
                   ? h('button', {
@@ -3189,6 +3355,8 @@ window.__ModuleLoader__.load({
               ),
             ) : null,
           ),
+        ),
+          expanded ? backgroundPanel(item) : null,
         )
       }
 
@@ -3898,6 +4066,23 @@ window.__ModuleLoader__.load({
       .wc-gitmap-row-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 5px; font-size: 10px; color: var(--dsw-alias-label-secondary); }
       .wc-gitmap-repo { color: var(--dsw-alias-brand-primary); }
       .wc-gitmap-row-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: 0 0 auto; max-width: 48%; }
+      @keyframes wc-flow { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+      .wc-workspace-syncing { position: relative; overflow: hidden; }
+      .wc-workspace-syncing::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent) 50%, transparent 100%); background-size: 200% 100%; animation: wc-flow 1.4s linear infinite; pointer-events: none; }
+      .wc-gitmap-row-busy { overflow: hidden; }
+      .wc-gitmap-row-busy::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent) 50%, transparent 100%); background-size: 200% 100%; animation: wc-flow 1.4s linear infinite; pointer-events: none; }
+      .wc-gitmap-expand { font-size: 10px; color: var(--dsw-alias-label-secondary); }
+      .wc-progress { height: 4px; margin-top: 6px; border-radius: 2px; background: var(--dsw-alias-bg-layer-2); overflow: hidden; }
+      .wc-progress-fill { height: 100%; background: var(--dsw-alias-brand-primary); transition: width .2s ease; }
+      .wc-drawer-sync-progress { margin-top: 8px; }
+      .wc-gitmap-background { margin: 0 0 6px 10px; padding: 8px 10px; border-left: 2px solid var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, transparent); border-radius: 0 6px 6px 0; }
+      .wc-gitmap-sub-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+      .wc-gitmap-sub-count { font-size: 10px; color: var(--dsw-alias-label-secondary); font-weight: 500; }
+      .wc-gitmap-sub-empty { margin-top: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .wc-gitmap-sub-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
+      .wc-gitmap-sub-main { flex: 1 1 auto; min-width: 0; }
+      .wc-gitmap-sub-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 550; }
+      .wc-gitmap-sub-detail { margin-top: 3px; font-size: 10px; color: var(--dsw-alias-label-secondary); word-break: break-all; }
       @media (max-width: 900px) {
         .wc-workspace-created, .wc-workspace-count { display: none; }
         .wc-calendar { padding: 12px 12px 0; }
@@ -3951,6 +4136,8 @@ window.__ModuleLoader__.load({
         const archiveWorkspace = async workspaceId => api('archive', { workspaceId })
         const restoreWorkspace = async workspaceId => api('restore', { workspaceId })
         const syncWorkspace = async workspaceId => api('sync', { workspaceId })
+        const syncStart = workspaceId => api('sync-start', { workspaceId })
+        const cancelBackgroundTask = taskId => api('background-cancel', { taskId })
         const taskDeleteInfo = sessionId => api('task-delete', { sessionId, dryRun: '1' })
         const deleteTask = (sessionId, options = {}) => api('task-delete', {
           sessionId,
@@ -4063,6 +4250,7 @@ window.__ModuleLoader__.load({
           deleteCloudWorkspace,
           taskDeleteInfo,
           syncWorkspace,
+          syncStart,
           openVscode,
           selectCalendar,
           selectGitmap,
@@ -4146,6 +4334,8 @@ window.__ModuleLoader__.load({
             startSession: workspaceId => { ctx.uiWorkspace.startSession(workspaceId) },
             pickDirectory,
             createWorkspace: input => ctx.workspaces.create(input),
+            syncStart,
+            cancelBackgroundTask,
             refresh,
           }),
         }, GitMapPanel))
@@ -4160,6 +4350,7 @@ window.__ModuleLoader__.load({
             archiveWorkspace,
             restoreWorkspace,
             syncWorkspace,
+            syncStart,
             assignBranch,
             refresh,
             selectCalendar,

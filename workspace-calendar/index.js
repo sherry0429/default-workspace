@@ -330,6 +330,9 @@ function createRuntime(ctx, config) {
   const defaultBranchCache = new Map()
   const repoRootCache = new Map()
   const remoteBranchCache = new Map()
+  const backgroundTasks = new Map()
+  const cleanupRunning = new Set()
+  const cancelledCleanup = new Set()
   let cleanupRetryRunning = false
 
   async function ensureStateLoaded() {
@@ -1677,6 +1680,7 @@ function createRuntime(ctx, config) {
       const managedWorkspaces = workspaces.filter(workspace => state.workspaces[String(workspace.id)]?.managed === true)
       await autoNameTaskBranches(managedWorkspaces)
       await retryPendingCleanups()
+      pruneBackgroundTasks()
       for (const workspace of workspaces) {
         const record = state.workspaces[String(workspace.id)]
         if (record === undefined || record.managed !== true) continue
@@ -1991,17 +1995,24 @@ function createRuntime(ctx, config) {
   }
 
   /** Push every branch of a workspace. */
-  async function syncWorkspace(workspaceId) {
+  async function syncWorkspace(workspaceId, options = {}) {
     await ensureStateLoaded()
     const workspace = ctx.workspaceRegistry.get(workspaceId)
     if (workspace === undefined) throw new Error(`unknown workspace: ${workspaceId}`)
     const branches = await listBranches(workspace.path)
     const token = await resolveGithubToken()
     const results = []
+    let cancelled = false
+    options.onProgress?.(0, branches.length)
     for (const branch of branches) {
+      if (options.shouldCancel?.() === true) {
+        cancelled = true
+        break
+      }
       results.push({ branch, ...(await pushBranch(workspace.path, branch, token)) })
+      options.onProgress?.(results.length, branches.length)
     }
-    if (state.workspaces[String(workspace.id)]?.managed === true) {
+    if (!cancelled && state.workspaces[String(workspace.id)]?.managed === true) {
       await withState(st => {
         const record = st.workspaces[String(workspace.id)]
         if (record !== undefined) {
@@ -2010,7 +2021,167 @@ function createRuntime(ctx, config) {
         }
       })
     }
-    return { workspaceId: String(workspace.id), branches: results }
+    return { workspaceId: String(workspace.id), branches: results, cancelled }
+  }
+
+  /** Remove finished background tasks after a short visibility window. */
+  function pruneBackgroundTasks() {
+    const now = Date.now()
+    for (const [id, task] of backgroundTasks) {
+      if (task.finishedAt === undefined || task.finishedAt === null) continue
+      if (now - Date.parse(task.finishedAt) > 120_000) backgroundTasks.delete(id)
+    }
+  }
+
+  /** Start a background sync task and return immediately. */
+  async function startSyncTask(workspaceId) {
+    await ensureStateLoaded()
+    const workspace = ctx.workspaceRegistry.get(workspaceId)
+    if (workspace === undefined) throw cleanupError('unknown-workspace', `unknown workspace: ${workspaceId}`, 404)
+    const record = state.workspaces[String(workspace.id)]
+    if (record?.managed !== true) throw cleanupError('workspace-not-managed', 'workspace is not a cloud workspace', 400)
+    if (!existsSync(workspace.path)) throw cleanupError('workspace-path-missing', `workspace path is missing: ${workspace.path}`, 400)
+    const active = [...backgroundTasks.values()].find(task => task.kind === 'sync' && String(task.workspaceId) === String(workspace.id) && (task.status === 'queued' || task.status === 'running'))
+    if (active !== undefined) return { ok: true, taskId: active.id, alreadyRunning: true }
+    const id = `sync:${workspace.id}:${randomUUID()}`
+    const now = new Date().toISOString()
+    const task = {
+      id,
+      kind: 'sync',
+      workspaceId: String(workspace.id),
+      title: workspace.title,
+      status: 'queued',
+      progress: { done: 0, total: 0 },
+      startedAt: null,
+      updatedAt: now,
+      finishedAt: null,
+      cancelRequested: false,
+      cancelable: true,
+      error: null,
+    }
+    backgroundTasks.set(id, task)
+    void runSyncTask(workspace, task)
+    return { ok: true, taskId: id, alreadyRunning: false }
+  }
+
+  /** Run a background sync task with progress and cancellation checks. */
+  async function runSyncTask(workspace, task) {
+    const now = () => new Date().toISOString()
+    if (task.cancelRequested) {
+      task.status = 'cancelled'
+      task.finishedAt = now()
+      task.updatedAt = task.finishedAt
+      task.cancelable = false
+      return
+    }
+    task.status = 'running'
+    task.startedAt = now()
+    task.updatedAt = task.startedAt
+    try {
+      const result = await syncWorkspace(workspace.id, {
+        shouldCancel: () => task.cancelRequested === true,
+        onProgress: (done, total) => {
+          task.progress = { done, total }
+          task.updatedAt = now()
+        },
+      })
+      if (task.cancelRequested) {
+        task.status = 'cancelled'
+        task.error = null
+      } else {
+        const failures = (result.branches ?? []).filter(item => item.ok !== true && item.skipped !== true)
+        task.status = failures.length > 0 ? 'failed' : 'done'
+        task.error = failures.length > 0 ? (failures[0].error ?? 'sync failed') : null
+      }
+    } catch (error) {
+      task.status = task.cancelRequested ? 'cancelled' : 'failed'
+      task.error = task.cancelRequested ? null : String(error?.message ?? error)
+    } finally {
+      task.finishedAt = now()
+      task.updatedAt = task.finishedAt
+      task.cancelable = false
+      pruneBackgroundTasks()
+    }
+  }
+
+  /** Cancel one visible background task. */
+  async function cancelBackgroundTask(taskId) {
+    const id = String(taskId ?? '')
+    if (id === '') throw cleanupError('unknown-background-task', 'taskId is required', 400)
+    const syncTask = backgroundTasks.get(id)
+    if (syncTask !== undefined) {
+      syncTask.cancelRequested = true
+      if (syncTask.status === 'queued' || syncTask.status === 'running') {
+        syncTask.status = 'cancelled'
+        syncTask.finishedAt = new Date().toISOString()
+        syncTask.updatedAt = syncTask.finishedAt
+        syncTask.cancelable = false
+      }
+      return { ok: true, taskId: id, cancelled: true }
+    }
+    if (id.startsWith('cleanup:')) {
+      const [, workspaceId, sessionId, kind] = id.split(':')
+      cancelledCleanup.add(id)
+      await withState(st => {
+        const target = st.workspaces[workspaceId]?.tasks?.[sessionId]
+        if (target?.cleanup === undefined || target.cleanup === null) return
+        if (kind === 'remote') target.cleanup.remotePending = null
+        if (kind === 'session') target.cleanup.sessionDeletePending = null
+      })
+      return { ok: true, taskId: id, cancelled: true }
+    }
+    throw cleanupError('unknown-background-task', `unknown background task: ${id}`, 404)
+  }
+
+  /** Visible background tasks for one workspace. */
+  function backgroundTaskPayload(workspaceId) {
+    pruneBackgroundTasks()
+    const tasks = []
+    for (const task of backgroundTasks.values()) {
+      if (String(task.workspaceId) !== String(workspaceId)) continue
+      tasks.push({ ...task })
+    }
+    const record = state.workspaces[String(workspaceId)]
+    for (const [sessionId, task] of Object.entries(record?.tasks ?? {})) {
+      if (!task.deletedAt || task.cleanup === undefined || task.cleanup === null) continue
+      if (task.cleanup.remotePending) {
+        const id = `cleanup:${workspaceId}:${sessionId}:remote`
+        tasks.push({
+          id,
+          kind: 'remote-cleanup',
+          workspaceId: String(workspaceId),
+          title: task.branch ?? sessionId,
+          status: cleanupRunning.has(id) ? 'running' : 'queued',
+          progress: { done: 0, total: 1 },
+          startedAt: task.cleanup.remotePending.at ?? null,
+          updatedAt: task.cleanup.remotePending.at ?? null,
+          finishedAt: null,
+          cancelable: true,
+          error: task.cleanup.remotePending.lastError ?? null,
+          nextRetryAt: cleanupRetryAt.get(`${workspaceId}:${sessionId}`) ?? null,
+          detail: { branch: task.branch ?? null, sessionId },
+        })
+      }
+      if (task.cleanup.sessionDeletePending) {
+        const id = `cleanup:${workspaceId}:${sessionId}:session`
+        tasks.push({
+          id,
+          kind: 'session-cleanup',
+          workspaceId: String(workspaceId),
+          title: task.branch ?? sessionId,
+          status: cleanupRunning.has(id) ? 'running' : 'queued',
+          progress: { done: 0, total: 1 },
+          startedAt: task.cleanup.sessionDeletePending.at ?? null,
+          updatedAt: task.cleanup.sessionDeletePending.at ?? null,
+          finishedAt: null,
+          cancelable: true,
+          error: task.cleanup.sessionDeletePending.lastError ?? null,
+          nextRetryAt: cleanupRetryAt.get(`${workspaceId}:${sessionId}`) ?? null,
+          detail: { branch: task.branch ?? null, sessionId },
+        })
+      }
+    }
+    return tasks
   }
 
   /** Serialize cleanup work for one workspace. */
@@ -2680,50 +2851,90 @@ function createRuntime(ctx, config) {
             cleanupRetryAt.set(key, now + 6 * 60 * 60_000)
             continue
           }
+          const remoteTaskId = `cleanup:${workspaceId}:${sessionId}:remote`
+          const sessionTaskId = `cleanup:${workspaceId}:${sessionId}:session`
           let remoteDone = pendingRemote === null
           let remoteDeleted = false
           let sessionDone = pendingSession === null
           let sessionFileDeleted = false
           if (pendingRemote !== null) {
-            const defaultBranch = await detectDefaultBranch(directory)
-            const refs = task.branch ? await collectBranchRefs(workspaceId, directory, task.branch, sessionId) : []
-            if (refs.length > 0 || task.branch === defaultBranch) {
+            if (cancelledCleanup.has(remoteTaskId)) {
+              await withState(st => {
+                const target = st.workspaces[workspaceId]?.tasks?.[sessionId]
+                if (target?.cleanup) target.cleanup.remotePending = null
+              })
               remoteDone = true
             } else {
-              const result = await deleteRemoteBranchAt(directory, task.branch)
-              if (result.deleted) {
-                remoteDone = true
-                remoteDeleted = true
-              } else {
-                const attempts = (pendingRemote.attempts ?? 0) + 1
-                await withState(st => {
-                  const target = st.workspaces[workspaceId]?.tasks?.[sessionId]
-                  if (target?.cleanup?.remotePending) {
-                    target.cleanup.remotePending.attempts = attempts
-                    target.cleanup.remotePending.lastError = result.error ?? 'remote branch deletion failed'
-                    target.cleanup.remotePending.at = new Date().toISOString()
+              cleanupRunning.add(remoteTaskId)
+              try {
+                const defaultBranch = await detectDefaultBranch(directory)
+                const refs = task.branch ? await collectBranchRefs(workspaceId, directory, task.branch, sessionId) : []
+                if (refs.length > 0 || task.branch === defaultBranch) {
+                  remoteDone = true
+                } else {
+                  const result = await deleteRemoteBranchAt(directory, task.branch)
+                  if (result.deleted) {
+                    remoteDone = true
+                    remoteDeleted = true
+                  } else if (cancelledCleanup.has(remoteTaskId)) {
+                    remoteDone = true
+                    await withState(st => {
+                      const target = st.workspaces[workspaceId]?.tasks?.[sessionId]
+                      if (target?.cleanup) target.cleanup.remotePending = null
+                    })
+                  } else {
+                    const attempts = (pendingRemote.attempts ?? 0) + 1
+                    await withState(st => {
+                      const target = st.workspaces[workspaceId]?.tasks?.[sessionId]
+                      if (target?.cleanup?.remotePending) {
+                        target.cleanup.remotePending.attempts = attempts
+                        target.cleanup.remotePending.lastError = result.error ?? 'remote branch deletion failed'
+                        target.cleanup.remotePending.at = new Date().toISOString()
+                      }
+                    })
                   }
-                })
+                }
+              } finally {
+                cleanupRunning.delete(remoteTaskId)
               }
             }
           }
           if (pendingSession !== null) {
-            const result = await deleteSessionRecord(sessionId)
-            if (result.fileDeleted) {
-              sessionDone = true
-              sessionFileDeleted = true
-            } else if (result.pending !== null && result.pending !== undefined) {
+            if (cancelledCleanup.has(sessionTaskId)) {
               await withState(st => {
                 const target = st.workspaces[workspaceId]?.tasks?.[sessionId]
-                if (target?.cleanup) {
-                  target.cleanup.sessionDeletePending = {
-                    ...result.pending,
-                    attempts: (pendingSession.attempts ?? 0) + 1,
-                  }
-                }
+                if (target?.cleanup) target.cleanup.sessionDeletePending = null
               })
-            } else {
               sessionDone = true
+            } else {
+              cleanupRunning.add(sessionTaskId)
+              try {
+                const result = await deleteSessionRecord(sessionId)
+                if (result.fileDeleted) {
+                  sessionDone = true
+                  sessionFileDeleted = true
+                } else if (cancelledCleanup.has(sessionTaskId)) {
+                  sessionDone = true
+                  await withState(st => {
+                    const target = st.workspaces[workspaceId]?.tasks?.[sessionId]
+                    if (target?.cleanup) target.cleanup.sessionDeletePending = null
+                  })
+                } else if (result.pending !== null && result.pending !== undefined) {
+                  await withState(st => {
+                    const target = st.workspaces[workspaceId]?.tasks?.[sessionId]
+                    if (target?.cleanup) {
+                      target.cleanup.sessionDeletePending = {
+                        ...result.pending,
+                        attempts: (pendingSession.attempts ?? 0) + 1,
+                      }
+                    }
+                  })
+                } else {
+                  sessionDone = true
+                }
+              } finally {
+                cleanupRunning.delete(sessionTaskId)
+              }
             }
           }
           await withState(st => {
@@ -2750,6 +2961,8 @@ function createRuntime(ctx, config) {
           } else {
             cleanupRetryAt.delete(key)
           }
+          cancelledCleanup.delete(remoteTaskId)
+          cancelledCleanup.delete(sessionTaskId)
         }
       }
     } finally {
@@ -2887,6 +3100,7 @@ function createRuntime(ctx, config) {
         branches,
         tasks,
         cleanup,
+        background: backgroundTaskPayload(id),
       }
     }))
     const token = await resolveGithubToken()
@@ -3302,6 +3516,16 @@ function createRuntime(ctx, config) {
           if (workspaceId === null) throw new Error('workspaceId is required')
           return json({ ok: true, ...(await syncWorkspace(workspaceId)) })
         }
+        case 'sync-start': {
+          const workspaceId = query.get('workspaceId')
+          if (workspaceId === null || workspaceId === '') throw new Error('workspaceId is required')
+          return json(await startSyncTask(workspaceId))
+        }
+        case 'background-cancel': {
+          const taskId = query.get('taskId')
+          if (taskId === null || taskId === '') throw new Error('taskId is required')
+          return json(await cancelBackgroundTask(taskId))
+        }
         case 'task-delete': {
           const sessionId = query.get('sessionId')
           if (sessionId === null || sessionId === '') throw new Error('sessionId is required')
@@ -3439,7 +3663,7 @@ function createRuntime(ctx, config) {
         }
       })
     }), 'workspace-calendar: unarchive observer')
-    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'restore', 'sync', 'debug', 'gitmap', 'repos', 'search', 'inspect', 'prepare', 'promote', 'demote', 'link', 'task-delete', 'session-delete', 'cleanup']) {
+    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'restore', 'sync', 'sync-start', 'background-cancel', 'debug', 'gitmap', 'repos', 'search', 'inspect', 'prepare', 'promote', 'demote', 'link', 'task-delete', 'session-delete', 'cleanup']) {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: `${ROUTE_PREFIX}/${action}`,
