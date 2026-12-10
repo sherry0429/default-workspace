@@ -11,6 +11,7 @@
 - GitHub Pages：<https://sherry0429.github.io/dsh-dafeiyu-workspace/>
 - 仓库：<https://github.com/sherry0429/dsh-dafeiyu-workspace>
 - 版本发布：<https://github.com/sherry0429/dsh-dafeiyu-workspace/releases>
+- English site: <https://sherry0429.github.io/dsh-dafeiyu-workspace/en/>
 - 完整文档：[workspace-calendar/docs/DETAIL.md](workspace-calendar/docs/DETAIL.md)
 
 > 本 README 优先使用中文；English version is available below.
@@ -19,7 +20,7 @@
 
 ### 这是什么
 
-云·大肥鱼工作区把 DeepSeek Harness 工作区接入 Git 与云端仓库。它让项目不再绑定一台电脑：工作区对应仓库，任务对应分支与 worktree，并通过日历和 GIT地图管理生命周期与云端状态。
+云·大肥鱼工作区，让项目在电脑间自由流动。它把 DeepSeek Harness 工作区接入 Git 与云端仓库，让项目不再绑定一台电脑：工作区对应仓库，任务对应分支与 worktree，并通过日历和 GIT地图管理生命周期与云端状态。
 
 ### 核心能力
 
@@ -47,7 +48,7 @@ pnpm add dsh-dafeiyu-workspace
 
 **<https://sherry0429.github.io/dsh-dafeiyu-workspace/>**
 
-站点源码位于 [`docs/`](docs/index.html)，由 [`.github/workflows/pages.yml`](.github/workflows/pages.yml) 部署。旧仓库名对应的 Pages 地址不会自动跳转，请使用上面的新地址。
+站点支持中文/英文切换，并会根据访问者 IP 所在国家/地区自动选择语言；页面内也提供手动切换。旧仓库名对应的 Pages 地址不会自动跳转，请使用上面的新地址。
 
 ### 配置与安全
 
@@ -77,7 +78,7 @@ pnpm add dsh-dafeiyu-workspace
 
 ### What it is
 
-云·大肥鱼工作区 is a DeepSeek Harness cloud-workspace bundle. It connects workspaces to Git and cloud repositories: a workspace maps to a repository, a task maps to a branch and worktree, and the calendar and GIT map expose lifetime and cloud status.
+Cloud Big Fish Workspace lets projects flow freely between computers. It connects DeepSeek Harness workspaces to Git and cloud repositories: a workspace maps to a repository, a task maps to a branch and worktree, and the calendar and GIT map expose lifetime and cloud status.
 
 ### Core capabilities
 
@@ -105,7 +106,7 @@ The promotional site is live at:
 
 **<https://sherry0429.github.io/dsh-dafeiyu-workspace/>**
 
-The source lives in [`docs/`](docs/index.html) and is deployed by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). The Pages URL from the previous repository name does not redirect automatically; use the new URL above.
+The site supports Chinese/English switching and selects a language from the visitor's IP country/region, with a manual toggle. The source lives in [`docs/`](docs/index.html) and is deployed by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). The Pages URL from the previous repository name does not redirect automatically; use the new URL above.
 
 ### Configuration and security
 

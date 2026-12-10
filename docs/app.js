@@ -42,6 +42,17 @@
     });
   }
 
+  // Remember an explicit language choice so IP detection does not override it.
+  document.querySelectorAll("[data-lang-switch]").forEach((link) => {
+    link.addEventListener("click", () => {
+      try {
+        localStorage.setItem("wc-site-lang", link.dataset.langSwitch);
+      } catch (error) {
+        /* Storage may be unavailable; navigation still switches the page. */
+      }
+    });
+  });
+
   const menuToggle = document.querySelector(".menu-toggle");
   const mobileMenu = document.getElementById("mobile-menu");
 
