@@ -1,6 +1,6 @@
 # 新会话创建卡顿：`agent/created` 监听器改造设计
 
-> 状态：设计稿，未修改代码。
+> 状态：P0 已实施（2026-12-10），P1/P2 待实施。
 > 范围：`dsh-dafeiyu-workspace` 插件 Host 半区（`index.js`），必要时少量 Client 改动。
 > 结论先行：
 > 1. **保留** `ctx.on('agent/created', …)` 的注册位置，不要挪走；但监听器必须**同步返回**，不得 `await` 仓库初始化、工作树创建或网络请求。
@@ -399,3 +399,18 @@ if (agents !== undefined) {
 - **监听器限时等待（2s）**：能保住常见路径，但最坏情况仍阻塞创建 2s；阈值受仓库大小/网络影响，难以统一。
 - **完全后台化、不做门控**：创建最快，但首轮可能写错目录；对“每个任务独立 worktree”的产品语义破坏较大。
 - **在 `session/created` 做全部准备**：该事件是同步分发且不被 await，适合提前预热；但此时 agent 还不存在，无法设置 cwd，仍需 `agent/created` 或门控配合。
+
+---
+
+## 10. P0 实施记录（2026-12-10）
+
+已按本设计落地 P0，代码位于 `workspace-calendar/index.js`：
+
+- `agent/created` 监听器改为同步登记 + 入队，`session.create` 不再等待 Git/GitHub 操作。
+- 新增后台准备队列（`prepareSession()` / `runPreparation()`）：按会话去重、按工作区串行 `ensureTaskWorktree()`、仓库初始化单飞（`ensureWorkspaceRepository()` 共享同一 Promise）。
+- `githubRequest()` 增加 20s 超时；Git 命令保留 120s 超时。
+- 任务状态新增 `prepare`（`queued/running/ready/failed`，含 `attempts`、`retryAt`），失败按 1m → 5m → 15m 退避重试，`tick()` 兜底恢复插件重载或事件丢失的会话。
+- `statePayload()` 暴露 `prepare`，`debug` 暴露准备队列快照。
+- 未包含 P1 的首轮门控与客户端“准备中”展示。因此慢仓库场景下，首轮可能短暂落在工作区根目录；准备完成后 `workingDirectory.set` 会纠正并追加变更通知。
+
+验证：用 mock ctx + 临时 Git 仓库做了三组冒烟测试（新建会话、并发/去重/失败、pending 云意图 promote）。`agent/created` 同步返回 0–2ms，后台在约 150–500ms 内完成 worktree 与 cwd 设置；并发创建未产生重复分支/工作树；失败任务记录了明确错误与重试时间。

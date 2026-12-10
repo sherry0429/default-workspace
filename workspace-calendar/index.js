@@ -25,6 +25,9 @@ const z = dshRequire('@deepseek-ai/schemastery')
 const STATE_VERSION = 2
 const ROUTE_PREFIX = '/api/workspace-calendar'
 const GIT_TIMEOUT_MS = 120_000
+const GITHUB_TIMEOUT_MS = 20_000
+const PREPARE_RETRY_BASE_MS = 60_000
+const PREPARE_RETRY_MAX_MS = 15 * 60_000
 const MAX_BUFFER = 16 * 1024 * 1024
 const MARKER_FILE = '.dsh-cloud.json'
 const MARKER_TOKEN = 'dsh-cloud-workspace'
@@ -319,8 +322,11 @@ function createRuntime(ctx, config) {
   let clientError = null
   let githubTokenLogin = ''
   let configMigration = null
-  const ensureInFlight = new Set()
   const ensureAttempts = new Map()
+  const preparationJobs = new Map()
+  const preparationRetryAt = new Map()
+  const workspaceChains = new Map()
+  const repoSetup = new Map()
   const vscodeCache = { at: 0, value: null }
   const gitInfoCache = new Map()
   const repoCache = new Map()
@@ -381,6 +387,14 @@ function createRuntime(ctx, config) {
             task.cleanup = null
             recordsChanged = true
           }
+          if (task.prepare === undefined) {
+            task.prepare = null
+            recordsChanged = true
+          } else if (task.prepare !== null && task.prepare.status === 'running') {
+            // In-flight jobs do not survive a plugin restart; let the next tick retry.
+            task.prepare.status = 'queued'
+            recordsChanged = true
+          }
         }
       }
       if (state.version !== STATE_VERSION) {
@@ -424,6 +438,14 @@ function createRuntime(ctx, config) {
       return result
     })
     saveChain = run.then(() => {}, () => {})
+    return run
+  }
+
+  /** Serialize Git worktree work per workspace without blocking the caller. */
+  function withWorkspaceChain(workspaceId, operation) {
+    const key = String(workspaceId)
+    const run = (workspaceChains.get(key) ?? Promise.resolve()).then(operation)
+    workspaceChains.set(key, run.then(() => {}, () => {}))
     return run
   }
 
@@ -496,6 +518,7 @@ function createRuntime(ctx, config) {
         archivedAt: null,
         deletedAt: null,
         cleanup: null,
+        prepare: null,
         error: null,
         goal: '',
         autoBranch: true,
@@ -507,6 +530,7 @@ function createRuntime(ctx, config) {
     if (task.autoBranch === undefined || task.autoBranch === null) task.autoBranch = true
     if (task.deletedAt === undefined) task.deletedAt = null
     if (task.cleanup === undefined) task.cleanup = null
+    if (task.prepare === undefined) task.prepare = null
     if (header !== undefined && header !== null && (task.createdAt === undefined || task.createdAt === null)) {
       task.createdAt = new Date(header.createdAt).toISOString()
     }
@@ -568,8 +592,13 @@ function createRuntime(ctx, config) {
       error.code = 'github-not-configured'
       throw error
     }
+    const timeout = AbortSignal.timeout(GITHUB_TIMEOUT_MS)
+    const signal = init.signal === undefined
+      ? timeout
+      : (typeof AbortSignal.any === 'function' ? AbortSignal.any([init.signal, timeout]) : init.signal)
     const response = await fetch(`https://api.github.com${pathname}`, {
       ...init,
+      signal,
       headers: {
         accept: 'application/vnd.github+json',
         authorization: `Bearer ${token}`,
@@ -1047,7 +1076,17 @@ function createRuntime(ctx, config) {
   }
 
   /** Ensure one managed workspace has a Git repository, docs, marker, and remote. */
-  async function ensureWorkspaceRepository(workspaceId) {
+  function ensureWorkspaceRepository(workspaceId) {
+    const key = String(workspaceId)
+    const running = repoSetup.get(key)
+    if (running !== undefined) return running
+    const run = runEnsureWorkspaceRepository(key).finally(() => { repoSetup.delete(key) })
+    repoSetup.set(key, run)
+    return run
+  }
+
+  /** Run one repository setup; every concurrent caller awaits the same promise. */
+  async function runEnsureWorkspaceRepository(workspaceId) {
     const workspace = ctx.workspaceRegistry.get(workspaceId)
     if (workspace === undefined) return
     await ensureStateLoaded()
@@ -1167,12 +1206,9 @@ function createRuntime(ctx, config) {
   /** Schedule one repository setup without overlapping attempts. */
   function scheduleEnsure(workspaceId) {
     const id = String(workspaceId)
-    if (ensureInFlight.has(id)) return
-    ensureInFlight.add(id)
     ensureAttempts.set(id, Date.now())
     void ensureWorkspaceRepository(id)
       .catch(error => { ctx.logger.warn(`workspace-calendar: ensure failed: ${String(error)}`) })
-      .finally(() => { ensureInFlight.delete(id) })
   }
 
   /** Rename generated task branches to readable slugs from live session titles. */
@@ -1696,6 +1732,27 @@ function createRuntime(ctx, config) {
         const last = ensureAttempts.get(String(workspace.id)) ?? 0
         if (Date.now() - last >= 60_000) scheduleEnsure(workspace.id)
       }
+      // Safety net: recover sessions whose agent/created event was missed
+      // (plugin reload, failed background job) without blocking anything.
+      const agents = ctx.get('agents')
+      if (agents !== undefined) {
+        for (const agent of agents.list()) {
+          const header = agent.session?.header
+          if (header === undefined || header === null || header.origin === 'subagent') continue
+          const workspace = workspaceForPath(header.cwd)
+          if (workspace === undefined) continue
+          const record = state.workspaces[String(workspace.id)]
+          if (record?.managed !== true) continue
+          const task = record.tasks?.[String(agent.id)]
+          if (task !== undefined && (task.deletedAt || task.archivedAt)) continue
+          // Do not reset a live agent's working directory on every tick; only
+          // re-prepare tasks that are not ready yet or whose worktree vanished.
+          if (task?.prepare?.status === 'ready' && typeof task.worktreePath === 'string' && existsSync(task.worktreePath)) continue
+          void prepareSession(agent).catch(error => {
+            ctx.logger.warn(`workspace-calendar: tick preparation failed for ${agent.id}: ${String(error)}`)
+          })
+        }
+      }
     } catch (error) {
       ctx.logger.warn(`workspace-calendar: poll failed: ${String(error)}`)
     } finally {
@@ -1728,7 +1785,7 @@ function createRuntime(ctx, config) {
       await ensureIdentity(directory)
       await git(directory, ['add', '-A'])
       const commit = await git(directory, ['commit', '--allow-empty', '-m', 'Initial commit'])
-      if (!commit.ok) throw new Error(`git commit failed: ${commit.err}`)
+      if (!commit.ok) throw new Error(`git commit failed: ${commit.err || commit.out || 'git failed'}`)
     }
     const root = await repositoryRoot(directory)
     const relative = path.relative(root, directory)
@@ -1784,7 +1841,7 @@ function createRuntime(ctx, config) {
           return task.worktreePath
         }
       }
-      throw new Error(`git worktree add failed: ${added.err}`)
+      throw new Error(`git worktree add failed: ${added.err || added.out || 'git failed'}`)
     }
     task.worktreePath = await ensureTarget(target)
     await ensureDocs(target)
@@ -1806,31 +1863,184 @@ function createRuntime(ctx, config) {
     })
     if (task === undefined) return undefined
     if (task.deletedAt) return task.worktreePath ?? workspace.path
-    if (record.gitStatus !== 'ok') await ensureWorkspaceRepository(workspaceId)
-    const refreshed = state.workspaces[String(workspaceId)]
-    if (refreshed === undefined || refreshed.managed !== true) return undefined
-    const currentTask = refreshed.tasks?.[String(sessionId)]
-    if (currentTask === undefined) return undefined
-    if (currentTask.deletedAt) return currentTask.worktreePath ?? workspace.path
+    return withWorkspaceChain(workspaceId, async () => {
+      const current = state.workspaces[String(workspaceId)]
+      if (current === undefined || current.managed !== true) return undefined
+      if (current.gitStatus !== 'ok') await ensureWorkspaceRepository(workspaceId)
+      const refreshed = state.workspaces[String(workspaceId)]
+      if (refreshed === undefined || refreshed.managed !== true) return undefined
+      const currentTask = refreshed.tasks?.[String(sessionId)]
+      if (currentTask === undefined) return undefined
+      if (currentTask.deletedAt) return currentTask.worktreePath ?? workspace.path
+      try {
+        const worktree = await ensureWorktree(workspace, refreshed, currentTask)
+        await withState(st => {
+          const target = st.workspaces[String(workspaceId)]?.tasks?.[String(sessionId)]
+          if (target !== undefined) {
+            target.worktreePath = worktree
+            target.error = null
+          }
+        })
+        return worktree
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        await withState(st => {
+          const target = st.workspaces[String(workspaceId)]?.tasks?.[String(sessionId)]
+          if (target !== undefined) target.error = message
+        })
+        ctx.logger.warn(`workspace-calendar: worktree failed for ${sessionId}: ${message}`)
+        return undefined
+      }
+    })
+  }
+
+  /**
+   * Enqueue (or join) background preparation for one live agent: repository,
+   * task worktree, and working directory. Never blocks the caller.
+   */
+  function prepareSession(agent) {
+    const id = String(agent.id)
+    const inFlight = preparationJobs.get(id)
+    if (inFlight !== undefined) return inFlight
+    if (state === undefined) return Promise.resolve()
+    const header = agent.session?.header
+    if (header === undefined || header === null || header.origin === 'subagent') return Promise.resolve()
+    const workspace = workspaceForPath(header.cwd)
+    if (workspace === undefined) return Promise.resolve()
+    const workspaceId = String(workspace.id)
+    const record = state.workspaces?.[workspaceId]
+    const pending = state.pending?.[pathKey(workspace.path)]
+    if (record?.managed !== true && pending?.mode !== 'cloud') return Promise.resolve()
+    const task = record?.tasks?.[id]
+    if (task?.prepare?.status === 'ready' && typeof task.worktreePath === 'string' && existsSync(task.worktreePath)) {
+      return enterWorktree(agent, task.worktreePath)
+    }
+    const retryAt = preparationRetryAt.get(id)
+    if (retryAt !== undefined && Date.now() < retryAt) return Promise.resolve()
+    const run = runPreparation(agent, workspace, header).finally(() => {
+      preparationJobs.delete(id)
+    })
+    preparationJobs.set(id, run)
+    return run
+  }
+
+  /** Prepare one task session in the background: repository, worktree, and cwd. */
+  async function runPreparation(agent, workspace, header) {
+    const sessionId = String(agent.id)
+    const workspaceId = String(workspace.id)
     try {
-      const worktree = await ensureWorktree(workspace, refreshed, currentTask)
+      if (stopped) return
+      await ensureStateLoaded()
+      const liveWorkspace = ctx.workspaceRegistry.get(workspaceId)
+      if (liveWorkspace === undefined) return
+      if (!existsSync(liveWorkspace.path)) {
+        throw new Error(`workspace directory is missing: ${liveWorkspace.path}`)
+      }
+      const intent = state.pending?.[pathKey(liveWorkspace.path)]
+      if (intent !== undefined && intent.mode === 'cloud') {
+        await promoteWorkspace(workspaceId, intent)
+        const promoted = state.workspaces?.[workspaceId]
+        if (promoted !== undefined && promoted.gitStatus !== 'ok') {
+          throw new Error(promoted.gitError ?? 'repository setup failed')
+        }
+      }
+      let record = state.workspaces?.[workspaceId]
+      if (record === undefined || record.managed !== true) return
+      let task
       await withState(st => {
-        const target = st.workspaces[String(workspaceId)]?.tasks?.[String(sessionId)]
-        if (target !== undefined) {
-          target.worktreePath = worktree
-          target.error = null
+        const current = st.workspaces[workspaceId]
+        if (current === undefined || current.managed !== true) return
+        task = ensureTaskRecord(st, liveWorkspace, sessionId, header)
+        task.prepare = {
+          status: 'running',
+          startedAt: new Date().toISOString(),
+          finishedAt: null,
+          error: null,
+          attempts: Number.isInteger(task.prepare?.attempts) ? task.prepare.attempts : 0,
+          retryAt: null,
         }
       })
-      return worktree
+      if (task === undefined) return
+      if (task.deletedAt) {
+        await markPreparationReady(workspaceId, sessionId)
+        return
+      }
+      let worktree = task.worktreePath
+      if (typeof worktree !== 'string' || worktree === '' || !existsSync(worktree)) {
+        if (record.gitStatus !== 'ok') {
+          await ensureWorkspaceRepository(workspaceId)
+          record = state.workspaces?.[workspaceId]
+          if (record === undefined || record.gitStatus !== 'ok') {
+            throw new Error(record?.gitError ?? 'repository setup failed')
+          }
+        }
+        worktree = await ensureTaskWorktree(workspaceId, sessionId)
+      }
+      if (worktree === undefined || worktree === null || worktree === '') {
+        throw new Error(task.error ?? 'worktree preparation failed')
+      }
+      if (stopped) return
+      const liveAgent = ctx.get('agents')?.get(sessionId)
+      if (liveAgent !== undefined) await enterWorktree(liveAgent, worktree)
+      await markPreparationReady(workspaceId, sessionId, worktree)
+      preparationRetryAt.delete(sessionId)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      await withState(st => {
-        const target = st.workspaces[String(workspaceId)]?.tasks?.[String(sessionId)]
-        if (target !== undefined) target.error = message
-      })
-      ctx.logger.warn(`workspace-calendar: worktree failed for ${sessionId}: ${message}`)
-      return undefined
+      await markPreparationFailed(workspaceId, sessionId, message, workspace, header)
+      throw error
     }
+  }
+
+  /** Enter a task worktree for a live agent; failures are logged, not thrown. */
+  async function enterWorktree(agent, worktree) {
+    const workingDirectory = ctx.get('workingDirectory')
+    if (workingDirectory === undefined) return
+    try {
+      await workingDirectory.set(agent, worktree)
+    } catch (error) {
+      ctx.logger.warn(`workspace-calendar: could not enter worktree for ${agent.id}: ${String(error)}`)
+    }
+  }
+
+  /** Mark a task's background preparation as ready. */
+  async function markPreparationReady(workspaceId, sessionId, worktree) {
+    await withState(st => {
+      const task = st.workspaces[String(workspaceId)]?.tasks?.[String(sessionId)]
+      if (task === undefined) return
+      if (typeof worktree === 'string' && worktree !== '') task.worktreePath = worktree
+      task.error = null
+      task.prepare = {
+        status: 'ready',
+        startedAt: task.prepare?.startedAt ?? null,
+        finishedAt: new Date().toISOString(),
+        error: null,
+        attempts: Number.isInteger(task.prepare?.attempts) ? task.prepare.attempts : 0,
+        retryAt: null,
+      }
+    })
+  }
+
+  /** Record a failed preparation attempt and schedule a bounded retry. */
+  async function markPreparationFailed(workspaceId, sessionId, message, workspace, header) {
+    const now = Date.now()
+    const existing = state.workspaces?.[String(workspaceId)]?.tasks?.[String(sessionId)]?.prepare
+    const attempts = Number.isInteger(existing?.attempts) ? existing.attempts + 1 : 1
+    const delay = Math.min(PREPARE_RETRY_BASE_MS * (2 ** (attempts - 1)), PREPARE_RETRY_MAX_MS)
+    preparationRetryAt.set(String(sessionId), now + delay)
+    await withState(st => {
+      const current = st.workspaces[String(workspaceId)]
+      if (current === undefined || current.managed !== true) return
+      const task = ensureTaskRecord(st, workspace, sessionId, header)
+      task.error = message
+      task.prepare = {
+        status: 'failed',
+        startedAt: existing?.startedAt ?? null,
+        finishedAt: new Date(now).toISOString(),
+        error: message,
+        attempts,
+        retryAt: new Date(now + delay).toISOString(),
+      }
+    })
   }
 
   /** Assign a branch to a task and switch a live agent into its worktree. */
@@ -3065,6 +3275,7 @@ function createRuntime(ctx, config) {
           worktreePath: task?.worktreePath ?? null,
           archived: archived.has(sid),
           archivedAt: task?.archivedAt ?? null,
+          prepare: task?.prepare ?? null,
           error: task?.error ?? null,
         }
       }).filter(Boolean).sort((left, right) => String(right.createdAt).localeCompare(String(left.createdAt)))
@@ -3409,6 +3620,10 @@ function createRuntime(ctx, config) {
             ok: true,
             clientError,
             migration: configMigration,
+            preparation: {
+              inFlight: [...preparationJobs.keys()],
+              retryAt: Object.fromEntries(preparationRetryAt),
+            },
             graph: clientModules?.graph?.(),
             clientPath: clientModules?.clientPath?.(PLUGIN_NAME),
           })
@@ -3565,40 +3780,6 @@ function createRuntime(ctx, config) {
     }
   }
 
-  /** React to a newly entered agent: ensure its task branch and worktree. */
-  async function onAgentCreated(payload) {
-    const agent = payload?.agent
-    if (agent === undefined || agent === null) return
-    const header = await sessionHeader(agent.id)
-    if (header === undefined) return
-    if (header.origin === 'subagent') return
-    const workspace = workspaceForPath(header.cwd)
-    if (workspace === undefined) return
-    await ensureStateLoaded()
-    const id = String(workspace.id)
-    let record = state.workspaces[id]
-    if (record === undefined || record.managed !== true) {
-      const intent = state.pending[pathKey(workspace.path)]
-      if (intent !== undefined && intent.mode === 'cloud') {
-        await promoteWorkspace(id, intent)
-        record = state.workspaces[id]
-      }
-    }
-    if (record === undefined || record.managed !== true) return
-    await withState(st => { ensureTaskRecord(st, workspace, agent.id, header) })
-    const worktree = await ensureTaskWorktree(id, agent.id)
-    if (worktree !== undefined) {
-      const workingDirectory = ctx.get('workingDirectory')
-      if (workingDirectory !== undefined) {
-        try {
-          await workingDirectory.set(agent, worktree)
-        } catch (error) {
-          ctx.logger.warn(`workspace-calendar: could not enter worktree for ${agent.id}: ${String(error)}`)
-        }
-      }
-    }
-  }
-
   /** Move a legacy plaintext config token into the credential store and clear it. */
   async function migrateConfigToken() {
     const credentials = ctx.get('credentials')
@@ -3645,8 +3826,15 @@ function createRuntime(ctx, config) {
       void tick()
       return () => { clearInterval(timer) }
     }, 'workspace-calendar: poll')
-    ctx.effect(() => ctx.on('agent/created', async payload => {
-      try { await onAgentCreated(payload) } catch (error) {
+    ctx.effect(() => ctx.on('agent/created', ({ agent }) => {
+      // Creation listeners are serial and awaited by session.create: enqueue the
+      // repository/worktree preparation and return immediately.
+      try {
+        if (agent === undefined || agent === null) return
+        void prepareSession(agent).catch(error => {
+          ctx.logger.warn(`workspace-calendar: agent/created handler failed: ${String(error)}`)
+        })
+      } catch (error) {
         ctx.logger.warn(`workspace-calendar: agent/created handler failed: ${String(error)}`)
       }
     }), 'workspace-calendar: agent/created')
