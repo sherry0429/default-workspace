@@ -134,3 +134,13 @@ The plugin source lives in [`workspace-calendar/`](workspace-calendar/). Install
 ## Star History / Star 趋势
 
 [![Star History Chart](https://api.star-history.com/svg?repos=sherry0429/dsh-dafeiyu-workspace&type=Date)](https://star-history.com/#sherry0429/dsh-dafeiyu-workspace&Date)
+
+## About this project
+
+dafeiyu-workspace is a 云·大肥鱼工作区 (cloud workspace) managed as a Git repository by the workspace-calendar plugin. Each task is a branch; the plugin provides a calendar for browsing workspace lifetimes and a GIT map for cloud-repository status.
+
+## Branch goal
+
+## Cloud workspace
+
+This workspace is a 云·大肥鱼工作区 managed by the workspace-calendar plugin. The plugin tracks it in the calendar and keeps its repository synchronized with the configured cloud remote. The `.dsh-cloud.json` marker identifies repositories created or adopted by the plugin.
