@@ -29,6 +29,8 @@ const MAX_BUFFER = 16 * 1024 * 1024
 const MARKER_FILE = '.dsh-cloud.json'
 const MARKER_TOKEN = 'dsh-cloud-workspace'
 const PLUGIN_NAME = 'dsh-dafeiyu-workspace'
+const AGENTS_CLOUD_NOTE_PATTERN = new RegExp(`<!-- ${MARKER_TOKEN}: managed by [^>]+ -->`)
+const AGENTS_CLOUD_NOTE_REMOVAL = new RegExp(`\\n?${AGENTS_CLOUD_NOTE_PATTERN.source}\\n?`, 'g')
 const PUSH_NOTE_TOKEN = 'dsh-git-push-note'
 const PENDING_TTL_MS = 15 * 60_000
 const GIT_INFO_TTL_MS = 15_000
@@ -927,8 +929,10 @@ function createRuntime(ctx, config) {
     } else if (record.managed === true) {
       const current = await fs.readFile(agentsPath, 'utf8')
       let next = current
-      if (!next.includes(agentsCloudNote)) {
+      if (!AGENTS_CLOUD_NOTE_PATTERN.test(next)) {
         next = `${next.trimEnd()}\n\n${agentsCloudNote}\n`
+      } else if (!next.includes(agentsCloudNote)) {
+        next = next.replace(AGENTS_CLOUD_NOTE_PATTERN, agentsCloudNote)
       }
       if (!next.includes(PUSH_NOTE_TOKEN)) {
         next = `${next.trimEnd()}\n\n${AGENTS_PUSH_NOTE}\n`
@@ -987,7 +991,7 @@ function createRuntime(ctx, config) {
     const agentsPath = path.join(root, 'AGENTS.md')
     if (existsSync(agentsPath)) {
       const current = await fs.readFile(agentsPath, 'utf8')
-      const next = current.replace(new RegExp(`\\n?<!-- ${MARKER_TOKEN}: managed by [^>]+ -->\\n?`, 'g'), '\n')
+      const next = current.replace(AGENTS_CLOUD_NOTE_REMOVAL, '\n')
       if (next !== current) {
         await fs.writeFile(agentsPath, next, 'utf8')
         changed = true
@@ -1004,10 +1008,12 @@ function createRuntime(ctx, config) {
   }
 
   /** Live Git facts for one workspace directory, cached briefly. */
-  async function workspaceGitInfo(directory) {
+  async function workspaceGitInfo(directory, options = {}) {
     const key = pathKey(directory)
-    const cached = gitInfoCache.get(key)
-    if (cached !== undefined && Date.now() - cached.at < GIT_INFO_TTL_MS) return cached.value
+    if (options.fresh !== true) {
+      const cached = gitInfoCache.get(key)
+      if (cached !== undefined && Date.now() - cached.at < GIT_INFO_TTL_MS) return cached.value
+    }
     const value = {
       exists: existsSync(directory),
       empty: false,
@@ -1381,7 +1387,7 @@ function createRuntime(ctx, config) {
       isDirectory = stat.isDirectory()
     } catch { /* keep false */ }
     const empty = isDirectory ? await isDirectoryEmpty(directory) : false
-    const info = isDirectory ? await workspaceGitInfo(directory) : { hasGit: false }
+    const info = isDirectory ? await workspaceGitInfo(directory, { fresh: true }) : { hasGit: false }
     return {
       ok: true,
       path: directory,
