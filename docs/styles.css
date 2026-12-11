@@ -4681,3 +4681,263 @@ html:not(.js) .nav-links {
   gap: 10px 14px;
   font-size: 11px;
 }
+
+/* ------------------------------------------------------------
+   Onboarding flows carousel
+   ------------------------------------------------------------ */
+
+.flows {
+  background: linear-gradient(180deg, transparent, rgba(10, 17, 30, .5) 16%, rgba(10, 17, 30, .5) 84%, transparent);
+}
+
+html[data-theme="light"] .flows {
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .6) 16%, rgba(255, 255, 255, .6) 84%, transparent);
+}
+
+.flow-carousel {
+  position: relative;
+}
+
+.flow-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 24px;
+  background: var(--card-grad);
+  box-shadow: var(--shadow);
+}
+
+.flow-track {
+  display: flex;
+  transition: transform .6s cubic-bezier(.22, .61, .36, 1);
+}
+
+.flow-slide {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  padding: 26px;
+}
+
+.flow-shot {
+  margin: 0;
+}
+
+.flow-shot img {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-soft);
+  background: #05080f;
+}
+
+.flow-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+  grid-template-areas:
+    "index points"
+    "title points"
+    "desc caption";
+  gap: 8px 34px;
+  align-items: start;
+}
+
+.flow-index {
+  grid-area: index;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--brand-3);
+}
+
+.flow-copy h3 {
+  grid-area: title;
+  margin: 6px 0 0;
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+
+.flow-copy p {
+  grid-area: desc;
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text-2);
+}
+
+.flow-points {
+  grid-area: points;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+}
+
+.flow-points li {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.flow-points .icon {
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  flex: none;
+  color: var(--good);
+}
+
+.flow-caption {
+  grid-area: caption;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.flow-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.flow-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.flow-dot {
+  width: 26px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: width .25s ease, background .25s ease;
+}
+
+.flow-dot:hover {
+  background: var(--muted);
+}
+
+.flow-dot[aria-current="true"] {
+  width: 44px;
+  background: var(--brand);
+}
+
+.flow-status {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--muted);
+}
+
+.flow-arrows {
+  display: flex;
+  gap: 8px;
+}
+
+.flow-arrow {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color .2s ease, color .2s ease, transform .2s ease;
+}
+
+.flow-arrow:hover:not(:disabled) {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.flow-arrow:active:not(:disabled) {
+  transform: scale(.96);
+}
+
+.flow-arrow:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.flow-arrow .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.flow-arrow .icon-flip {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 980px) {
+  .flow-slide {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 18px;
+  }
+
+  .flow-copy {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "index"
+      "title"
+      "desc"
+      "points"
+      "caption";
+  }
+
+  .flow-controls {
+    flex-wrap: wrap;
+  }
+
+  .flow-status {
+    order: 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .flow-slide {
+    padding: 12px;
+    gap: 16px;
+  }
+
+  .flow-copy p {
+    font-size: 13px;
+  }
+
+  .flow-dot {
+    width: 20px;
+  }
+
+  .flow-dot[aria-current="true"] {
+    width: 32px;
+  }
+
+  .flow-arrow {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-track {
+    transition: none;
+  }
+}

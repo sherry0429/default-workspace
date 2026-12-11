@@ -149,6 +149,7 @@
     <span class="brand-version">v1.4.6</span>
    </a>
    <div class="nav-links">
+    <a href="#flows">Flows</a>
     <a href="#core">Core</a>
     <a href="#features">Capabilities</a>
     <a href="#preview">Interface</a>
@@ -175,7 +176,8 @@
   <div class="mobile-menu" id="mobile-menu" hidden>
    <div class="wrap mobile-menu-inner">
     <a class="mobile-lang" href="../" data-lang-switch="zh" hreflang="zh-CN" lang="zh-CN">中文</a>
-    <a href="#core">Core capabilities</a>
+    <a href="#flows">Onboarding</a>
+      <a href="#core">Core capabilities</a>
     <a href="#features">Capabilities</a>
     <a href="#preview">Interface</a>
     <a href="#how">How it works</a>
@@ -340,6 +342,112 @@
     <div class="stat"><span class="stat-value">90 days</span><span class="stat-label">default calendar lifetime</span></div>
     <div class="stat"><span class="stat-value">30 sec</span><span class="stat-label">cloud repository search cache</span></div>
    </div>
+  </section>
+
+  <section class="section flows" id="flows">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">ONBOARDING · 5 SCENARIOS</div>
+        <h2>Bringing an existing project in?<br class="br-desktop">Five cases, one path.</h2>
+        <p class="section-lead">Whether the code is already on this machine, already on GitHub, or not written yet — the entry point is the same GIT map and the same workspace-type switch. Every screenshot below is taken from the real DeepSeek Harness UI.</p>
+      </div>
+
+      <div class="flow-carousel" data-flow-carousel data-flow-dot-label="Scenario" role="region" aria-roledescription="carousel" aria-label="Five onboarding paths">
+        <div class="flow-stage">
+          <div class="flow-track" data-flow-track>
+
+            <article class="flow-slide" data-flow-slide role="group" aria-roledescription="slide" aria-label="Scenario 1: an existing local project">
+              <figure class="flow-shot">
+                <img src="../assets/shots/flow-local.jpg" width="1140" height="570" decoding="async" alt="GIT map action menu on a regular workspace, showing Convert to cloud workspace">
+              </figure>
+              <div class="flow-copy">
+                <div class="flow-index">01 · Local project</div>
+                <h3>An existing local project</h3>
+                <p>In the GIT map, find the regular workspace, open ⋯ and choose Convert to cloud workspace. The plugin initializes Git, writes the cloud marker, and creates or links a cloud repository when needed.</p>
+                <ul class="flow-points">
+                  <li><svg class="icon"><use href="#i-check"></use></svg>Your branches and files stay untouched</li>
+                  <li><svg class="icon"><use href="#i-check"></use></svg>A repository is created only when none exists</li>
+                </ul>
+                <div class="flow-caption">Screenshot: regular workspace · local Git only → ⋯ → Convert to cloud workspace</div>
+              </div>
+            </article>
+
+            <article class="flow-slide" data-flow-slide role="group" aria-roledescription="slide" aria-label="Scenario 2: an existing cloud repository">
+              <figure class="flow-shot">
+                <img src="../assets/shots/flow-cloud.jpg" width="1140" height="570" decoding="async" alt="GIT map repository search result with the Link as workspace action">
+              </figure>
+              <div class="flow-copy">
+                <div class="flow-index">02 · Cloud repository</div>
+                <h3>An existing cloud repository</h3>
+                <p>Search for the repository under Find cloud repositories, then open ⋯ and choose Link as workspace to attach it to an existing local directory without creating a new workspace.</p>
+                <ul class="flow-points">
+                  <li><svg class="icon"><use href="#i-check"></use></svg>Search by repository name or owner/name</li>
+                  <li><svg class="icon"><use href="#i-check"></use></svg>Private repositories work too</li>
+                </ul>
+                <div class="flow-caption">Screenshot: search seefuture → ⋯ → Link as workspace</div>
+              </div>
+            </article>
+
+            <article class="flow-slide" data-flow-slide role="group" aria-roledescription="slide" aria-label="Scenario 3: a brand-new project">
+              <figure class="flow-shot">
+                <img src="../assets/shots/flow-new.jpg" width="1140" height="570" decoding="async" alt="Add workspace dialog offering a regular workspace or a cloud workspace">
+              </figure>
+              <div class="flow-copy">
+                <div class="flow-index">03 · New project</div>
+                <h3>A brand-new project</h3>
+                <p>Click + in the sidebar and pick Cloud Big Fish Workspace as the type. The plugin initializes Git, writes AGENTS.md and the cloud marker, and enables calendar tracking.</p>
+                <ul class="flow-points">
+                  <li><svg class="icon"><use href="#i-check"></use></svg>Regular workspaces are never taken over</li>
+                  <li><svg class="icon"><use href="#i-check"></use></svg>New GitHub repositories are private by default</li>
+                </ul>
+                <div class="flow-caption">Screenshot: add workspace → choose Cloud Big Fish Workspace</div>
+              </div>
+            </article>
+
+            <article class="flow-slide" data-flow-slide role="group" aria-roledescription="slide" aria-label="Scenario 4: switching between workspace types">
+              <figure class="flow-shot">
+                <img src="../assets/shots/flow-switch.jpg" width="1140" height="570" decoding="async" alt="Cloud workspace action menu showing Revert to regular workspace">
+              </figure>
+              <div class="flow-copy">
+                <div class="flow-index">04 · Switch type</div>
+                <h3>Regular ↔ cloud workspace</h3>
+                <p>Cloud workspaces offer Revert to regular workspace in the ⋯ menu; regular ones offer Convert to cloud workspace. Reverting only removes the cloud marker and automation — the repository and your files stay.</p>
+                <ul class="flow-points">
+                  <li><svg class="icon"><use href="#i-check"></use></svg>You can recover it later from the GIT map</li>
+                  <li><svg class="icon"><use href="#i-check"></use></svg>Switching is reversible</li>
+                </ul>
+                <div class="flow-caption">Screenshot: cloud workspace → ⋯ → Revert to regular workspace</div>
+              </div>
+            </article>
+
+            <article class="flow-slide" data-flow-slide role="group" aria-roledescription="slide" aria-label="Scenario 5: recovering an old project on a new computer">
+              <figure class="flow-shot">
+                <img src="../assets/shots/flow-recover.jpg" width="1140" height="570" decoding="async" alt="GIT map list of recoverable repositories, showing seefuture">
+              </figure>
+              <div class="flow-copy">
+                <div class="flow-index">05 · New computer</div>
+                <h3>Recover an old project on a new computer</h3>
+                <p>Open the GIT map on the new device. Recoverable repos lists cloud repositories whose workspace was deleted but whose content still exists. Choose Recover as workspace, pick a directory, and continue.</p>
+                <ul class="flow-points">
+                  <li><svg class="icon"><use href="#i-check"></use></svg>Review the repository name and update time first</li>
+                  <li><svg class="icon"><use href="#i-check"></use></svg>Non-empty directories warn about overwrites</li>
+                </ul>
+                <div class="flow-caption">Screenshot: recoverable repos → sherry0429/seefuture</div>
+              </div>
+            </article>
+
+          </div>
+        </div>
+        <div class="flow-controls">
+          <div class="flow-dots" data-flow-dots role="tablist" aria-label="Choose a scenario"></div>
+          <div class="flow-status" data-flow-status aria-live="polite">01 / 05</div>
+          <div class="flow-arrows">
+            <button class="flow-arrow" data-flow-prev type="button" aria-label="Previous scenario"><svg class="icon icon-flip"><use href="#i-arrow"></use></svg></button>
+            <button class="flow-arrow" data-flow-next type="button" aria-label="Next scenario"><svg class="icon"><use href="#i-arrow"></use></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="section core" id="core">

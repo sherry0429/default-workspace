@@ -235,4 +235,81 @@
 
   const year = document.getElementById("year");
   if (year) year.textContent = String(new Date().getFullYear());
+
+  // Onboarding flows carousel.
+  const flowRoot = document.querySelector("[data-flow-carousel]");
+  if (flowRoot) {
+    const track = flowRoot.querySelector("[data-flow-track]");
+    const slides = Array.from(flowRoot.querySelectorAll("[data-flow-slide]"));
+    const prev = flowRoot.querySelector("[data-flow-prev]");
+    const next = flowRoot.querySelector("[data-flow-next]");
+    const dotsWrap = flowRoot.querySelector("[data-flow-dots]");
+    const status = flowRoot.querySelector("[data-flow-status]");
+    const dotLabel = flowRoot.dataset.flowDotLabel || "Scenario";
+
+    if (track && slides.length && prev && next && dotsWrap && status) {
+      let index = 0;
+
+      const dots = slides.map((slide, i) => {
+        if (!slide.id) slide.id = `flow-slide-${i + 1}`;
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "flow-dot";
+        dot.setAttribute("aria-label", `${dotLabel} ${i + 1}`);
+        dot.setAttribute("aria-controls", slide.id);
+        dot.addEventListener("click", () => go(i));
+        dotsWrap.appendChild(dot);
+        return dot;
+      });
+
+      const render = () => {
+        track.style.transform = `translateX(-${index * 100}%)`;
+        slides.forEach((slide, i) => {
+          const active = i === index;
+          slide.setAttribute("aria-hidden", active ? "false" : "true");
+          if (active) slide.removeAttribute("inert");
+          else slide.setAttribute("inert", "");
+        });
+        dots.forEach((dot, i) => {
+          if (i === index) dot.setAttribute("aria-current", "true");
+          else dot.removeAttribute("aria-current");
+        });
+        status.textContent = `${String(index + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+        prev.disabled = index === 0;
+        next.disabled = index === slides.length - 1;
+      };
+
+      const go = (target) => {
+        index = Math.max(0, Math.min(slides.length - 1, target));
+        render();
+      };
+
+      prev.addEventListener("click", () => go(index - 1));
+      next.addEventListener("click", () => go(index + 1));
+
+      flowRoot.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          go(index - 1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          go(index + 1);
+        }
+      });
+
+      let touchStartX = null;
+      flowRoot.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "touch") touchStartX = event.clientX;
+      });
+      flowRoot.addEventListener("pointerup", (event) => {
+        if (touchStartX === null) return;
+        const delta = event.clientX - touchStartX;
+        if (Math.abs(delta) > 40) go(index + (delta < 0 ? 1 : -1));
+        touchStartX = null;
+      });
+
+      render();
+    }
+  }
+
 })();
