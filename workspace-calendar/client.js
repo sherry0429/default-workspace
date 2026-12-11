@@ -19,6 +19,7 @@ window.__ModuleLoader__.load({
     const PANEL_ID = 'workspace-calendar'
     const GITMAP_PANEL_ID = 'workspace-gitmap'
     const API = '/api/workspace-calendar'
+    const STAR_URL = 'https://github.com/sherry0429/dsh-dafeiyu-workspace'
     reportClientDiagnostic('factory-start')
 
     /* ------------------------------------------------------------------ */
@@ -194,6 +195,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.all': '全部',
       'calendar.createdDaysAgo': '创建于 {n} 天前',
       'calendar.githubConfigured': 'GitHub：已配置',
+      'calendar.star': '★ 给项目点个 Star',
       'calendar.githubTokenMissing': 'GitHub：缺少令牌',
       'config.title': '云·大肥鱼工作区配置',
       'config.loading': '正在读取配置…',
@@ -595,6 +597,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.all': 'All',
       'calendar.createdDaysAgo': 'Created {n} days ago',
       'calendar.githubConfigured': 'GitHub: configured',
+      'calendar.star': '★ Star on GitHub',
       'calendar.githubTokenMissing': 'GitHub: token missing',
       'config.title': 'Cloud workspace configuration',
       'config.loading': 'Loading configuration…',
@@ -996,6 +999,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.all': 'すべて',
       'calendar.createdDaysAgo': '{n} 日前に作成',
       'calendar.githubConfigured': 'GitHub: 設定済み',
+      'calendar.star': '★ GitHub でスター',
       'calendar.githubTokenMissing': 'GitHub: トークン未設定',
       'config.title': 'クラウドワークスペースの設定',
       'config.loading': '設定を読み込み中…',
@@ -1397,6 +1401,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.all': 'Todos',
       'calendar.createdDaysAgo': 'Creado hace {n} días',
       'calendar.githubConfigured': 'GitHub: configurado',
+      'calendar.star': '★ Estrella en GitHub',
       'calendar.githubTokenMissing': 'GitHub: falta el token',
       'config.title': 'Configuración del espacio de trabajo en la nube',
       'config.loading': 'Cargando la configuración…',
@@ -1798,6 +1803,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.all': 'Tout',
       'calendar.createdDaysAgo': 'Créé il y a {n} jours',
       'calendar.githubConfigured': 'GitHub : configuré',
+      'calendar.star': '★ Étoile sur GitHub',
       'calendar.githubTokenMissing': 'GitHub : jeton manquant',
       'config.title': 'Configuration de l\'espace de travail cloud',
       'config.loading': 'Chargement de la configuration…',
@@ -2199,6 +2205,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.all': 'Alle',
       'calendar.createdDaysAgo': 'Erstellt vor {n} Tagen',
       'calendar.githubConfigured': 'GitHub: konfiguriert',
+      'calendar.star': '★ Stern auf GitHub',
       'calendar.githubTokenMissing': 'GitHub: Token fehlt',
       'config.title': 'Konfiguration des Cloud-Arbeitsbereichs',
       'config.loading': 'Konfiguration wird geladen…',
@@ -2600,6 +2607,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.all': 'Все',
       'calendar.createdDaysAgo': 'Создано {n} дн. назад',
       'calendar.githubConfigured': 'GitHub: настроен',
+      'calendar.star': '★ Звезда на GitHub',
       'calendar.githubTokenMissing': 'GitHub: токен отсутствует',
       'config.title': 'Конфигурация облачного рабочего пространства',
       'config.loading': 'Загрузка конфигурации…',
@@ -3001,6 +3009,7 @@ window.__ModuleLoader__.load({
       'calendar.filter.all': 'Todos',
       'calendar.createdDaysAgo': 'Criado há {n} dias',
       'calendar.githubConfigured': 'GitHub: configurado',
+      'calendar.star': '★ Estrela no GitHub',
       'calendar.githubTokenMissing': 'GitHub: token ausente',
       'config.title': 'Configuração do espaço de trabalho na nuvem',
       'config.loading': 'Carregando configuração…',
@@ -5332,6 +5341,12 @@ window.__ModuleLoader__.load({
           h('span', { className: 'wc-legend-note' }, t('calendar.legend.managed')),
           calendar.data?.config?.workRoot ? h('span', { className: 'wc-legend-note' }, `workRoot: ${calendar.data.config.workRoot}`) : null,
           calendar.data?.config?.githubConfigured ? h('span', { className: 'wc-legend-note' }, t('calendar.githubConfigured')) : h('span', { className: 'wc-legend-note' }, t('calendar.githubTokenMissing')),
+          h('button', {
+            type: 'button',
+            className: 'wc-star-btn',
+            title: t('calendar.star'),
+            onClick: () => { window.open(STAR_URL, '_blank', 'noopener,noreferrer') },
+          }, t('calendar.star')),
         ),
         calendar.status === 'loading' ? h('div', { className: 'wc-banner' }, t('calendar.loading')) : null,
         calendar.error ? h('div', { className: 'wc-banner wc-banner-error' },
@@ -6408,6 +6423,9 @@ window.__ModuleLoader__.load({
       .wc-legend-active::before { background: var(--dsw-alias-brand-primary); }
       .wc-legend-archived::before { background: var(--dsw-alias-state-idle-primary); }
       .wc-legend-note { color: var(--dsw-alias-label-secondary); }
+      .wc-star-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, #f59e0b 38%, transparent); background: color-mix(in srgb, #f59e0b 9%, transparent); color: #f59e0b; font-size: 11px; line-height: 1.5; cursor: pointer; white-space: nowrap; }
+      .wc-star-btn:hover { background: color-mix(in srgb, #f59e0b 18%, transparent); border-color: color-mix(in srgb, #f59e0b 55%, transparent); }
+      .wc-star-btn:focus-visible { outline: 2px solid color-mix(in srgb, #f59e0b 60%, transparent); outline-offset: 2px; }
       .wc-calendar-scroll { flex: 1; overflow: auto; min-height: 0; padding-bottom: 18px; }
       .wc-month-grid { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; overflow: hidden; background: var(--dsw-alias-bg-layer-1); min-width: 760px; }
       .wc-month-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--dsw-alias-bg-layer-2); border-bottom: 1px solid var(--dsw-alias-border-l1); }
