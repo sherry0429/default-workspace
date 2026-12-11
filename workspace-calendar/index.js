@@ -29,6 +29,9 @@ const GITHUB_TIMEOUT_MS = 20_000
 const PREPARE_GATE_TIMEOUT_MS = 10_000
 const PREPARE_RETRY_BASE_MS = 60_000
 const PREPARE_RETRY_MAX_MS = 15 * 60_000
+const BRANCH_NAMING_TIMEOUT_MS = 8_000
+const BRANCH_NAMING_RETRY_MS = 60_000
+const BRANCH_SUMMARY_MAX_CHARS = 20
 const MAX_BUFFER = 16 * 1024 * 1024
 const MARKER_FILE = '.dsh-cloud.json'
 const MARKER_TOKEN = 'dsh-cloud-workspace'
@@ -141,24 +144,49 @@ function slugify(input) {
   return value || 'workspace'
 }
 
-/** Readable branch slug that keeps Unicode letters and numbers. */
-function branchSlug(input) {
-  return String(input ?? '')
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}_.-]+/gu, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48)
-}
-
-/** Branch name generated for a task. */
+/** Branch name generated for a task before its summary is known. */
 function generatedBranch(sessionId) {
   const raw = String(sessionId)
     .replace(/^session-/, '')
     .replace(/[^a-zA-Z0-9._-]/g, '')
     .slice(0, 12)
     .toLowerCase()
-  return `task/${raw || randomUUID().slice(0, 8)}`
+  return `task-${raw || randomUUID().slice(0, 8)}`
+}
+
+/** ASCII slug for an AI-generated branch summary, at most 20 characters. */
+function branchSummarySlug(input) {
+  let value = String(input ?? '')
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  if (value.length > BRANCH_SUMMARY_MAX_CHARS) {
+    const cut = value.slice(0, BRANCH_SUMMARY_MAX_CHARS)
+    const boundary = cut.lastIndexOf('-')
+    value = boundary > 0 ? cut.slice(0, boundary) : cut
+    value = value.replace(/-+$/g, '')
+  }
+  return value
+}
+
+/** First eligible human text message from a session log. */
+function firstUserMessageText(session) {
+  if (session === undefined || session === null || typeof session.snapshotEvents !== 'function') return ''
+  let events
+  try { events = session.snapshotEvents() } catch { return '' }
+  for (const event of events) {
+    if (event?.type !== 'user/message') continue
+    if (event.data?.source?.kind !== 'user') continue
+    const content = Array.isArray(event.data.content) ? event.data.content : []
+    const text = content
+      .filter(block => block !== null && typeof block === 'object' && block.type === 'text' && typeof block.text === 'string')
+      .map(block => block.text)
+      .join('\n')
+      .trim()
+    if (text !== '') return text
+  }
+  return ''
 }
 
 /** Validate a partial plugin configuration update. */
@@ -330,6 +358,7 @@ function createRuntime(ctx, config) {
   const preparationJobs = new Map()
   const preparationMeta = new Map()
   const preparationRetryAt = new Map()
+  const branchNamingRetryAt = new Map()
   const workspaceChains = new Map()
   const repoSetup = new Map()
   const vscodeCache = { at: 0, value: null }
@@ -524,6 +553,7 @@ function createRuntime(ctx, config) {
         deletedAt: null,
         cleanup: null,
         prepare: null,
+        branchNaming: 'summary',
         error: null,
         goal: '',
         autoBranch: true,
@@ -1217,6 +1247,52 @@ function createRuntime(ctx, config) {
   }
 
   /** Rename generated task branches to readable slugs from live session titles. */
+  /** Ask the session's model for a short English branch summary. */
+  async function summarizeBranchName(agent, text) {
+    const llm = ctx.get('llm')
+    if (llm === undefined || typeof llm.stream !== 'function') return ''
+    const header = agent.session?.requestHeader?.()
+    const config = header?.config
+    const titleSnapshot = ctx.get('sessionTitle')?.get(agent.session)
+    const sourceRoute = titleSnapshot?.source
+    const provider = config?.provider ?? agent.options?.provider ?? sourceRoute?.provider
+    const model = config?.model ?? agent.options?.model ?? sourceRoute?.model?.model
+    if (typeof provider !== 'string' || provider === '' || typeof model !== 'string' || model === '') return ''
+    const system = [
+      'You name Git branches for an AI coding session.',
+      'Summarize the user request in English for a branch name.',
+      'Use at most 20 characters, lowercase words separated by hyphens.',
+      'Return only the summary, without quotes, punctuation, or explanation.',
+    ].join('\n')
+    const messages = [{
+      role: 'user',
+      content: [{ type: 'text', text: String(text ?? '').slice(0, 4000) }],
+    }]
+    let output = ''
+    let finish
+    try {
+      const signal = AbortSignal.timeout(BRANCH_NAMING_TIMEOUT_MS)
+      for await (const chunk of llm.stream({
+        provider,
+        model,
+        system,
+        messages,
+        maxTokens: 64,
+        sessionId: agent.session.id,
+        signal,
+      })) {
+        if (chunk.type === 'text-delta') output += chunk.text
+        else if (chunk.type === 'finish') finish = chunk.reason
+      }
+    } catch (error) {
+      ctx.logger.warn(`workspace-calendar: branch summary failed for ${agent.id}: ${String(error)}`)
+      return ''
+    }
+    if (finish !== undefined && finish.kind !== 'stop' && finish.kind !== 'max-tokens') return ''
+    return output
+  }
+
+  /** Rename new task branches to task-<English summary of the first prompt>. */
   async function autoNameTaskBranches(workspaces) {
     const agents = ctx.get('agents')
     const sessionTitle = ctx.get('sessionTitle')
@@ -1227,7 +1303,12 @@ function createRuntime(ctx, config) {
       for (const [sessionId, task] of Object.entries(record.tasks ?? {})) {
         if (task.deletedAt) continue
         if (task.autoBranch === false) continue
+        // Only tasks created with the summary naming scheme; existing
+        // branches keep their names.
+        if (task.branchNaming !== 'summary') continue
         if (task.branch !== generatedBranch(sessionId)) continue
+        const retryAt = branchNamingRetryAt.get(sessionId)
+        if (retryAt !== undefined && Date.now() < retryAt) continue
         const agent = agents.get(sessionId)
         if (agent === undefined) continue
         let title
@@ -1237,14 +1318,20 @@ function createRuntime(ctx, config) {
           const current = st.workspaces[String(workspace.id)]?.tasks?.[sessionId]
           if (current !== undefined) current.goal = title
         })
-        const slug = branchSlug(title)
-        if (slug === '') continue
+        const firstText = firstUserMessageText(agent.session) || title
+        const summary = await summarizeBranchName(agent, firstText)
+        const slug = branchSummarySlug(summary) || branchSummarySlug(title)
+        if (slug === '') {
+          branchNamingRetryAt.set(sessionId, Date.now() + BRANCH_NAMING_RETRY_MS)
+          continue
+        }
         const target = `task-${slug}`
         if (target === task.branch) {
           await withState(st => {
             const current = st.workspaces[String(workspace.id)]?.tasks?.[sessionId]
             if (current !== undefined) current.autoBranch = false
           })
+          branchNamingRetryAt.delete(sessionId)
           continue
         }
         const branches = await listBranches(workspace.path)
@@ -1257,11 +1344,13 @@ function createRuntime(ctx, config) {
               current.autoBranch = false
             }
           })
+          branchNamingRetryAt.delete(sessionId)
           continue
         }
         const renamed = await git(workspace.path, ['branch', '-m', task.branch, target])
         if (!renamed.ok) {
-          ctx.logger.warn(`workspace-calendar: branch rename failed for ${sessionId}: ${renamed.err}`)
+          ctx.logger.warn(`workspace-calendar: branch rename failed for ${sessionId}: ${renamed.err || renamed.out || 'git failed'}`)
+          branchNamingRetryAt.set(sessionId, Date.now() + BRANCH_NAMING_RETRY_MS)
           continue
         }
         await withState(st => {
@@ -1271,6 +1360,7 @@ function createRuntime(ctx, config) {
             current.autoBranch = false
           }
         })
+        branchNamingRetryAt.delete(sessionId)
         const token = await resolveGithubToken()
         if (token !== '' && autoPush) {
           const pushed = await pushBranch(workspace.path, target, token)
