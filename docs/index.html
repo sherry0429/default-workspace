@@ -3,26 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>云·大肥鱼工作区 · 跨设备继续、日历回看、分支并行</title>
-  <meta name="description" content="云·大肥鱼工作区：换设备继续开发，日历回看工作轨迹，工作区→仓库、任务→分支并行开发不破坏已有项目。DeepSeek Harness 云工作区插件。">
+  <title>云·大肥鱼工作区 · 让项目在电脑间自由流动</title>
+  <meta name="description" content="云·大肥鱼工作区：让项目在电脑间自由流动。如果你经常在不同的电脑环境中切换工作，它会帮助你：换设备继续、日历回看、任务分支并行。">
   <meta name="keywords" content="DeepSeek Harness,云工作区,Git 工作区,GIT地图,工作区日历,跨设备开发,并行开发,workspace-calendar,插件">
   <meta name="author" content="云·大肥鱼工作区">
   <meta name="theme-color" content="#05080f">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="云·大肥鱼工作区 · 跨设备继续、日历回看、分支并行">
-  <meta property="og:description" content="项目不绑定一台电脑：换设备继续，日历回看做过什么，工作区→仓库、任务→分支并行开发，不破坏已有项目。">
+  <meta property="og:title" content="云·大肥鱼工作区 · 让项目在电脑间自由流动">
+  <meta property="og:description" content="云·大肥鱼工作区，让项目在电脑间自由流动。如果你经常在不同的电脑环境中切换工作，那么它会帮助到你！">
   <meta property="og:url" content="https://sherry0429.github.io/dsh-dafeiyu-workspace/">
   <meta property="og:image" content="https://sherry0429.github.io/dsh-dafeiyu-workspace/assets/og.png">
-  <meta property="og:image:alt" content="云·大肥鱼工作区：跨设备继续、日历回看、分支并行。">
+  <meta property="og:image:alt" content="云·大肥鱼工作区：让项目在电脑间自由流动。">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="云·大肥鱼工作区">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="云·大肥鱼工作区 · 跨设备继续、日历回看、分支并行">
-  <meta name="twitter:description" content="DeepSeek Harness 云工作区插件：跨设备继续开发，日历回看工作轨迹，任务分支并行且不破坏已有项目。">
+  <meta name="twitter:title" content="云·大肥鱼工作区 · 让项目在电脑间自由流动">
+  <meta name="twitter:description" content="让项目在电脑间自由流动。如果你经常在不同的电脑环境中切换工作，那么它会帮助到你。">
   <meta name="twitter:image" content="https://sherry0429.github.io/dsh-dafeiyu-workspace/assets/og.png">
-  <meta name="twitter:image:alt" content="云·大肥鱼工作区：跨设备继续、日历回看、分支并行。">
+  <meta name="twitter:image:alt" content="云·大肥鱼工作区：让项目在电脑间自由流动。">
   <link rel="canonical" href="https://sherry0429.github.io/dsh-dafeiyu-workspace/">
+  <link rel="alternate" hreflang="zh-CN" href="https://sherry0429.github.io/dsh-dafeiyu-workspace/">
+  <link rel="alternate" hreflang="en" href="https://sherry0429.github.io/dsh-dafeiyu-workspace/en/">
+  <link rel="alternate" hreflang="x-default" href="https://sherry0429.github.io/dsh-dafeiyu-workspace/">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <script>
@@ -33,6 +36,53 @@
         var theme = localStorage.getItem("wc-site-theme");
         if (theme === "light" || theme === "dark") root.dataset.theme = theme;
       } catch (error) { /* Storage is optional. */ }
+
+      var isEnglish = /\/en\/?(?:index\.html)?$/.test(location.pathname);
+      var queryLang = new URLSearchParams(location.search).get("lang");
+      var stored = null;
+      var detected = null;
+      try { stored = localStorage.getItem("wc-site-lang"); } catch (error) { stored = null; }
+      try { detected = sessionStorage.getItem("wc-site-lang-detected"); } catch (error) { detected = null; }
+
+      if (queryLang === "zh" || queryLang === "en") {
+        stored = queryLang;
+        try { localStorage.setItem("wc-site-lang", queryLang); } catch (error) { /* ignore */ }
+      }
+
+      var target = stored || detected;
+      if (target === "zh" || target === "en") {
+        if (target === "en" && !isEnglish) { location.replace("en/"); return; }
+        if (target === "zh" && isEnglish) { location.replace("../"); return; }
+        return;
+      }
+
+      root.classList.add("lang-pending");
+      var finished = false;
+      var timer = window.setTimeout(function () { finish(browserLanguage()); }, 1500);
+
+      function finish(language) {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timer);
+        try { sessionStorage.setItem("wc-site-lang-detected", language); } catch (error) { /* ignore */ }
+        root.classList.remove("lang-pending");
+        if (language === "en" && !isEnglish) location.replace("en/");
+        else if (language === "zh" && isEnglish) location.replace("../");
+      }
+
+      function browserLanguage() {
+        var language = (navigator.language || "en").toLowerCase();
+        return language.indexOf("zh") === 0 ? "zh" : "en";
+      }
+
+      fetch("https://api.country.is/", { cache: "no-store" })
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+          var country = String((data && data.country) || "").toUpperCase();
+          var chinese = ["CN", "HK", "MO", "TW"].indexOf(country) !== -1;
+          finish(chinese ? "zh" : "en");
+        })
+        .catch(function () { finish(browserLanguage()); });
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
@@ -44,9 +94,10 @@
     "alternateName": "workspace-calendar",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Windows, Linux",
-    "softwareVersion": "1.3.6",
-    "description": "DeepSeek Harness 的云工作区插件：跨设备继续开发，日历回看工作轨迹，工作区→仓库、任务→分支并行开发且不破坏已有项目。",
+    "softwareVersion": "1.4.3",
+    "description": "云·大肥鱼工作区：让项目在电脑间自由流动。如果你经常在不同的电脑环境中切换工作，它会帮助你。",
     "url": "https://sherry0429.github.io/dsh-dafeiyu-workspace/",
+    "inLanguage": "zh-CN",
     "codeRepository": "https://github.com/sherry0429/dsh-dafeiyu-workspace",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
   }
@@ -85,8 +136,8 @@
   <div class="announcement">
     <div class="wrap announcement-inner">
       <span class="live-dot" aria-hidden="true"></span>
-      <span class="announcement-text"><strong>v1.3.6</strong> · 已发布到 npm 与 GitHub Release</span>
-      <a class="announcement-link" href="https://github.com/sherry0429/dsh-dafeiyu-workspace/blob/main/workspace-calendar/docs/DETAIL.md">更新说明 <svg class="icon"><use href="#i-arrow"></use></svg></a>
+      <span class="announcement-text"><strong>v1.4.3</strong> · 已发布到 npm 与 GitHub Release</span>
+      <a class="announcement-link" href="https://github.com/sherry0429/dsh-dafeiyu-workspace/releases/tag/v1.4.3">更新说明 <svg class="icon"><use href="#i-arrow"></use></svg></a>
     </div>
   </div>
 
@@ -95,7 +146,7 @@
       <a class="brand" href="#top" aria-label="云·大肥鱼工作区首页">
         <img src="assets/icon.svg" width="32" height="32" alt="">
         <span class="brand-text">云·大肥鱼工作区</span>
-        <span class="brand-version">v1.3.6</span>
+        <span class="brand-version">v1.4.3</span>
       </a>
       <div class="nav-links">
         <a href="#core">核心</a>
@@ -107,6 +158,7 @@
         <a href="#faq">FAQ</a>
       </div>
       <div class="nav-actions">
+        <a class="lang-switch" href="en/" data-lang-switch="en" hreflang="en" lang="en" aria-label="Switch to English">EN</a>
         <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
           <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
           <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
@@ -122,6 +174,7 @@
     </nav>
     <div class="mobile-menu" id="mobile-menu" hidden>
       <div class="wrap mobile-menu-inner">
+        <a class="mobile-lang" href="en/" data-lang-switch="en" hreflang="en" lang="en">English</a>
         <a href="#core">核心能力</a>
         <a href="#features">能力</a>
         <a href="#preview">界面</a>
@@ -144,8 +197,8 @@
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <div class="eyebrow hero-eyebrow"><span class="pulse" aria-hidden="true"></span> DEEPSEEK HARNESS · CLOUD WORKSPACE BUNDLE</div>
-          <h1>工作区即仓库，<br><span class="grad">任务即分支。</span></h1>
-          <p class="hero-lead">项目不绑定一台电脑。把工作区接入 Git 与云端仓库：换设备即可继续，日历回看做过什么，任务走独立分支并行开发，不破坏已有项目。</p>
+          <h1>云·大肥鱼工作区，<br><span class="grad">让项目在电脑间<br>自由流动。</span></h1>
+          <p class="hero-lead">如果你经常在不同的电脑环境中切换工作，那么它会帮助到你！</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="#start">创建云工作区 <svg class="icon"><use href="#i-arrow"></use></svg></a>
             <a class="btn btn-ghost" href="#core">查看核心能力</a>
@@ -1002,12 +1055,12 @@
           <div class="final-content">
             <div class="eyebrow light">NEXT WORKSPACE</div>
             <h2>把下一个项目，<br>变成可追踪的云工作区。</h2>
-            <p>工作区即仓库，任务即分支。普通工作区保持原样。</p>
+            <p>让项目在电脑间自由流动。普通工作区保持原样。</p>
             <div class="final-actions">
               <a class="btn btn-primary" href="#start">查看安装步骤 <svg class="icon"><use href="#i-arrow"></use></svg></a>
               <a class="btn btn-ghost light" href="https://github.com/sherry0429/dsh-dafeiyu-workspace">GitHub <svg class="icon"><use href="#i-github"></use></svg></a>
             </div>
-            <div class="final-meta"><span>v1.3.6</span><span>DeepSeek Harness Bundle</span><span>本地优先 · 云端可选</span></div>
+            <div class="final-meta"><span>v1.4.3</span><span>DeepSeek Harness Bundle</span><span>本地优先 · 云端可选</span></div>
           </div>
           <div class="final-art" aria-hidden="true">
             <div class="art-ring ring-1"></div>
@@ -1028,7 +1081,7 @@
       <div class="footer-brand">
         <a class="brand" href="#top"><img src="assets/icon.svg" width="30" height="30" alt=""><span class="brand-text">云·大肥鱼工作区</span></a>
         <p>把 DeepSeek Harness 工作区接入 Git 与云端仓库。普通工作区零打扰。</p>
-        <div class="footer-badges"><span class="mini-pill">v1.3.6</span><span class="mini-pill">Cloud Workspace Bundle</span></div>
+        <div class="footer-badges"><span class="mini-pill">v1.4.3</span><span class="mini-pill">Cloud Workspace Bundle</span></div>
       </div>
       <div class="footer-col">
         <h3>产品</h3>

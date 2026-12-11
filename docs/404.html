@@ -34,12 +34,18 @@
     .code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11px; letter-spacing: .18em; color: #67e8f9; }
     h1 { margin: 10px 0 0; font-size: clamp(2rem, 7vw, 2.8rem); letter-spacing: -.04em; }
     p { margin: 14px 0 0; font-size: 14px; line-height: 1.8; color: var(--muted); }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 26px;
+    }
     a {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       min-height: 42px;
-      margin-top: 26px;
       padding: 0 18px;
       border-radius: 11px;
       color: #fff;
@@ -47,6 +53,11 @@
       font-weight: 700;
       text-decoration: none;
       background: linear-gradient(135deg, #2563eb, #0891b2);
+    }
+    a.secondary {
+      border: 1px solid var(--line);
+      background: rgba(148, 163, 184, .06);
+      color: var(--text);
     }
   </style>
 </head>
@@ -68,8 +79,11 @@
     </svg>
     <div class="code">404 · NOT IN CALENDAR</div>
     <h1>这个页面不在日历里。</h1>
-    <p>链接可能已经归档，或者地址写错了。回到主页，继续浏览工作区的生命周期。</p>
-    <a href="/dsh-dafeiyu-workspace/">回到主页</a>
+    <p>链接可能已经归档，或者地址写错了。回到主页，继续浏览工作区的生命周期。<br>This page is not in the calendar. The link may have been archived or mistyped; return home to continue.</p>
+    <div class="links">
+      <a href="/dsh-dafeiyu-workspace/">回到主页</a>
+      <a class="secondary" href="/dsh-dafeiyu-workspace/en/">English home</a>
+    </div>
   </main>
 </body>
 </html>
