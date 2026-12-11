@@ -66,6 +66,15 @@ window.__ModuleLoader__.load({
       'task.branch': '分支',
       'task.branchPlaceholder': '输入或选择分支',
       'task.branchApply': '应用',
+      'task.prepare': '准备中',
+      'task.prepareFailed': '准备失败',
+      'task.prepareCancelled': '已取消',
+      'task.prepareRetry': '重试准备',
+      'toast.prepareRetryStarted': '已重新开始准备',
+      'toast.prepareRetryFailed': '重试准备失败：{message}',
+      'gitmap.background.prepare': '准备任务',
+      'gitmap.background.retry': '重试',
+      'config.prepareGate': '首轮等待工作树准备完成',
       'task.menu': '任务操作',
       'task.created': '创建于 {time}',
       'task.archived': '已归档',
@@ -458,6 +467,15 @@ window.__ModuleLoader__.load({
       'task.branch': 'Branch',
       'task.branchPlaceholder': 'Type or choose a branch',
       'task.branchApply': 'Apply',
+      'task.prepare': 'Preparing',
+      'task.prepareFailed': 'Preparation failed',
+      'task.prepareCancelled': 'Cancelled',
+      'task.prepareRetry': 'Retry preparation',
+      'toast.prepareRetryStarted': 'Preparation restarted',
+      'toast.prepareRetryFailed': 'Retry preparation failed: {message}',
+      'gitmap.background.prepare': 'Preparing task',
+      'gitmap.background.retry': 'Retry',
+      'config.prepareGate': 'Wait for worktree preparation before the first turn',
       'task.menu': 'Task actions',
       'task.created': 'Created {time}',
       'task.archived': 'Archived',
@@ -850,6 +868,15 @@ window.__ModuleLoader__.load({
       'task.branch': 'ブランチ',
       'task.branchPlaceholder': 'ブランチを入力または選択',
       'task.branchApply': '適用',
+      'task.prepare': '準備中',
+      'task.prepareFailed': '準備に失敗',
+      'task.prepareCancelled': 'キャンセル済み',
+      'task.prepareRetry': '準備を再試行',
+      'toast.prepareRetryStarted': '準備を再開しました',
+      'toast.prepareRetryFailed': '準備の再試行に失敗しました：{message}',
+      'gitmap.background.prepare': 'タスクの準備',
+      'gitmap.background.retry': '再試行',
+      'config.prepareGate': '最初のターンの前にワークツリーの準備を待つ',
       'task.menu': 'タスクの操作',
       'task.created': '作成: {time}',
       'task.archived': 'アーカイブ済み',
@@ -1242,6 +1269,15 @@ window.__ModuleLoader__.load({
       'task.branch': 'Rama',
       'task.branchPlaceholder': 'Escribe o elige una rama',
       'task.branchApply': 'Aplicar',
+      'task.prepare': 'Preparando',
+      'task.prepareFailed': 'Error de preparación',
+      'task.prepareCancelled': 'Cancelado',
+      'task.prepareRetry': 'Reintentar preparación',
+      'toast.prepareRetryStarted': 'Preparación reiniciada',
+      'toast.prepareRetryFailed': 'Error al reintentar la preparación: {message}',
+      'gitmap.background.prepare': 'Preparación de tarea',
+      'gitmap.background.retry': 'Reintentar',
+      'config.prepareGate': 'Esperar la preparación del árbol de trabajo antes del primer turno',
       'task.menu': 'Acciones de la tarea',
       'task.created': 'Creada el {time}',
       'task.archived': 'Archivada',
@@ -1634,6 +1670,15 @@ window.__ModuleLoader__.load({
       'task.branch': 'Branche',
       'task.branchPlaceholder': 'Saisissez ou choisissez une branche',
       'task.branchApply': 'Appliquer',
+      'task.prepare': 'Préparation…',
+      'task.prepareFailed': 'Échec de la préparation',
+      'task.prepareCancelled': 'Annulé',
+      'task.prepareRetry': 'Réessayer la préparation',
+      'toast.prepareRetryStarted': 'Préparation relancée',
+      'toast.prepareRetryFailed': 'Échec de la nouvelle préparation : {message}',
+      'gitmap.background.prepare': 'Préparation de tâche',
+      'gitmap.background.retry': 'Réessayer',
+      'config.prepareGate': 'Attendre la préparation de l\'arbre de travail avant le premier tour',
       'task.menu': 'Actions de la tâche',
       'task.created': 'Créé le {time}',
       'task.archived': 'Archivé',
@@ -2026,6 +2071,15 @@ window.__ModuleLoader__.load({
       'task.branch': 'Branch',
       'task.branchPlaceholder': 'Branch eingeben oder auswählen',
       'task.branchApply': 'Anwenden',
+      'task.prepare': 'Wird vorbereitet',
+      'task.prepareFailed': 'Vorbereitung fehlgeschlagen',
+      'task.prepareCancelled': 'Abgebrochen',
+      'task.prepareRetry': 'Vorbereitung wiederholen',
+      'toast.prepareRetryStarted': 'Vorbereitung neu gestartet',
+      'toast.prepareRetryFailed': 'Vorbereitung erneut fehlgeschlagen: {message}',
+      'gitmap.background.prepare': 'Aufgaben-Vorbereitung',
+      'gitmap.background.retry': 'Wiederholen',
+      'config.prepareGate': 'Vor dem ersten Zug die Worktree-Vorbereitung abwarten',
       'task.menu': 'Aufgaben-Aktionen',
       'task.created': 'Erstellt {time}',
       'task.archived': 'Archiviert',
@@ -2418,6 +2472,15 @@ window.__ModuleLoader__.load({
       'task.branch': 'Ветка',
       'task.branchPlaceholder': 'Введите или выберите ветку',
       'task.branchApply': 'Применить',
+      'task.prepare': 'Подготовка…',
+      'task.prepareFailed': 'Ошибка подготовки',
+      'task.prepareCancelled': 'Отменено',
+      'task.prepareRetry': 'Повторить подготовку',
+      'toast.prepareRetryStarted': 'Подготовка перезапущена',
+      'toast.prepareRetryFailed': 'Не удалось повторить подготовку: {message}',
+      'gitmap.background.prepare': 'Подготовка задачи',
+      'gitmap.background.retry': 'Повторить',
+      'config.prepareGate': 'Дождаться подготовки рабочего дерева перед первым ходом',
       'task.menu': 'Действия с задачей',
       'task.created': 'Создано {time}',
       'task.archived': 'Архивировано',
@@ -2810,6 +2873,15 @@ window.__ModuleLoader__.load({
       'task.branch': 'Branch',
       'task.branchPlaceholder': 'Digite ou escolha um branch',
       'task.branchApply': 'Aplicar',
+      'task.prepare': 'Preparando',
+      'task.prepareFailed': 'Falha na preparação',
+      'task.prepareCancelled': 'Cancelado',
+      'task.prepareRetry': 'Repetir preparação',
+      'toast.prepareRetryStarted': 'Preparação reiniciada',
+      'toast.prepareRetryFailed': 'Falha ao repetir a preparação: {message}',
+      'gitmap.background.prepare': 'Preparação de tarefa',
+      'gitmap.background.retry': 'Repetir',
+      'config.prepareGate': 'Aguardar a preparação da árvore de trabalho antes do primeiro turno',
       'task.menu': 'Ações da tarefa',
       'task.created': 'Criada em {time}',
       'task.archived': 'Arquivada',
@@ -4265,7 +4337,7 @@ window.__ModuleLoader__.load({
         promoteWorkspace, demoteWorkspace, linkWorkspace, cloudRepos,
         archiveTask, restoreTask,
         deleteTask, cleanupWorkspace, deleteCloudWorkspace, taskDeleteInfo,
-        pickDirectory, inspectPath, prepareIntent,
+        pickDirectory, inspectPath, prepareIntent, retryPrepare,
       } = props
       // A replacing occupant of a single slot does not own the shipped entry's
       // child-slot declarations, so the renderer may not provide renderSlot.
@@ -4475,6 +4547,15 @@ window.__ModuleLoader__.load({
         const title = summary?.displayTitle || summary?.title || t('task.untitled')
         const archived = archivedSet.has(sessionId)
         const managed = hostById.get(workspace.workspaceId)?.managed === true
+        const prepare = hostTask?.prepare
+        const preparing = prepare?.status === 'queued' || prepare?.status === 'running'
+        const prepareLabel = preparing
+          ? t('task.prepare')
+          : prepare?.status === 'failed'
+            ? t('task.prepareFailed')
+            : prepare?.status === 'cancelled'
+              ? t('task.prepareCancelled')
+              : null
         const status = sessionStatus?.get(sessionId)
         const running = status?.running === true || (status?.running === undefined && summary?.running === true)
         const completedUnread = status?.completionUnread === true
@@ -4498,7 +4579,15 @@ window.__ModuleLoader__.load({
         },
           h('span', { className: 'wc-task-leading' }, leading),
           h('span', { className: 'wc-task-title' }, title),
-          h('span', { className: 'wc-task-trailing' }, renderSlotSafe('sidebar.session.row.trailing', { sessionId })),
+          h('span', { className: 'wc-task-trailing' },
+            prepareLabel !== null
+              ? h('span', {
+                className: `wc-badge ${prepare?.status === 'failed' ? 'wc-badge-error' : preparing ? 'wc-badge-prep' : 'wc-badge-archived'}`,
+                title: prepare?.error ?? prepareLabel,
+              }, prepareLabel)
+              : null,
+            renderSlotSafe('sidebar.session.row.trailing', { sessionId }),
+          ),
           h('span', { className: 'wc-task-actions', onClick: event => { event.stopPropagation() } },
             renderFactorySlot('contextMenu.button', {
               target: { kind: 'session', value: { sessionId, displayTitle: title } },
@@ -4520,6 +4609,7 @@ window.__ModuleLoader__.load({
                 }, h(ArchiveIcon, { size: 15 })),
                 h(IconButton, {
                   label: `${t('task.vscode')}: ${title}`,
+                  disabled: preparing,
                   onClick: () => { void handleVscode({ sessionId }) },
                 }, h(VscodeIcon, { size: 15 })),
               ),
@@ -5001,7 +5091,7 @@ window.__ModuleLoader__.load({
     /* Calendar panel                                                     */
     /* ------------------------------------------------------------------ */
 
-    function TaskCard({ t, session, task, onOpen, onVscode, onBranch, onArchive, onRestore, onDelete }) {
+    function TaskCard({ t, session, task, onOpen, onVscode, onBranch, onArchive, onRestore, onDelete, onRetryPrepare }) {
       const [draft, setDraft] = React.useState(task.branch ?? '')
       React.useEffect(() => { setDraft(task.branch ?? '') }, [task.branch])
       const title = session?.displayTitle || session?.title || t('task.untitled')
@@ -5011,10 +5101,20 @@ window.__ModuleLoader__.load({
         if (branch === '' || branch === task.branch) return
         onBranch(task.sessionId, branch)
       }
+      const prepare = task.prepare
+      const preparing = prepare?.status === 'queued' || prepare?.status === 'running'
+      const prepareBadge = preparing
+        ? h('span', { className: 'wc-badge wc-badge-prep' }, t('task.prepare'))
+        : prepare?.status === 'failed'
+          ? h('span', { className: 'wc-badge wc-badge-error', title: prepare.error ?? undefined }, t('task.prepareFailed'))
+          : prepare?.status === 'cancelled'
+            ? h('span', { className: 'wc-badge wc-badge-archived' }, t('task.prepareCancelled'))
+            : null
       return h('div', { className: `wc-drawer-task ${task.archived ? 'wc-drawer-task-archived' : ''}` },
         h('div', { className: 'wc-drawer-task-head' },
           h('div', { className: 'wc-drawer-task-title' }, title),
           task.archived ? h('span', { className: 'wc-badge wc-badge-archived' }, t('calendar.drawer.archivedBadge')) : null,
+          prepareBadge,
         ),
         h('div', { className: 'wc-drawer-task-meta' },
           h('span', null, t('calendar.drawer.createdAt', { time: formatDateTime(task.createdAt) })),
@@ -5035,7 +5135,10 @@ window.__ModuleLoader__.load({
         ),
         h('div', { className: 'wc-drawer-task-actions' },
           h(TextButton, { tone: 'primary', onClick: () => onOpen(task.sessionId, task.archived) }, t('calendar.drawer.openChat')),
-          h(TextButton, { tone: 'default', onClick: () => onVscode({ sessionId: task.sessionId }) }, h(VscodeIcon, { size: 14 }), t('calendar.drawer.vscode')),
+          h(TextButton, { tone: 'default', disabled: preparing, onClick: () => onVscode({ sessionId: task.sessionId }) }, h(VscodeIcon, { size: 14 }), t('calendar.drawer.vscode')),
+          prepare?.status === 'failed' || prepare?.status === 'cancelled'
+            ? h(TextButton, { tone: 'default', onClick: () => onRetryPrepare?.(task.sessionId) }, t('task.prepareRetry'))
+            : null,
           task.archived
             ? h(TextButton, { tone: 'default', onClick: () => onRestore(task.sessionId) }, h(ArchiveIcon, { size: 14 }), t('calendar.drawer.restoreTask'))
             : h(TextButton, { tone: 'default', onClick: () => onArchive(task.sessionId) }, h(ArchiveIcon, { size: 14 }), t('calendar.drawer.archiveTask')),
@@ -5051,7 +5154,7 @@ window.__ModuleLoader__.load({
       const {
         useWorkspaces, useSessions, t,
         openTask, openVscode, archiveWorkspace, restoreWorkspace, syncWorkspace, syncStart, refresh, selectCalendar,
-        startSession, archiveTask, restoreTask, assignBranch, deleteTask, taskDeleteInfo,
+        startSession, archiveTask, restoreTask, assignBranch, retryPrepare, deleteTask, taskDeleteInfo,
       } = props
       const calendar = useStore(stateStore)
       const selection = useStore(selectionStore)
@@ -5193,6 +5296,9 @@ window.__ModuleLoader__.load({
                 },
                 onArchive: sessionId => { void archiveTask(sessionId).then(() => { notify(t('toast.taskArchived')); void refresh() }).catch(error => showError(error)) },
                 onRestore: sessionId => { void restoreTask(sessionId).then(() => { notify(t('toast.taskRestored')); void refresh() }).catch(error => showError(error)) },
+                onRetryPrepare: sessionId => {
+                  void retryPrepare(sessionId).then(() => { notify(t('toast.prepareRetryStarted')); void refresh() }).catch(error => showError(error, `${t('toast.prepareRetryFailed')}: `))
+                },
                 onDelete: sessionId => setDeleteTarget({
                   sessionId,
                   title: sessionList.byId[sessionId]?.displayTitle || sessionList.byId[sessionId]?.title || t('task.untitled'),
@@ -5319,7 +5425,7 @@ window.__ModuleLoader__.load({
     }
 
     function GitMapPanelInner(props) {
-      const { t, useWorkspaces, useSessions, openVscode, startSession, pickDirectory, createWorkspace, syncStart, cancelBackgroundTask } = props
+      const { t, useWorkspaces, useSessions, openVscode, startSession, pickDirectory, createWorkspace, syncStart, cancelBackgroundTask, retryPrepare } = props
       const [state, setState] = React.useState(() => gitmapSnapshotCache.data === null
         ? { status: 'loading', data: null, error: null }
         : { status: 'ready', data: gitmapSnapshotCache.data, error: null })
@@ -5571,9 +5677,11 @@ window.__ModuleLoader__.load({
 
       const backgroundLabel = task => task.kind === 'sync'
         ? t('gitmap.background.sync')
-        : task.kind === 'remote-cleanup'
-          ? t('gitmap.background.remoteCleanup')
-          : t('gitmap.background.sessionCleanup')
+        : task.kind === 'prepare'
+          ? t('gitmap.background.prepare')
+          : task.kind === 'remote-cleanup'
+            ? t('gitmap.background.remoteCleanup')
+            : t('gitmap.background.sessionCleanup')
 
       const backgroundStatus = task => t(`gitmap.background.${task.status}`)
 
@@ -5589,6 +5697,15 @@ window.__ModuleLoader__.load({
         }).catch(error => showError(error, `${t('toast.backgroundCancelFailed')}: `))
       }
 
+      const retryBackground = task => {
+        const sessionId = task.detail?.sessionId
+        if (sessionId === undefined) return
+        void retryPrepare(sessionId).then(() => {
+          notify(t('toast.prepareRetryStarted'))
+          void load(true)
+        }).catch(error => showError(error, `${t('toast.prepareRetryFailed')}: `))
+      }
+
       const backgroundTaskRow = task => {
         const total = task.progress?.total ?? 0
         const done = task.progress?.done ?? 0
@@ -5598,7 +5715,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'wc-gitmap-sub-main' },
             h('div', { className: 'wc-gitmap-sub-title' },
               backgroundLabel(task),
-              h('span', { className: `wc-badge ${task.status === 'failed' ? 'wc-badge-error' : task.status === 'done' ? 'wc-badge-cloud' : 'wc-badge-archived'}` }, backgroundStatus(task)),
+              h('span', { className: `wc-badge ${task.status === 'failed' ? 'wc-badge-error' : task.status === 'done' ? 'wc-badge-cloud' : task.status === 'running' ? 'wc-badge-prep' : 'wc-badge-archived'}` }, backgroundStatus(task)),
             ),
             task.detail?.branch ? h('div', { className: 'wc-gitmap-sub-detail' }, t('gitmap.background.branch', { branch: task.detail.branch })) : null,
             task.detail?.sessionId ? h('div', { className: 'wc-gitmap-sub-detail' }, t('gitmap.background.session', { id: task.detail.sessionId })) : null,
@@ -5609,6 +5726,12 @@ window.__ModuleLoader__.load({
             task.nextRetryAt ? h('div', { className: 'wc-modal-note' }, t('gitmap.background.nextRetry', { time: formatDateTime(task.nextRetryAt) })) : null,
             task.error ? h('div', { className: 'wc-error' }, task.error) : null,
           ),
+          task.kind === 'prepare' && (task.status === 'failed' || task.status === 'cancelled')
+            ? h(TextButton, {
+              tone: 'default',
+              onClick: event => { event.stopPropagation(); retryBackground(task) },
+            }, t('gitmap.background.retry'))
+            : null,
           cancelable ? h(TextButton, {
             tone: 'default',
             onClick: event => { event.stopPropagation(); cancelBackground(task) },
@@ -6121,6 +6244,7 @@ window.__ModuleLoader__.load({
         checkField('githubPrivate', t('config.githubPrivate')),
         numberField('defaultArchiveDays', t('config.defaultArchiveDays')),
         checkField('autoPush', t('config.autoPush')),
+        checkField('prepareGate', t('config.prepareGate')),
         textField('vscodeCommand', t('config.vscodeCommand'), 'code'),
         h('div', { className: 'wc-config-actions' },
           h(TextButton, { tone: 'primary', disabled: state.saving, onClick: save }, state.saving ? t('config.saving') : t('config.save')),
@@ -6235,6 +6359,7 @@ window.__ModuleLoader__.load({
       .wc-empty-hint { max-width: 240px; }
       .wc-badge { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 4px; font-size: 9px; white-space: nowrap; flex: 0 0 auto; }
       .wc-badge-archived { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); }
+      .wc-badge-prep { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent); color: var(--dsw-alias-brand-primary); }
       .wc-badge-error { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent); color: var(--dsw-alias-state-error-primary); }
       .wc-banner { margin: 6px 10px; padding: 6px 8px; border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 11px; }
       .wc-banner-error { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
@@ -6593,6 +6718,7 @@ window.__ModuleLoader__.load({
         const syncWorkspace = async workspaceId => api('sync', { workspaceId })
         const syncStart = workspaceId => api('sync-start', { workspaceId })
         const cancelBackgroundTask = taskId => api('background-cancel', { taskId })
+        const retryPrepare = sessionId => api('prepare-retry', { sessionId })
         const taskDeleteInfo = sessionId => api('task-delete', { sessionId, dryRun: '1' })
         const deleteTask = (sessionId, options = {}) => api('task-delete', {
           sessionId,
@@ -6711,6 +6837,7 @@ window.__ModuleLoader__.load({
           selectGitmap,
           refresh,
           assignBranch,
+          retryPrepare,
           promoteWorkspace,
           demoteWorkspace,
           linkWorkspace,
@@ -6791,6 +6918,7 @@ window.__ModuleLoader__.load({
             createWorkspace: input => ctx.workspaces.create(input),
             syncStart,
             cancelBackgroundTask,
+            retryPrepare,
             refresh,
           }),
         }, GitMapPanel))
@@ -6807,6 +6935,7 @@ window.__ModuleLoader__.load({
             syncWorkspace,
             syncStart,
             assignBranch,
+            retryPrepare,
             refresh,
             selectCalendar,
             startSession: workspaceId => { ctx.uiWorkspace.startSession(workspaceId) },

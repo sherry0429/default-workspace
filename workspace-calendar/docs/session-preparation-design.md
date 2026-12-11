@@ -1,7 +1,7 @@
 # 新会话创建卡顿：`agent/created` 监听器改造设计
 
-> 状态：P0 已实施（2026-12-10），P1/P2 待实施。
-> 范围：`dsh-dafeiyu-workspace` 插件 Host 半区（`index.js`），必要时少量 Client 改动。
+> 状态：P0/P1/P2 均已实施（2026-12-10 至 2026-12-11）。
+> 范围：`dsh-dafeiyu-workspace` 插件 Host 半区（`index.js`）与 Client 半区（`client.js`）。
 > 结论先行：
 > 1. **保留** `ctx.on('agent/created', …)` 的注册位置，不要挪走；但监听器必须**同步返回**，不得 `await` 仓库初始化、工作树创建或网络请求。
 > 2. 把仓库初始化、worktree 创建、`workingDirectory.set` 改为插件自己的**后台准备任务**（入队、单飞、串行化、tick 兜底）。
@@ -414,3 +414,24 @@ if (agents !== undefined) {
 - 未包含 P1 的首轮门控与客户端“准备中”展示。因此慢仓库场景下，首轮可能短暂落在工作区根目录；准备完成后 `workingDirectory.set` 会纠正并追加变更通知。
 
 验证：用 mock ctx + 临时 Git 仓库做了三组冒烟测试（新建会话、并发/去重/失败、pending 云意图 promote）。`agent/created` 同步返回 0–2ms，后台在约 150–500ms 内完成 worktree 与 cwd 设置；并发创建未产生重复分支/工作树；失败任务记录了明确错误与重试时间。
+
+---
+
+## 11. P1/P2 实施记录（2026-12-11）
+
+### P1：首轮门控与客户端状态
+
+- `system-prompt/assemble` 前置监听器（`prepend: true`）在首轮提示词组装前等待该会话在飞的准备任务，默认最多 10s；超时、失败或取消时放行并记录警告。门控内完成的 `workingDirectory.set` 会被同一轮提示词看到。
+- 配置新增 `prepareGate`（默认开启），可在插件配置中关闭门控；关闭后行为退化为 P0。
+- 客户端在侧边栏任务行、日历任务卡显示“准备中 / 准备失败 / 已取消”徽标；失败时展示错误并提供“重试准备”按钮；准备中禁用 VS Code 打开按钮。
+- 新增 8 种语言的对应文案。
+
+### P2：预热、后台面板与取消/重试
+
+- 注册 `session/created` 同步监听器：在 agent 创建前即开始仓库与 worktree 准备，`agent/created` 加入同一任务；agent 就绪后由后台任务设置 cwd。该监听器只读取会话头，不阻塞创建。
+- `backgroundTaskPayload()` 把准备任务并入 GIT 地图的“后台任务”面板：显示状态、分支、会话、错误与下次重试时间；运行中可取消，失败/取消后可重试。
+- 新增 `prepare-retry` API（`sessionId`）：清除退避并重新入队；agent 不在线时由 tick 兜底。
+- 取消语义：取消后 `task.prepare.status = 'cancelled'`，tick 不再自动重试；只有显式重试或新会话事件才重新开始（`prepareSession()` 会跳过 cancelled）。
+- 准备任务与 `backgroundTasks` 分离，避免被 120s 的完成态清理影响；失败/取消状态随任务记录持久化，重启后仍可重试。
+
+验证：新增第四组冒烟测试覆盖预热 + 门控（`next()` 在 cwd 设置之后才被调用）、失败任务进入后台面板、门控对退避任务快速放行、取消后 tick 不重试、显式重试后成功。P0 的三组测试保持通过。

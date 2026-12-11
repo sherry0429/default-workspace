@@ -26,6 +26,7 @@ const STATE_VERSION = 2
 const ROUTE_PREFIX = '/api/workspace-calendar'
 const GIT_TIMEOUT_MS = 120_000
 const GITHUB_TIMEOUT_MS = 20_000
+const PREPARE_GATE_TIMEOUT_MS = 10_000
 const PREPARE_RETRY_BASE_MS = 60_000
 const PREPARE_RETRY_MAX_MS = 15 * 60_000
 const MAX_BUFFER = 16 * 1024 * 1024
@@ -59,6 +60,8 @@ export const Config = z.object({
   autoPush: z.boolean().default(true),
   /** Command used to launch VS Code. */
   vscodeCommand: z.string().default('code'),
+  /** Wait for task worktree preparation before the first model turn of a session. */
+  prepareGate: z.boolean().default(true),
 })
 
 /** Required Host services. */
@@ -170,6 +173,7 @@ function normalizeConfigPatch(input) {
   if (typeof input.githubOwner === 'string') patch.githubOwner = input.githubOwner.trim()
   if (typeof input.githubPrivate === 'boolean') patch.githubPrivate = input.githubPrivate
   if (typeof input.autoPush === 'boolean') patch.autoPush = input.autoPush
+  if (typeof input.prepareGate === 'boolean') patch.prepareGate = input.prepareGate
   if (typeof input.vscodeCommand === 'string') patch.vscodeCommand = input.vscodeCommand.trim() || 'code'
   if (input.defaultArchiveDays !== undefined) {
     const days = Number(input.defaultArchiveDays)
@@ -324,6 +328,7 @@ function createRuntime(ctx, config) {
   let configMigration = null
   const ensureAttempts = new Map()
   const preparationJobs = new Map()
+  const preparationMeta = new Map()
   const preparationRetryAt = new Map()
   const workspaceChains = new Map()
   const repoSetup = new Map()
@@ -1748,6 +1753,8 @@ function createRuntime(ctx, config) {
           // Do not reset a live agent's working directory on every tick; only
           // re-prepare tasks that are not ready yet or whose worktree vanished.
           if (task?.prepare?.status === 'ready' && typeof task.worktreePath === 'string' && existsSync(task.worktreePath)) continue
+          // A cancelled preparation stays cancelled until an explicit retry.
+          if (task?.prepare?.status === 'cancelled') continue
           void prepareSession(agent).catch(error => {
             ctx.logger.warn(`workspace-calendar: tick preparation failed for ${agent.id}: ${String(error)}`)
           })
@@ -1895,42 +1902,65 @@ function createRuntime(ctx, config) {
   }
 
   /**
-   * Enqueue (or join) background preparation for one live agent: repository,
-   * task worktree, and working directory. Never blocks the caller.
+   * Enqueue (or join) background preparation for a live agent or a freshly
+   * created session: repository, task worktree, and working directory.
+   * Never blocks the caller.
    */
-  function prepareSession(agent) {
-    const id = String(agent.id)
-    const inFlight = preparationJobs.get(id)
+  function prepareSession(target) {
+    const sessionId = target?.session?.id !== undefined
+      ? String(target.session.id)
+      : (target?.id === undefined ? undefined : String(target.id))
+    const header = target?.session?.header ?? target?.header
+    if (sessionId === undefined || header === undefined || header === null || header.origin === 'subagent') return Promise.resolve()
+    const inFlight = preparationJobs.get(sessionId)
     if (inFlight !== undefined) return inFlight
     if (state === undefined) return Promise.resolve()
-    const header = agent.session?.header
-    if (header === undefined || header === null || header.origin === 'subagent') return Promise.resolve()
     const workspace = workspaceForPath(header.cwd)
     if (workspace === undefined) return Promise.resolve()
     const workspaceId = String(workspace.id)
     const record = state.workspaces?.[workspaceId]
     const pending = state.pending?.[pathKey(workspace.path)]
     if (record?.managed !== true && pending?.mode !== 'cloud') return Promise.resolve()
-    const task = record?.tasks?.[id]
+    const task = record?.tasks?.[sessionId]
+    if (task?.prepare?.status === 'cancelled') return Promise.resolve()
     if (task?.prepare?.status === 'ready' && typeof task.worktreePath === 'string' && existsSync(task.worktreePath)) {
-      return enterWorktree(agent, task.worktreePath)
+      const live = ctx.get('agents')?.get(sessionId)
+      return live === undefined ? Promise.resolve() : enterWorktree(live, task.worktreePath)
     }
-    const retryAt = preparationRetryAt.get(id)
+    const retryAt = preparationRetryAt.get(sessionId)
     if (retryAt !== undefined && Date.now() < retryAt) return Promise.resolve()
-    const run = runPreparation(agent, workspace, header).finally(() => {
-      preparationJobs.delete(id)
+    const meta = {
+      workspaceId,
+      startedAt: new Date().toISOString(),
+      status: 'running',
+      cancelRequested: false,
+    }
+    preparationMeta.set(sessionId, meta)
+    const run = runPreparation(sessionId, workspace, header, meta).finally(() => {
+      preparationJobs.delete(sessionId)
+      if (preparationMeta.get(sessionId) === meta) preparationMeta.delete(sessionId)
     })
-    preparationJobs.set(id, run)
+    preparationJobs.set(sessionId, run)
     return run
   }
 
+  /** Throw a cancellation marker when the user cancelled this preparation. */
+  function throwIfPreparationCancelled(meta) {
+    if (meta?.cancelRequested === true) {
+      const error = new Error('preparation cancelled')
+      error.code = 'prepare-cancelled'
+      throw error
+    }
+  }
+
   /** Prepare one task session in the background: repository, worktree, and cwd. */
-  async function runPreparation(agent, workspace, header) {
-    const sessionId = String(agent.id)
+  async function runPreparation(sessionId, workspace, header, meta) {
     const workspaceId = String(workspace.id)
     try {
       if (stopped) return
+      throwIfPreparationCancelled(meta)
       await ensureStateLoaded()
+      throwIfPreparationCancelled(meta)
       const liveWorkspace = ctx.workspaceRegistry.get(workspaceId)
       if (liveWorkspace === undefined) return
       if (!existsSync(liveWorkspace.path)) {
@@ -1943,6 +1973,7 @@ function createRuntime(ctx, config) {
         if (promoted !== undefined && promoted.gitStatus !== 'ok') {
           throw new Error(promoted.gitError ?? 'repository setup failed')
         }
+        throwIfPreparationCancelled(meta)
       }
       let record = state.workspaces?.[workspaceId]
       if (record === undefined || record.managed !== true) return
@@ -1953,7 +1984,7 @@ function createRuntime(ctx, config) {
         task = ensureTaskRecord(st, liveWorkspace, sessionId, header)
         task.prepare = {
           status: 'running',
-          startedAt: new Date().toISOString(),
+          startedAt: meta?.startedAt ?? new Date().toISOString(),
           finishedAt: null,
           error: null,
           attempts: Number.isInteger(task.prepare?.attempts) ? task.prepare.attempts : 0,
@@ -1962,9 +1993,10 @@ function createRuntime(ctx, config) {
       })
       if (task === undefined) return
       if (task.deletedAt) {
-        await markPreparationReady(workspaceId, sessionId)
+        await markPreparationReady(workspaceId, sessionId, undefined, meta)
         return
       }
+      throwIfPreparationCancelled(meta)
       let worktree = task.worktreePath
       if (typeof worktree !== 'string' || worktree === '' || !existsSync(worktree)) {
         if (record.gitStatus !== 'ok') {
@@ -1974,20 +2006,27 @@ function createRuntime(ctx, config) {
             throw new Error(record?.gitError ?? 'repository setup failed')
           }
         }
+        throwIfPreparationCancelled(meta)
         worktree = await ensureTaskWorktree(workspaceId, sessionId)
+        throwIfPreparationCancelled(meta)
       }
       if (worktree === undefined || worktree === null || worktree === '') {
         throw new Error(task.error ?? 'worktree preparation failed')
       }
       if (stopped) return
+      throwIfPreparationCancelled(meta)
       const liveAgent = ctx.get('agents')?.get(sessionId)
       if (liveAgent !== undefined) await enterWorktree(liveAgent, worktree)
-      await markPreparationReady(workspaceId, sessionId, worktree)
+      await markPreparationReady(workspaceId, sessionId, worktree, meta)
       preparationRetryAt.delete(sessionId)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
+      if (error?.code === 'prepare-cancelled') {
+        await markPreparationCancelled(workspaceId, sessionId)
+        return
+      }
       await markPreparationFailed(workspaceId, sessionId, message, workspace, header)
-      throw error
+      ctx.logger.warn(`workspace-calendar: preparation failed for ${sessionId}: ${message}`)
     }
   }
 
@@ -2002,8 +2041,12 @@ function createRuntime(ctx, config) {
     }
   }
 
-  /** Mark a task's background preparation as ready. */
-  async function markPreparationReady(workspaceId, sessionId, worktree) {
+  /** Mark a task's background preparation as ready, unless it was cancelled. */
+  async function markPreparationReady(workspaceId, sessionId, worktree, meta) {
+    if (meta?.cancelRequested === true) {
+      await markPreparationCancelled(workspaceId, sessionId)
+      return
+    }
     await withState(st => {
       const task = st.workspaces[String(workspaceId)]?.tasks?.[String(sessionId)]
       if (task === undefined) return
@@ -2011,6 +2054,25 @@ function createRuntime(ctx, config) {
       task.error = null
       task.prepare = {
         status: 'ready',
+        startedAt: task.prepare?.startedAt ?? null,
+        finishedAt: new Date().toISOString(),
+        error: null,
+        attempts: Number.isInteger(task.prepare?.attempts) ? task.prepare.attempts : 0,
+        retryAt: null,
+      }
+    })
+  }
+
+  /** Mark a task's background preparation as cancelled by the user. */
+  async function markPreparationCancelled(workspaceId, sessionId) {
+    const workspace = ctx.workspaceRegistry.get(workspaceId)
+    if (workspace === undefined) return
+    await withState(st => {
+      const current = st.workspaces[String(workspaceId)]
+      if (current === undefined || current.managed !== true) return
+      const task = ensureTaskRecord(st, workspace, sessionId, undefined)
+      task.prepare = {
+        status: 'cancelled',
         startedAt: task.prepare?.startedAt ?? null,
         finishedAt: new Date().toISOString(),
         error: null,
@@ -2041,6 +2103,36 @@ function createRuntime(ctx, config) {
         retryAt: new Date(now + delay).toISOString(),
       }
     })
+  }
+
+  /** Resolve with whether the promise settled before the timeout. */
+  function waitForPromise(promise, timeoutMs) {
+    return new Promise(resolve => {
+      let settled = false
+      const finish = value => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        resolve(value)
+      }
+      const timer = setTimeout(() => finish(false), timeoutMs)
+      promise.then(() => finish(true), () => finish(false))
+    })
+  }
+
+  /** Hold the first model turn until this session's task worktree is ready. */
+  async function waitForPreparationGate(agent) {
+    const header = agent.session?.header
+    if (header === undefined || header === null || header.origin === 'subagent') return
+    const workspace = workspaceForPath(header.cwd)
+    if (workspace === undefined) return
+    const record = state.workspaces?.[String(workspace.id)]
+    const pending = state.pending?.[pathKey(workspace.path)]
+    if (record?.managed !== true && pending?.mode !== 'cloud') return
+    const task = record?.tasks?.[String(agent.id)]
+    if (task?.prepare?.status === 'ready' && typeof task.worktreePath === 'string' && existsSync(task.worktreePath)) return
+    const settled = await waitForPromise(prepareSession(agent), PREPARE_GATE_TIMEOUT_MS)
+    if (!settled) ctx.logger.warn(`workspace-calendar: preparation gate timed out for ${agent.id}`)
   }
 
   /** Assign a branch to a task and switch a live agent into its worktree. */
@@ -2347,6 +2439,31 @@ function createRuntime(ctx, config) {
       })
       return { ok: true, taskId: id, cancelled: true }
     }
+    if (id.startsWith('prepare:')) {
+      const [, workspaceId, sessionId] = id.split(':')
+      const meta = preparationMeta.get(sessionId)
+      if (meta !== undefined) {
+        meta.cancelRequested = true
+        meta.status = 'cancelled'
+      }
+      preparationRetryAt.delete(sessionId)
+      const workspace = ctx.workspaceRegistry.get(workspaceId)
+      if (workspace !== undefined) {
+        await withState(st => {
+          const current = st.workspaces[workspaceId]
+          if (current === undefined || current.managed !== true) return
+          const task = ensureTaskRecord(st, workspace, sessionId, undefined)
+          task.prepare = {
+            ...(task.prepare ?? {}),
+            status: 'cancelled',
+            error: null,
+            retryAt: null,
+            finishedAt: new Date().toISOString(),
+          }
+        })
+      }
+      return { ok: true, taskId: id, cancelled: true }
+    }
     throw cleanupError('unknown-background-task', `unknown background task: ${id}`, 404)
   }
 
@@ -2359,6 +2476,35 @@ function createRuntime(ctx, config) {
       tasks.push({ ...task })
     }
     const record = state.workspaces[String(workspaceId)]
+    for (const [sessionId, task] of Object.entries(record?.tasks ?? {})) {
+      const prep = task.prepare
+      if (prep === undefined || prep === null || prep.status === 'ready' || task.deletedAt) continue
+      const meta = preparationMeta.get(sessionId)
+      const running = meta !== undefined && meta.status === 'running'
+      const status = running
+        ? 'running'
+        : prep.status === 'failed'
+          ? 'failed'
+          : prep.status === 'cancelled'
+            ? 'cancelled'
+            : 'queued'
+      tasks.push({
+        id: `prepare:${workspaceId}:${sessionId}`,
+        kind: 'prepare',
+        workspaceId: String(workspaceId),
+        title: task.branch ?? sessionId,
+        status,
+        progress: { done: running ? 1 : 0, total: 2 },
+        startedAt: prep.startedAt ?? null,
+        updatedAt: prep.finishedAt ?? prep.startedAt ?? null,
+        finishedAt: prep.status === 'failed' || prep.status === 'cancelled' ? (prep.finishedAt ?? null) : null,
+        cancelable: running,
+        retryable: !running,
+        error: prep.error ?? null,
+        nextRetryAt: prep.retryAt ?? null,
+        detail: { branch: task.branch ?? null, sessionId },
+      })
+    }
     for (const [sessionId, task] of Object.entries(record?.tasks ?? {})) {
       if (!task.deletedAt || task.cleanup === undefined || task.cleanup === null) continue
       if (task.cleanup.remotePending) {
@@ -2399,6 +2545,45 @@ function createRuntime(ctx, config) {
       }
     }
     return tasks
+  }
+
+  /** Clear a failed or cancelled preparation and enqueue it again. */
+  async function retryPreparation(sessionId) {
+    await ensureStateLoaded()
+    const found = findTask(sessionId)
+    if (found === undefined) throw cleanupError('unknown-task', `unknown task: ${sessionId}`, 404)
+    const workspace = ctx.workspaceRegistry.get(found.record.workspaceId)
+    if (workspace === undefined) throw cleanupError('workspace-not-registered', 'workspace is no longer registered', 404)
+    const id = String(sessionId)
+    preparationRetryAt.delete(id)
+    await withState(st => {
+      const task = st.workspaces[String(workspace.id)]?.tasks?.[id]
+      if (task === undefined) return
+      task.prepare = {
+        ...(task.prepare ?? {}),
+        status: 'queued',
+        error: null,
+        retryAt: null,
+        finishedAt: null,
+      }
+    })
+    const agent = ctx.get('agents')?.get(id)
+    let queued = false
+    if (agent !== undefined) {
+      queued = true
+      void prepareSession(agent).catch(error => {
+        ctx.logger.warn(`workspace-calendar: retry preparation failed for ${id}: ${String(error)}`)
+      })
+    } else {
+      const header = await sessionHeader(id)
+      if (header !== undefined && header !== null) {
+        queued = true
+        void prepareSession({ id, header }).catch(error => {
+          ctx.logger.warn(`workspace-calendar: retry preparation failed for ${id}: ${String(error)}`)
+        })
+      }
+    }
+    return { ok: true, sessionId: id, queued }
   }
 
   /** Serialize cleanup work for one workspace. */
@@ -3489,6 +3674,7 @@ function createRuntime(ctx, config) {
       githubPrivate: config.githubPrivate !== false,
       defaultArchiveDays,
       autoPush,
+      prepareGate: config.prepareGate !== false,
       vscodeCommand,
       githubTokenSet,
     }
@@ -3553,6 +3739,7 @@ function createRuntime(ctx, config) {
           githubPrivate: config.githubPrivate,
           defaultArchiveDays: config.defaultArchiveDays,
           autoPush: config.autoPush,
+          prepareGate: config.prepareGate,
           vscodeCommand: config.vscodeCommand,
         },
       }
@@ -3621,7 +3808,12 @@ function createRuntime(ctx, config) {
             clientError,
             migration: configMigration,
             preparation: {
-              inFlight: [...preparationJobs.keys()],
+              inFlight: [...preparationMeta.entries()].map(([sessionId, meta]) => ({
+                sessionId,
+                workspaceId: meta.workspaceId,
+                status: meta.status,
+                startedAt: meta.startedAt,
+              })),
               retryAt: Object.fromEntries(preparationRetryAt),
             },
             graph: clientModules?.graph?.(),
@@ -3748,6 +3940,11 @@ function createRuntime(ctx, config) {
           if (taskId === null || taskId === '') throw new Error('taskId is required')
           return json(await cancelBackgroundTask(taskId))
         }
+        case 'prepare-retry': {
+          const sessionId = query.get('sessionId')
+          if (sessionId === null || sessionId === '') throw new Error('sessionId is required')
+          return json(await retryPreparation(sessionId))
+        }
         case 'task-delete': {
           const sessionId = query.get('sessionId')
           if (sessionId === null || sessionId === '') throw new Error('sessionId is required')
@@ -3838,6 +4035,33 @@ function createRuntime(ctx, config) {
         ctx.logger.warn(`workspace-calendar: agent/created handler failed: ${String(error)}`)
       }
     }), 'workspace-calendar: agent/created')
+    ctx.effect(() => ctx.on('session/created', session => {
+      // session/created is synchronous and not awaited; start repository and
+      // worktree preparation before the agent exists so the first turn can
+      // enter the worktree without blocking session creation.
+      try {
+        if (session === undefined || session === null) return
+        const header = session.header
+        if (header === undefined || header === null || header.origin === 'subagent') return
+        if (workspaceForPath(header.cwd) === undefined) return
+        void prepareSession(session).catch(error => {
+          ctx.logger.warn(`workspace-calendar: session/created prewarm failed: ${String(error)}`)
+        })
+      } catch (error) {
+        ctx.logger.warn(`workspace-calendar: session/created prewarm failed: ${String(error)}`)
+      }
+    }), 'workspace-calendar: session/created prewarm')
+    if (config.prepareGate !== false) {
+      ctx.effect(() => ctx.on('system-prompt/assemble', async (_assembly, context, next) => {
+        try {
+          const agent = context?.agent
+          if (agent !== undefined) await waitForPreparationGate(agent)
+        } catch (error) {
+          ctx.logger.warn(`workspace-calendar: preparation gate failed: ${String(error)}`)
+        }
+        return next()
+      }, { prepend: true }), 'workspace-calendar: preparation gate')
+    }
     ctx.effect(() => ctx.on('workspace/session-archived', async ({ sessionId }) => {
       await ensureStateLoaded()
       await withState(st => {
@@ -3858,7 +4082,7 @@ function createRuntime(ctx, config) {
         }
       })
     }), 'workspace-calendar: unarchive observer')
-    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'restore', 'sync', 'sync-start', 'background-cancel', 'debug', 'gitmap', 'repos', 'search', 'inspect', 'prepare', 'promote', 'demote', 'link', 'task-delete', 'session-delete', 'cleanup']) {
+    for (const action of ['health', 'state', 'ensure', 'open', 'branch', 'archive', 'restore', 'sync', 'sync-start', 'background-cancel', 'prepare-retry', 'debug', 'gitmap', 'repos', 'search', 'inspect', 'prepare', 'promote', 'demote', 'link', 'task-delete', 'session-delete', 'cleanup']) {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: `${ROUTE_PREFIX}/${action}`,
