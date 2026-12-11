@@ -236,31 +236,55 @@
   const year = document.getElementById("year");
   if (year) year.textContent = String(new Date().getFullYear());
 
-  // Onboarding flows carousel.
+  // Onboarding flows carousel: 3D stage, side arrows, auto-advance every 5 s.
   const flowRoot = document.querySelector("[data-flow-carousel]");
   if (flowRoot) {
     const track = flowRoot.querySelector("[data-flow-track]");
     const slides = Array.from(flowRoot.querySelectorAll("[data-flow-slide]"));
     const prev = flowRoot.querySelector("[data-flow-prev]");
     const next = flowRoot.querySelector("[data-flow-next]");
-    const dotsWrap = flowRoot.querySelector("[data-flow-dots]");
+    const tabsWrap = flowRoot.querySelector("[data-flow-tabs]");
     const status = flowRoot.querySelector("[data-flow-status]");
-    const dotLabel = flowRoot.dataset.flowDotLabel || "Scenario";
+    const bar = flowRoot.querySelector("[data-flow-progress]");
+    const interval = Number(flowRoot.dataset.flowInterval || 5000);
+    const tabLabel = flowRoot.dataset.flowTabLabel || "Scenario";
 
-    if (track && slides.length && prev && next && dotsWrap && status) {
+    if (track && slides.length && prev && next && tabsWrap && status && bar) {
       let index = 0;
+      const pauseReasons = new Set();
 
-      const dots = slides.map((slide, i) => {
+      const syncPaused = () => {
+        bar.classList.toggle("is-paused", pauseReasons.size > 0);
+      };
+
+      const setReason = (key, active) => {
+        if (active) pauseReasons.add(key);
+        else pauseReasons.delete(key);
+        syncPaused();
+      };
+
+      const tabs = slides.map((slide, i) => {
         if (!slide.id) slide.id = `flow-slide-${i + 1}`;
-        const dot = document.createElement("button");
-        dot.type = "button";
-        dot.className = "flow-dot";
-        dot.setAttribute("aria-label", `${dotLabel} ${i + 1}`);
-        dot.setAttribute("aria-controls", slide.id);
-        dot.addEventListener("click", () => go(i));
-        dotsWrap.appendChild(dot);
-        return dot;
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "flow-tab";
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-controls", slide.id);
+        tab.setAttribute("aria-selected", "false");
+        tab.setAttribute("tabindex", "-1");
+        tab.textContent = `${String(i + 1).padStart(2, "0")} ${slide.dataset.tab || tabLabel}`;
+        tab.addEventListener("click", () => go(i));
+        tabsWrap.appendChild(tab);
+        return tab;
       });
+
+      const arm = () => {
+        bar.style.animationDuration = `${interval}ms`;
+        bar.classList.remove("is-running", "is-paused");
+        void bar.offsetWidth;
+        bar.classList.add("is-running");
+        syncPaused();
+      };
 
       const render = () => {
         track.style.transform = `translateX(-${index * 100}%)`;
@@ -270,22 +294,33 @@
           if (active) slide.removeAttribute("inert");
           else slide.setAttribute("inert", "");
         });
-        dots.forEach((dot, i) => {
-          if (i === index) dot.setAttribute("aria-current", "true");
-          else dot.removeAttribute("aria-current");
+        tabs.forEach((tab, i) => {
+          tab.setAttribute("aria-selected", i === index ? "true" : "false");
+          tab.setAttribute("tabindex", i === index ? "0" : "-1");
         });
         status.textContent = `${String(index + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
-        prev.disabled = index === 0;
-        next.disabled = index === slides.length - 1;
+        arm();
       };
 
       const go = (target) => {
-        index = Math.max(0, Math.min(slides.length - 1, target));
+        index = ((target % slides.length) + slides.length) % slides.length;
         render();
       };
 
       prev.addEventListener("click", () => go(index - 1));
       next.addEventListener("click", () => go(index + 1));
+
+      bar.addEventListener("animationend", () => {
+        index = (index + 1) % slides.length;
+        render();
+      });
+
+      flowRoot.addEventListener("mouseenter", () => setReason("hover", true));
+      flowRoot.addEventListener("mouseleave", () => setReason("hover", false));
+      flowRoot.addEventListener("focusin", () => setReason("focus", true));
+      flowRoot.addEventListener("focusout", (event) => {
+        if (!flowRoot.contains(event.relatedTarget)) setReason("focus", false);
+      });
 
       flowRoot.addEventListener("keydown", (event) => {
         if (event.key === "ArrowLeft") {
@@ -307,6 +342,16 @@
         if (Math.abs(delta) > 40) go(index + (delta < 0 ? 1 : -1));
         touchStartX = null;
       });
+
+      document.addEventListener("visibilitychange", () => setReason("hidden", document.hidden));
+
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(
+          (entries) => setReason("offscreen", !entries[0].isIntersecting),
+          { threshold: 0.25 }
+        );
+        observer.observe(flowRoot);
+      }
 
       render();
     }
