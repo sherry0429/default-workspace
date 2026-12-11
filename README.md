@@ -52,7 +52,7 @@ pnpm add dsh-dafeiyu-workspace
 
 站点支持中文/英文切换，并会根据访问者 IP 所在国家/地区自动选择语言；页面内也提供手动切换。旧仓库名对应的 Pages 地址不会自动跳转，请使用上面的新地址。
 
-宣传视频（60 秒）：[`docs/assets/promo-60s.mp4`](docs/assets/promo-60s.mp4) · 封面：[`promo-60s-poster.png`](docs/assets/promo-60s-poster.png)
+宣传视频（45 秒）：[中文版](docs/assets/promo-zh.mp4) · [English](docs/assets/promo-en.mp4) · 封面：[中文](docs/assets/promo-zh-poster.jpg) / [English](docs/assets/promo-en-poster.jpg)
 
 ### 配置与安全
 
@@ -114,7 +114,7 @@ The promotional site is live at:
 
 The site supports Chinese/English switching and selects a language from the visitor's IP country/region, with a manual toggle. The source lives in [`docs/`](docs/index.html) and is deployed by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). The Pages URL from the previous repository name does not redirect automatically; use the new URL above.
 
-Promo video (60 s): [`docs/assets/promo-60s.mp4`](docs/assets/promo-60s.mp4) · poster: [`promo-60s-poster.png`](docs/assets/promo-60s-poster.png)
+Promo video (45 s): [Chinese](docs/assets/promo-zh.mp4) · [English](docs/assets/promo-en.mp4) · poster: [Chinese](docs/assets/promo-zh-poster.jpg) / [English](docs/assets/promo-en-poster.jpg)
 
 ### Configuration and security
 
