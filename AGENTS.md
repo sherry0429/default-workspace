@@ -12,7 +12,6 @@ This workspace is one Git repository. Tasks are Git branches, not separate repos
 
 This workspace is a 云·大肥鱼工作区 managed by the workspace-calendar plugin. The GIT map panel lists its cloud-repository status.
 
-<!-- dsh-cloud-workspace: managed by dsh-dafeiyu-workspace -->
 
 ## Git push and credentials
 
