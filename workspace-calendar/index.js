@@ -1246,7 +1246,6 @@ function createRuntime(ctx, config) {
       .catch(error => { ctx.logger.warn(`workspace-calendar: ensure failed: ${String(error)}`) })
   }
 
-  /** Rename generated task branches to readable slugs from live session titles. */
   /** Ask the session's model for a short English branch summary. */
   async function summarizeBranchName(agent, text) {
     const llm = ctx.get('llm')
